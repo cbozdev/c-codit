@@ -17,12 +17,13 @@ use Illuminate\Support\Facades\Log;
  */
 class ProxyRoutingEngine
 {
-    private const ALL_PROVIDERS = ['decodo', 'proxyempire', 'brightdata'];
+    private const ALL_PROVIDERS = ['decodo', 'proxyempire', 'brightdata', 'bigmama'];
 
     public function __construct(
         private readonly DecodoService      $decodo,
         private readonly ProxyEmpireService $proxyEmpire,
         private readonly BrightDataService  $brightData,
+        private readonly BigMamaService     $bigMama,
     ) {}
 
     public function selectProvider(string $proxyType, ?string $forcedProvider = null): string
@@ -75,6 +76,7 @@ class ProxyRoutingEngine
             'decodo'      => $this->decodo->isEnabled(),
             'proxyempire' => $this->proxyEmpire->isEnabled(),
             'brightdata'  => $this->brightData->isEnabled(),
+            'bigmama'     => $this->bigMama->isEnabled(),
             default       => false,
         };
     }
@@ -96,10 +98,11 @@ class ProxyRoutingEngine
     {
         $stats = [];
         foreach (self::ALL_PROVIDERS as $p) {
+            $configKey    = match ($p) { 'bigmama' => 'services.bigmama.enabled', default => "services.{$p}.enabled" };
             $dbVal        = AppSetting::getValue("proxy.{$p}.enabled");
             $adminEnabled = $dbVal !== null
                 ? filter_var($dbVal, FILTER_VALIDATE_BOOLEAN)
-                : (bool) config("services.{$p}.enabled", false);
+                : (bool) config($configKey, false);
 
             $stats[$p] = [
                 'admin_enabled' => $adminEnabled,

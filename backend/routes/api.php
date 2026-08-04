@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\V1\AdminController;
+use App\Http\Controllers\Api\V1\BigMamaController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\FiveSimController;
 use App\Http\Controllers\Api\V1\HealthController;
@@ -167,6 +168,17 @@ Route::prefix('v1')->group(function () {
         // PVADeals order actions
         Route::post('/orders/{id}/reuse',              [ServiceController::class, 'reuseNumber']);
         Route::post('/orders/{id}/toggle-auto-renew',  [ServiceController::class, 'togglePvaAutoRenew']);
+
+        // BigMama Network proxies
+        Route::middleware('throttle:api')->group(function () {
+            Route::get('/bigmama/agents',                   [BigMamaController::class, 'agents']);
+            Route::get('/bigmama/leases',                   [BigMamaController::class, 'myLeases']);
+        });
+        Route::middleware(['throttle:services'])->group(function () {
+            Route::post('/bigmama/leases',                  [BigMamaController::class, 'lease']);
+            Route::delete('/bigmama/leases/{id}',           [BigMamaController::class, 'refund']);
+            Route::post('/bigmama/leases/{id}/auto-renew',  [BigMamaController::class, 'toggleAutoRenew']);
+        });
 
         // Proxy
         Route::middleware('throttle:api')->prefix('proxy')->group(function () {

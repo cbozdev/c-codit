@@ -27,6 +27,7 @@ class ProxyProvisioningService
         private readonly DecodoService      $decodo,
         private readonly ProxyEmpireService $proxyEmpire,
         private readonly BrightDataService  $brightData,
+        private readonly BigMamaService     $bigMama,
     ) {}
 
     // ─── Main purchase flow ───────────────────────────────────────────────────
@@ -866,12 +867,13 @@ class ProxyProvisioningService
         return $this->getProviderService($provider)->createSubscription($options);
     }
 
-    private function getProviderService(string $provider): DecodoService|ProxyEmpireService|BrightDataService
+    private function getProviderService(string $provider): DecodoService|ProxyEmpireService|BrightDataService|BigMamaService
     {
         return match ($provider) {
             'decodo'      => $this->decodo,
             'proxyempire' => $this->proxyEmpire,
             'brightdata'  => $this->brightData,
+            'bigmama'     => $this->bigMama,
             default       => throw new RuntimeException("Unknown proxy provider: {$provider}"),
         };
     }

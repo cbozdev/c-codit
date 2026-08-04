@@ -18,6 +18,7 @@ const NAV = [
   { to: '/str-numbers',  label: 'STR Numbers',  icon: Phone,           tourId: 'nav-str' },
   { to: '/ltr-numbers',  label: 'LTR Numbers',  icon: Phone,           tourId: 'nav-ltr' },
   { to: '/proxy',        label: 'Proxies',      icon: Globe,           tourId: 'nav-proxy' },
+  { to: '/bigmama',      label: 'BigMama',      icon: Globe,           tourId: undefined },
   { to: '/referral',     label: 'Referral',     icon: Users,           tourId: undefined },
   { to: '/profile',      label: 'Profile',      icon: UserIcon,        tourId: undefined },
 ];

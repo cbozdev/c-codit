@@ -33,6 +33,7 @@ class AppServiceProvider extends ServiceProvider
             \App\Services\GiftCardService::class,
             \App\Services\Esim\AiraloService::class,
             ServicePurchaseService::class,
+            \App\Services\Proxy\BigMamaService::class,
         ] as $class) {
             $this->app->singleton($class);
         }

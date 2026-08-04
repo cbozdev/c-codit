@@ -111,6 +111,12 @@ return [
         'unsupported_types'=> [],
     ],
 
+    'bigmama' => [
+        'email'    => env('BIGMAMA_EMAIL'),
+        'password' => env('BIGMAMA_PASSWORD'),
+        'enabled'  => (bool) env('BIGMAMA_ENABLED', false),
+    ],
+
     'proxy' => [
         'provider_priority' => array_filter(explode(',', env('PROXY_PROVIDER_PRIORITY', 'decodo,proxyempire'))),
         'trial_enabled'     => (bool) env('PROXY_TRIAL_ENABLED', true),
