@@ -209,7 +209,7 @@ function CredentialsModal({ sub, onClose, onSetupIpAuth }: {
         <div className="flex items-center justify-between p-5 border-b border-ink-100 dark:border-ink-800">
           <div>
             <h2 className="font-semibold dark:text-white">{sub.location_country} Proxy Credentials</h2>
-            <p className="text-xs text-ink-500 mt-0.5">{sub.protocol.toUpperCase()} · {sub.provider}</p>
+            <p className="text-xs text-ink-500 mt-0.5">{sub.protocol.toUpperCase()} · Residential</p>
           </div>
           <button onClick={onClose} className="btn-ghost p-1.5 text-ink-400"><X className="h-4 w-4" /></button>
         </div>
@@ -581,7 +581,7 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
         </td>
         {/* ISP */}
         <td className="py-3 pr-4 text-xs text-ink-500 max-w-[120px] truncate">
-          {sub.isp ?? sub.provider}
+          {sub.isp ?? 'Residential'}
         </td>
         {/* Expires */}
         <td className="py-3 pr-4 text-xs">

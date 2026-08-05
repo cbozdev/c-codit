@@ -51,7 +51,6 @@ const MyProxiesPage      = lazy(() => import('@/pages/MyProxiesPage'));
 const LtrNumbersPage     = lazy(() => import('@/pages/LtrNumbersPage'));
 const StrNumbersPage     = lazy(() => import('@/pages/StrNumbersPage'));
 const TwoFactorPage      = lazy(() => import('@/pages/TwoFactorPage'));
-const BigMamaPage        = lazy(() => import('@/pages/BigMamaPage'));
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, initialized } = useAuth();
@@ -108,7 +107,6 @@ export default function App() {
           <Route path="/services/:category" element={<ServicesPage />} />
           <Route path="/orders/:id"       element={<OrderDetailPage />} />
           <Route path="/proxy"            element={<MyProxiesPage />} />
-          <Route path="/bigmama"          element={<BigMamaPage />} />
           <Route path="/ltr-numbers"      element={<LtrNumbersPage />} />
           <Route path="/str-numbers"      element={<StrNumbersPage />} />
           <Route path="/referral"         element={<ReferralPage />} />
