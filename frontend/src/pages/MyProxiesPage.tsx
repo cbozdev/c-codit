@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiCall } from '@/lib/api';
@@ -637,48 +637,29 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
 
 // ─── Agent Browser (BigMama-style marketplace) ────────────────────────────────
 
+// Exact BigMama API agent object fields per spec
 interface BmAgent {
   id: string;
+  self?: string;
   ip: string;
-  zip?: string;
-  zipCode?: string;
+  host?: string;
   conn?: string;
-  clean?: number;
-  shared?: string;
-  exc?: boolean;
-  leases?: { cur?: number; max?: number } | number;
-  leasesMax?: number;
-  leasesCur?: number;
-  os?: string;
-  fresh?: boolean;
-  // price fields — BigMama uses priceShrC for shared; exclusive may vary
-  priceShrC: number;
-  priceExcC?: number;  // may be absent; fall back to priceExc or computed
-  // location may be nested or at root level
-  cc?: string;
-  reg?: string;
-  city?: string;
-  country?: string;
-  state?: string;
-  isp?: string;
-  // uptime/activity may be nested or at root level
-  uptime?: number;
-  actPct?: number;
-  activity?: number;
-  score?: number;
-  info?: {
-    uptime?: number;
-    actPct?: number;
-    activity?: number;
-    loc?: {
-      cc?: string;
-      reg?: string;
-      city?: string;
-      isp?: string;
-    };
+  dev?: string;        // device type: android, windows, ios, etc.
+  stars?: number;      // quality rating 1–5
+  loc?: {
+    cc?: string;       // 2-letter country code
+    reg?: string;      // region/state name
+    city?: string;
+    zip?: string;
+    isp?: string;
   };
-  bl?: string[];
-  [key: string]: unknown;
+  leases?: { count?: number; worn?: boolean };
+  score?: number;      // 0–1 float
+  actv?: number;       // activity 0–1 float
+  age?: number;        // nanoseconds
+  priceShrC: number;   // shared price in cents/day
+  priceExcC?: number;  // exclusive/private price in cents/day
+  blacklists?: { listIDs?: string[] };
 }
 
 const MARKUP = 1.25;
@@ -704,52 +685,24 @@ function userPrice(cents: number, days: number): string {
   return '$' + ((cents * MARKUP * days) / 100).toFixed(2);
 }
 
-function getZip(a: BmAgent): string {
-  return (a.zip ?? a.zipCode ?? (a['postal'] as string) ?? '') || '—';
-}
-
-function getShared(a: BmAgent): string | null {
-  if (a.shared) return a.shared;
-  if (a.exc === true) return 'private';
-  if (a.exc === false) {
-    const l = a.leases as { cur?: number; max?: number } | undefined;
-    if (l && typeof l === 'object' && l.max) return `${l.cur ?? 0} of ${l.max}`;
-    if (a.leasesMax) return `${a.leasesCur ?? 0} of ${a.leasesMax}`;
-  }
-  return null;
-}
-
-function getOs(a: BmAgent): string {
-  return (a.os ?? (a['type'] as string) ?? '') as string;
-}
-
-function getLocation(a: BmAgent) {
-  const loc = a.info?.loc;
-  return {
-    cc:   loc?.cc   ?? a.cc   ?? a.country ?? (a['countryCode'] as string) ?? '',
-    reg:  loc?.reg  ?? a.reg  ?? a.state   ?? (a['region'] as string)      ?? '',
-    city: loc?.city ?? a.city ?? (a['cityName'] as string)                 ?? '',
-    isp:  loc?.isp  ?? a.isp  ?? (a['ispName'] as string)                  ?? '',
-  };
-}
-
-function getUptime(a: BmAgent): number | undefined {
-  return a.info?.uptime ?? a.uptime;
-}
-
 function getActivity(a: BmAgent): number | undefined {
-  return a.info?.actPct ?? a.info?.activity ?? a.actPct ?? a.activity;
+  // actv is 0–1 float; convert to integer percentage
+  return a.actv !== undefined ? Math.round(a.actv * 100) : undefined;
 }
 
 function getExcPrice(a: BmAgent): number | null {
-  // Try all known field names BigMama might use
-  const v = a.priceExcC
-    ?? (a['priceExc'] as number)
-    ?? (a['priceExclC'] as number)
-    ?? (a['excPriceC'] as number)
-    ?? (a['exclusivePriceC'] as number);
-  return v != null && !isNaN(v) ? v : null;
+  return a.priceExcC != null && !isNaN(a.priceExcC) ? a.priceExcC : null;
 }
+
+function getBlacklists(a: BmAgent): string[] {
+  return a.blacklists?.listIDs ?? [];
+}
+
+function isNew(a: BmAgent): boolean {
+  // worn=false means the IP hasn't been used heavily yet → "New"
+  return !(a.leases?.worn ?? false);
+}
+
 
 const CC_FLAGS: Record<string, string> = {
   US:'🇺🇸',GB:'🇬🇧',AE:'🇦🇪',CA:'🇨🇦',IT:'🇮🇹',CN:'🇨🇳',
@@ -758,20 +711,15 @@ const CC_FLAGS: Record<string, string> = {
   KR:'🇰🇷',MX:'🇲🇽',ES:'🇪🇸',NL:'🇳🇱',PL:'🇵🇱',SE:'🇸🇪',
 };
 
-function fmtUptime(min: number): string {
-  if (min < 60)   return `${min} min`;
-  if (min < 1440) return `${Math.round(min / 60)}h`;
-  return `${Math.round(min / 1440)}d`;
-}
-
-function CleanDots({ level }: { level?: number }) {
-  const dots = Math.min(5, Math.max(0, level ?? 0));
+// stars = 1..5 quality rating per BigMama spec
+function StarDots({ stars }: { stars?: number }) {
+  const n = Math.min(5, Math.max(0, stars ?? 0));
   return (
     <div className="flex gap-0.5 items-center">
       {Array.from({ length: 5 }).map((_, i) => (
         <span key={i} className={clsx('h-2 w-2 rounded-full',
-          i < dots
-            ? dots <= 2 ? 'bg-yellow-400' : 'bg-emerald-500'
+          i < n
+            ? n <= 2 ? 'bg-yellow-400' : 'bg-emerald-500'
             : 'bg-ink-200 dark:bg-ink-700',
         )} />
       ))}
@@ -779,12 +727,14 @@ function CleanDots({ level }: { level?: number }) {
   );
 }
 
-function OsIcon({ os }: { os: string }) {
-  const t = os.toLowerCase();
-  if (t.includes('win')) return <span title="Windows" className="text-[11px] text-ink-400">⊞</span>;
-  if (t.includes('android')) return <Smartphone className="h-3.5 w-3.5 text-ink-400" />;
-  if (t.includes('ios') || t.includes('mac') || t.includes('apple')) return <span title="Apple" className="text-[11px] text-ink-400">⌘</span>;
-  return <Smartphone className="h-3.5 w-3.5 text-ink-400" />;
+// dev field: android, windows, ios, macos, etc.
+function DevIcon({ dev }: { dev?: string }) {
+  if (!dev) return <span className="text-ink-300">—</span>;
+  const t = dev.toLowerCase();
+  if (t.includes('win'))                           return <span title="Windows" className="text-[11px] text-ink-400">⊞</span>;
+  if (t.includes('android'))                       return <Smartphone className="h-3.5 w-3.5 text-ink-400" />;
+  if (t.includes('ios') || t.includes('apple') || t.includes('mac')) return <span title="Apple" className="text-[11px] text-ink-400">⌘</span>;
+  return <span className="text-ink-400 text-[10px]">{dev.slice(0, 3)}</span>;
 }
 
 function HealthBar({ value, max = 100, label }: { value: number; max?: number; label: string }) {
@@ -810,7 +760,7 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
   onLeased: () => void;
 }) {
   const qc = useQueryClient();
-  const [tab, setTab]   = useState<'blacklists' | 'score' | 'speed'>('blacklists');
+  const [tab, setTab]   = useState<'blacklists' | 'score'>('blacklists');
   const [days, setDays] = useState(1);
 
   const leaseMut = useMutation({
@@ -826,42 +776,29 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
     onError: (e) => toast.error((e as Error).message),
   });
 
-  useEffect(() => {
-    // eslint-disable-next-line no-console
-    console.log('[BmAgent raw]', JSON.stringify(agent, null, 2));
-  }, [agent.id]);
-
-  const loc      = getLocation(agent);
-  const uptime   = getUptime(agent);
-  const actPct   = getActivity(agent);
-  const excPrice = getExcPrice(agent);
+  const actPct   = getActivity(agent);          // actv 0-1 → 0-100%
+  const excPrice = getExcPrice(agent);           // priceExcC cents
   const shrPrice = agent.priceShrC;
+  const bls      = getBlacklists(agent);        // blacklists.listIDs
+  const scorePct = agent.score != null ? Math.round(agent.score * 100) : undefined;
 
   const sharedTotal  = Math.round(shrPrice  * MARKUP * days);
   const privateTotal = excPrice != null ? Math.round(excPrice * MARKUP * days) : Infinity;
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Header — IP + location like BigMama */}
+      {/* Header: IP + Country / Region / City (from agent.loc) */}
       <div className="flex items-start justify-between p-4 border-b border-ink-100 dark:border-ink-800">
         <div className="space-y-0.5">
           <p className="font-mono text-sm font-semibold dark:text-white">{agent.ip}</p>
-          {loc.cc && (
-            <p className="text-xs font-medium dark:text-ink-300">
-              {CC_FLAGS[loc.cc] ?? ''} {loc.cc}
+          {agent.loc?.cc && (
+            <p className="text-xs font-medium dark:text-ink-200">
+              {CC_FLAGS[agent.loc.cc] ?? ''} {agent.loc.cc}
             </p>
           )}
-          {loc.reg  && <p className="text-xs text-ink-500">{loc.reg}</p>}
-          {loc.city && <p className="text-xs text-ink-500">{loc.city}</p>}
-          {!loc.cc && !loc.reg && !loc.city && (
-            <p className="text-[10px] text-ink-400 mt-1 font-mono break-all max-w-[220px]">
-              {(() => {
-                const keys = Object.keys(agent as object).join(', ');
-                const info = agent.info ? JSON.stringify(agent.info).slice(0, 120) : 'no info';
-                return `keys: ${keys.slice(0, 80)} | info: ${info}`;
-              })()}
-            </p>
-          )}
+          {agent.loc?.reg  && <p className="text-xs text-ink-500">{agent.loc.reg}</p>}
+          {agent.loc?.city && <p className="text-xs text-ink-500">{agent.loc.city}</p>}
+          {agent.loc?.isp  && <p className="text-[10px] text-ink-400 mt-0.5 truncate max-w-[200px]">{agent.loc.isp}</p>}
         </div>
         <button onClick={onClose} className="text-ink-400 hover:text-ink-700 dark:hover:text-ink-200 p-1 shrink-0">
           <X className="h-4 w-4" />
@@ -869,28 +806,23 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {/* Uptime + Activity */}
-        {(uptime !== undefined || actPct !== undefined) && (
-          <div className="space-y-2">
-            {actPct !== undefined && <HealthBar value={actPct} max={100} label="Activity" />}
-            {uptime !== undefined && (
-              <HealthBar value={Math.min(uptime, 1440)} max={1440} label={`Uptime (${fmtUptime(uptime)})`} />
-            )}
-          </div>
+        {/* Activity bar (actv 0-1 → %) */}
+        {actPct !== undefined && (
+          <HealthBar value={actPct} max={100} label="Activity" />
         )}
 
-        {/* Clean quality bar */}
-        {agent.clean !== undefined && (
+        {/* Stars quality bar */}
+        {agent.stars !== undefined && (
           <div className="space-y-1">
             <div className="flex justify-between text-[10px]">
-              <span className="text-ink-400">Clean Quality</span>
-              <span className="font-semibold dark:text-ink-200">{agent.clean}/5</span>
+              <span className="text-ink-400">Quality</span>
+              <span className="font-semibold dark:text-ink-200">{agent.stars}/5 stars</span>
             </div>
             <div className="flex gap-1">
               {Array.from({ length: 5 }).map((_, i) => (
                 <div key={i} className={clsx('flex-1 h-1.5 rounded-full',
-                  i < (agent.clean ?? 0)
-                    ? (agent.clean ?? 0) <= 2 ? 'bg-yellow-400' : 'bg-emerald-500'
+                  i < (agent.stars ?? 0)
+                    ? (agent.stars ?? 0) <= 2 ? 'bg-yellow-400' : 'bg-emerald-500'
                     : 'bg-ink-100 dark:bg-ink-700',
                 )} />
               ))}
@@ -900,27 +832,26 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
 
         {/* Tabs */}
         <div className="flex border-b border-ink-100 dark:border-ink-800">
-          {(['blacklists', 'score', 'speed'] as const).map((t) => (
+          {(['blacklists', 'score'] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)}
               className={clsx('px-3 py-1.5 text-xs font-medium transition',
                 tab === t
                   ? 'border-b-2 border-brand-500 text-brand-600 dark:text-brand-400'
                   : 'text-ink-400 hover:text-ink-600 dark:hover:text-ink-300')}>
-              {t === 'blacklists' ? 'Blacklists' : t === 'score' ? 'IP Score' : 'Speed'}
+              {t === 'blacklists' ? 'Blacklists' : 'IP Score'}
             </button>
           ))}
         </div>
 
-        {/* Tab content */}
         <div className="text-xs min-h-[60px]">
           {tab === 'blacklists' && (
             <div>
               <p className="text-ink-500 font-medium mb-2">Blacklist Records:</p>
-              {(agent.bl ?? []).length === 0 ? (
+              {bls.length === 0 ? (
                 <p className="text-emerald-500 font-medium">✓ Clean — no records</p>
               ) : (
                 <ul className="space-y-1.5">
-                  {(agent.bl ?? []).map((b) => (
+                  {bls.map((b) => (
                     <li key={b} className="flex items-center gap-2 text-rose-500">
                       <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
                       {b}
@@ -933,21 +864,18 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
           {tab === 'score' && (
             <div>
               <p className="text-ink-500 font-medium mb-2">IP Score:</p>
-              {agent.score !== undefined ? (
+              {scorePct !== undefined ? (
                 <div className="flex items-center gap-3">
                   <div className="flex-1 h-2 rounded-full bg-ink-100 dark:bg-ink-700 overflow-hidden">
                     <div className="h-full rounded-full bg-emerald-500 transition-all"
-                      style={{ width: `${Math.min(100, agent.score)}%` }} />
+                      style={{ width: `${scorePct}%` }} />
                   </div>
-                  <span className="font-bold text-sm dark:text-white w-8 text-right">{agent.score}</span>
+                  <span className="font-bold text-sm dark:text-white w-10 text-right">{scorePct}%</span>
                 </div>
               ) : (
                 <p className="text-ink-400">No score data available.</p>
               )}
             </div>
-          )}
-          {tab === 'speed' && (
-            <p className="text-ink-400">Speed data available after leasing the proxy.</p>
           )}
         </div>
 
@@ -982,8 +910,8 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
               Private<br />{userPrice(excPrice, days)}
             </button>
           ) : (
-            <div className="flex-1 py-2.5 rounded-xl border-2 border-ink-200 dark:border-ink-700 text-ink-400 text-xs font-bold text-center opacity-50">
-              Private<br />N/A
+            <div className="flex-1 py-2.5 rounded-xl border-2 border-ink-200 dark:border-ink-700 text-ink-400 text-xs font-bold text-center opacity-50 flex items-center justify-center">
+              Private — N/A
             </div>
           )}
           <button
@@ -993,11 +921,10 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
             Shared<br />{userPrice(shrPrice, days)}
           </button>
         </div>
-        {/* Big buy button like BigMama */}
         <button
           onClick={() => leaseMut.mutate({ priceCents: shrPrice, exclusive: false })}
           disabled={leaseMut.isPending || walletMinor < sharedTotal}
-          className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition disabled:opacity-40">
+          className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold transition disabled:opacity-40">
           {leaseMut.isPending ? 'Processing…' : `Buy Shared Proxy · ${userPrice(shrPrice, days)}`}
         </button>
       </div>
@@ -1014,26 +941,24 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
   const [showMore, setShowMore]   = useState(false);
   const [zipF, setZipF]           = useState('');
   const [connF, setConnF]         = useState('');
-  const [cleanF, setCleanF]       = useState('');
+  const [starsF, setStarsF]       = useState('');
   const [sharedF, setSharedF]     = useState('');
-  const [typeF, setTypeF]         = useState('');
   const [freshF, setFreshF]       = useState('');
   const [cursor, setCursor]       = useState(0);
   const [selected, setSelected]   = useState<BmAgent | null>(null);
   const [zipInput, setZipInput]   = useState('');
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['bm', 'agents', cc, connF, cleanF, sharedF, freshF, zipF, typeF, cursor],
+    queryKey: ['bm', 'agents', cc, connF, starsF, sharedF, freshF, zipF, cursor],
     queryFn: () => apiCall<{ agents: BmAgent[]; cursor: number | null; total: number; segments: Record<string, number> | null }>({
       url: '/bigmama/agents',
       params: {
         cc:      cc || undefined,
         conn:    connF || undefined,
-        exstars: cleanF || undefined,
-        leases:  sharedF || undefined,
-        fresh:   freshF || undefined,
+        exstars: starsF || undefined,   // min stars filter
+        leases:  sharedF || undefined,  // none=private, some=shared
+        fresh:   freshF || undefined,   // fresh/worn
         zip:     zipF || undefined,
-        os:      typeF || undefined,
         cursor:  cursor > 0 ? cursor : undefined,
       },
     }),
@@ -1105,14 +1030,14 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                   {/* Column labels */}
                   <tr className="text-left text-[10px] text-ink-400 uppercase tracking-wide border-b border-ink-50 dark:border-ink-800">
                     {!selected && <th className="px-3 py-2 font-medium">ZIP</th>}
-                    <th className="px-3 py-2 font-medium">Clean</th>
-                    <th className="px-3 py-2 font-medium">Shared</th>
+                    <th className="px-3 py-2 font-medium">Stars</th>
+                    <th className="px-3 py-2 font-medium">Leases</th>
                     <th className="px-3 py-2 font-medium">Conn</th>
-                    <th className="px-3 py-2 font-medium">Type</th>
+                    <th className="px-3 py-2 font-medium">Dev</th>
                     <th className="px-3 py-2 font-medium">New</th>
                     <th className="px-3 py-2 font-medium text-right">Price</th>
                   </tr>
-                  {/* Per-column filter inputs */}
+                  {/* Per-column filters */}
                   <tr className="border-b border-ink-100 dark:border-ink-800 bg-ink-50/60 dark:bg-ink-800/40">
                     {!selected && (
                       <th className="px-2 py-1.5">
@@ -1128,7 +1053,7 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                       </th>
                     )}
                     <th className="px-2 py-1.5">
-                      <select className={filterSelect} value={cleanF} onChange={e => { setCleanF(e.target.value); reset(); }}>
+                      <select className={filterSelect} value={starsF} onChange={e => { setStarsF(e.target.value); reset(); }}>
                         <option value="">Any</option>
                         <option value="1">1+ ★</option>
                         <option value="2">2+ ★</option>
@@ -1140,8 +1065,8 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                     <th className="px-2 py-1.5">
                       <select className={filterSelect} value={sharedF} onChange={e => { setSharedF(e.target.value); reset(); }}>
                         <option value="">Any</option>
-                        <option value="none">Private</option>
-                        <option value="some">Shared</option>
+                        <option value="none">Private only</option>
+                        <option value="some">Shared only</option>
                       </select>
                     </th>
                     <th className="px-2 py-1.5">
@@ -1151,20 +1076,12 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                         <option value="cell">Cell</option>
                       </select>
                     </th>
-                    <th className="px-2 py-1.5">
-                      <select className={filterSelect} value={typeF} onChange={e => { setTypeF(e.target.value); reset(); }}>
-                        <option value="">Any</option>
-                        <option value="windows">Windows</option>
-                        <option value="android">Android</option>
-                        <option value="ios">iOS</option>
-                        <option value="macos">macOS</option>
-                      </select>
-                    </th>
+                    <th className="px-2 py-1.5" />
                     <th className="px-2 py-1.5">
                       <select className={filterSelect} value={freshF} onChange={e => { setFreshF(e.target.value); reset(); }}>
                         <option value="">Any</option>
-                        <option value="fresh">Yes</option>
-                        <option value="worn">No</option>
+                        <option value="fresh">New</option>
+                        <option value="worn">Worn</option>
                       </select>
                     </th>
                     <th className="px-2 py-1.5" />
@@ -1178,47 +1095,49 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                       </td>
                     </tr>
                   )}
-                  {agents.map((a) => {
-                    const zip    = getZip(a);
-                    const shared = getShared(a);
-                    const os     = getOs(a);
-                    return (
-                      <tr key={a.id}
-                        onClick={() => selectAgent(a)}
-                        className={clsx(
-                          'border-b border-ink-50 dark:border-ink-800/60 cursor-pointer transition-colors',
-                          selected?.id === a.id
-                            ? 'bg-brand-50 dark:bg-brand-900/20'
-                            : 'hover:bg-ink-50 dark:hover:bg-ink-800/40',
-                        )}>
-                        {!selected && <td className="px-3 py-2.5 text-ink-500 font-mono">{zip}</td>}
-                        <td className="px-3 py-2.5"><CleanDots level={a.clean} /></td>
-                        <td className="px-3 py-2.5">
-                          {shared === 'private'
-                            ? <span className="text-emerald-600 dark:text-emerald-400 font-medium">Private</span>
-                            : shared
-                              ? <span className="text-ink-500">{shared}</span>
-                              : <span className="text-ink-300">—</span>}
+                  {agents.map((a) => (
+                    <tr key={a.id}
+                      onClick={() => selectAgent(a)}
+                      className={clsx(
+                        'border-b border-ink-50 dark:border-ink-800/60 cursor-pointer transition-colors',
+                        selected?.id === a.id
+                          ? 'bg-brand-50 dark:bg-brand-900/20'
+                          : 'hover:bg-ink-50 dark:hover:bg-ink-800/40',
+                      )}>
+                      {/* ZIP from loc.zip */}
+                      {!selected && (
+                        <td className="px-3 py-2.5 text-ink-500 font-mono">
+                          {a.loc?.zip ?? '—'}
                         </td>
-                        <td className="px-3 py-2.5">
-                          {a.conn === 'cell'
-                            ? <Smartphone className="h-3.5 w-3.5 text-ink-400" />
-                            : <Wifi className="h-3.5 w-3.5 text-ink-400" />}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          {os ? <OsIcon os={os} /> : <span className="text-ink-300">—</span>}
-                        </td>
-                        <td className="px-3 py-2.5">
-                          {a.fresh
-                            ? <span className="text-emerald-500 font-medium">Yes</span>
-                            : <span className="text-ink-400">No</span>}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
-                          ${((a.priceShrC * MARKUP) / 100).toFixed(2)}
-                        </td>
-                      </tr>
-                    );
-                  })}
+                      )}
+                      {/* Stars quality dots */}
+                      <td className="px-3 py-2.5"><StarDots stars={a.stars} /></td>
+                      {/* Lease count — 0 = exclusive available */}
+                      <td className="px-3 py-2.5">
+                        {(a.leases?.count ?? 0) === 0
+                          ? <span className="text-emerald-600 dark:text-emerald-400 font-medium">Private</span>
+                          : <span className="text-ink-500">{a.leases?.count} shared</span>}
+                      </td>
+                      {/* conn: wifi / cell */}
+                      <td className="px-3 py-2.5">
+                        {a.conn === 'cell'
+                          ? <Smartphone className="h-3.5 w-3.5 text-ink-400" />
+                          : <Wifi className="h-3.5 w-3.5 text-ink-400" />}
+                      </td>
+                      {/* dev: device type */}
+                      <td className="px-3 py-2.5"><DevIcon dev={a.dev} /></td>
+                      {/* New = not worn */}
+                      <td className="px-3 py-2.5">
+                        {isNew(a)
+                          ? <span className="text-emerald-500 font-medium">Yes</span>
+                          : <span className="text-ink-400">No</span>}
+                      </td>
+                      {/* Shared price with markup */}
+                      <td className="px-3 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                        ${((a.priceShrC * MARKUP) / 100).toFixed(2)}
+                      </td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             )}
