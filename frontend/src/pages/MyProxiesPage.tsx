@@ -640,10 +640,17 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
 interface BmAgent {
   id: string;
   ip: string;
+  // zip may come as 'zip' or 'zipCode'
   zip?: string;
+  zipCode?: string;
   conn?: string;
   clean?: number;
+  // shared may be a string like "private"/"1 of 4" or derived from exc+leases
   shared?: string;
+  exc?: boolean;
+  leases?: { cur?: number; max?: number } | number;
+  leasesMax?: number;
+  leasesCur?: number;
   os?: string;
   fresh?: boolean;
   priceExcC: number;
@@ -660,6 +667,7 @@ interface BmAgent {
     };
   };
   bl?: string[];
+  [key: string]: unknown;
 }
 
 const MARKUP = 1.25;
@@ -685,6 +693,25 @@ function userPrice(cents: number, days: number): string {
   return '$' + ((cents * MARKUP * days) / 100).toFixed(2);
 }
 
+function getZip(a: BmAgent): string {
+  return (a.zip ?? a.zipCode ?? (a['postal'] as string) ?? '') || '—';
+}
+
+function getShared(a: BmAgent): string | null {
+  if (a.shared) return a.shared;
+  if (a.exc === true) return 'private';
+  if (a.exc === false) {
+    const l = a.leases as { cur?: number; max?: number } | undefined;
+    if (l && typeof l === 'object' && l.max) return `${l.cur ?? 0} of ${l.max}`;
+    if (a.leasesMax) return `${a.leasesCur ?? 0} of ${a.leasesMax}`;
+  }
+  return null;
+}
+
+function getOs(a: BmAgent): string {
+  return (a.os ?? (a['type'] as string) ?? '') as string;
+}
+
 function CleanDots({ level }: { level?: number }) {
   const dots = Math.min(5, Math.max(0, level ?? 0));
   return (
@@ -696,6 +723,30 @@ function CleanDots({ level }: { level?: number }) {
             : 'bg-ink-200 dark:bg-ink-700',
         )} />
       ))}
+    </div>
+  );
+}
+
+function OsIcon({ os }: { os: string }) {
+  const t = os.toLowerCase();
+  if (t.includes('win')) return <span title="Windows" className="text-[11px] text-ink-400">⊞</span>;
+  if (t.includes('android')) return <Smartphone className="h-3.5 w-3.5 text-ink-400" />;
+  if (t.includes('ios') || t.includes('mac') || t.includes('apple')) return <span title="Apple" className="text-[11px] text-ink-400">⌘</span>;
+  return <Smartphone className="h-3.5 w-3.5 text-ink-400" />;
+}
+
+function HealthBar({ value, max = 100, label }: { value: number; max?: number; label: string }) {
+  const pct = Math.min(100, Math.round((value / max) * 100));
+  const color = pct >= 80 ? 'bg-emerald-500' : pct >= 50 ? 'bg-yellow-400' : 'bg-rose-400';
+  return (
+    <div className="space-y-1">
+      <div className="flex justify-between text-[10px]">
+        <span className="text-ink-400">{label}</span>
+        <span className="font-semibold dark:text-ink-200">{pct}%</span>
+      </div>
+      <div className="h-1.5 w-full rounded-full bg-ink-100 dark:bg-ink-700 overflow-hidden">
+        <div className={clsx('h-full rounded-full transition-all', color)} style={{ width: `${pct}%` }} />
+      </div>
     </div>
   );
 }
@@ -745,25 +796,36 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {/* Stats row */}
-        {(agent.info?.uptime !== undefined || agent.info?.actPct !== undefined) && (
-          <div className="flex gap-4 text-xs">
-            {agent.info?.uptime !== undefined && (
-              <div>
-                <span className="text-ink-400">Uptime: </span>
-                <span className="font-medium dark:text-ink-200">
-                  {agent.info.uptime < 60 ? `${agent.info.uptime} min` : `${Math.round(agent.info.uptime / 60)}h`}
-                </span>
+        {/* Health bars */}
+        <div className="space-y-2.5">
+          {agent.info?.actPct !== undefined && (
+            <HealthBar value={agent.info.actPct} max={100} label="Activity" />
+          )}
+          {agent.info?.uptime !== undefined && (
+            <HealthBar
+              value={Math.min(agent.info.uptime, 1440)}
+              max={1440}
+              label={`Uptime (${agent.info.uptime < 60 ? `${agent.info.uptime}m` : agent.info.uptime < 1440 ? `${Math.round(agent.info.uptime / 60)}h` : `${Math.round(agent.info.uptime / 1440)}d`})`}
+            />
+          )}
+          {agent.clean !== undefined && (
+            <div className="space-y-1">
+              <div className="flex justify-between text-[10px]">
+                <span className="text-ink-400">Clean Quality</span>
+                <span className="font-semibold dark:text-ink-200">{agent.clean}/5</span>
               </div>
-            )}
-            {agent.info?.actPct !== undefined && (
-              <div>
-                <span className="text-ink-400">Activity: </span>
-                <span className="font-medium dark:text-ink-200">{agent.info.actPct}%</span>
+              <div className="flex gap-1">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <div key={i} className={clsx('flex-1 h-1.5 rounded-full',
+                    i < (agent.clean ?? 0)
+                      ? (agent.clean ?? 0) <= 2 ? 'bg-yellow-400' : 'bg-emerald-500'
+                      : 'bg-ink-100 dark:bg-ink-700'
+                  )} />
+                ))}
               </div>
-            )}
-          </div>
-        )}
+            </div>
+          )}
+        </div>
 
         {/* Tabs */}
         <div className="flex border-b border-ink-100 dark:border-ink-800">
@@ -865,38 +927,48 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
   onLeased: () => void;
   onQuickOrder: () => void;
 }) {
-  const [cc, setCc]             = useState('US');
-  const [showMore, setShowMore] = useState(false);
-  const [conn, setConn]         = useState('');
-  const [freshF, setFreshF]     = useState('');
-  const [cursor, setCursor]     = useState(0);
-  const [selected, setSelected] = useState<BmAgent | null>(null);
+  const [cc, setCc]               = useState('US');
+  const [showMore, setShowMore]   = useState(false);
+  const [zipF, setZipF]           = useState('');
+  const [connF, setConnF]         = useState('');
+  const [cleanF, setCleanF]       = useState('');
+  const [sharedF, setSharedF]     = useState('');
+  const [typeF, setTypeF]         = useState('');
+  const [freshF, setFreshF]       = useState('');
+  const [cursor, setCursor]       = useState(0);
+  const [selected, setSelected]   = useState<BmAgent | null>(null);
+  const [zipInput, setZipInput]   = useState('');
 
   const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['bm', 'agents', cc, conn, freshF, cursor],
+    queryKey: ['bm', 'agents', cc, connF, cleanF, sharedF, freshF, zipF, typeF, cursor],
     queryFn: () => apiCall<{ agents: BmAgent[]; cursor: number | null; total: number; segments: Record<string, number> | null }>({
       url: '/bigmama/agents',
       params: {
-        cc:     cc || undefined,
-        conn:   conn || undefined,
-        fresh:  freshF || undefined,
-        cursor: cursor > 0 ? cursor : undefined,
+        cc:      cc || undefined,
+        conn:    connF || undefined,
+        exstars: cleanF || undefined,
+        leases:  sharedF || undefined,
+        fresh:   freshF || undefined,
+        zip:     zipF || undefined,
+        os:      typeF || undefined,
+        cursor:  cursor > 0 ? cursor : undefined,
       },
     }),
     staleTime: 30_000,
     retry: 1,
   });
 
-  const agents   = data?.agents  ?? [];
-  const total    = data?.total   ?? 0;
-  const nextCur  = data?.cursor  ?? null;
-  const segs     = data?.segments ?? {};
+  const agents  = data?.agents   ?? [];
+  const total   = data?.total    ?? 0;
+  const nextCur = data?.cursor   ?? null;
+  const segs    = data?.segments ?? {};
 
   const visibleCountries = BM_COUNTRIES.filter(c => MAIN_CCS.includes(c.cc) || showMore);
 
-  function selectAgent(a: BmAgent) {
-    setSelected(prev => prev?.id === a.id ? null : a);
-  }
+  function reset() { setCursor(0); setSelected(null); }
+  function selectAgent(a: BmAgent) { setSelected(prev => prev?.id === a.id ? null : a); }
+
+  const filterSelect = 'text-[11px] bg-white dark:bg-ink-900 border border-ink-200 dark:border-ink-700 rounded px-1.5 py-1 text-ink-600 dark:text-ink-400 focus:outline-none focus:border-brand-400 w-full';
 
   return (
     <div className="mb-6">
@@ -906,7 +978,7 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
           const count = segs[code] ?? segs[code.toLowerCase()];
           return (
             <button key={code}
-              onClick={() => { setCc(code); setCursor(0); setSelected(null); }}
+              onClick={() => { setCc(code); reset(); }}
               className={clsx('flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-medium transition whitespace-nowrap',
                 cc === code
                   ? 'bg-brand-500 border-brand-500 text-white shadow-sm'
@@ -921,34 +993,8 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
           className="flex items-center gap-0.5 px-3 py-1.5 rounded-full border border-ink-200 dark:border-ink-700 text-xs font-medium text-ink-500 hover:border-ink-400 bg-white dark:bg-ink-900 transition">
           More <ChevronRight className={clsx('h-3 w-3 transition-transform', showMore && 'rotate-90')} />
         </button>
-      </div>
-
-      {/* Filter row */}
-      <div className="flex gap-2 mb-3 flex-wrap items-center">
-        <div className="flex rounded-lg border border-ink-200 dark:border-ink-700 overflow-hidden text-xs">
-          {(['', 'wifi', 'cell'] as const).map((v) => (
-            <button key={v} onClick={() => { setConn(v); setCursor(0); setSelected(null); }}
-              className={clsx('px-3 py-1.5 font-medium transition',
-                conn === v
-                  ? 'bg-ink-900 dark:bg-ink-100 text-white dark:text-ink-900'
-                  : 'bg-white dark:bg-ink-900 text-ink-500 dark:text-ink-400 hover:bg-ink-50 dark:hover:bg-ink-800')}>
-              {v === '' ? 'All' : v === 'wifi' ? 'WiFi' : 'Cell'}
-            </button>
-          ))}
-        </div>
-        <div className="flex rounded-lg border border-ink-200 dark:border-ink-700 overflow-hidden text-xs">
-          {([['', 'Any'], ['fresh', 'New'], ['worn', 'Used']] as const).map(([v, label]) => (
-            <button key={v} onClick={() => { setFreshF(v); setCursor(0); setSelected(null); }}
-              className={clsx('px-3 py-1.5 font-medium transition',
-                freshF === v
-                  ? 'bg-ink-900 dark:bg-ink-100 text-white dark:text-ink-900'
-                  : 'bg-white dark:bg-ink-900 text-ink-500 dark:text-ink-400 hover:bg-ink-50 dark:hover:bg-ink-800')}>
-              {label}
-            </button>
-          ))}
-        </div>
         <button onClick={onQuickOrder}
-          className="ml-auto text-xs text-ink-400 hover:text-ink-600 dark:hover:text-ink-300 underline underline-offset-2 transition">
+          className="ml-auto text-xs text-ink-400 hover:text-ink-600 dark:hover:text-ink-300 underline underline-offset-2 transition self-center">
           Quick order
         </button>
       </div>
@@ -973,58 +1019,123 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
             {!isLoading && !isError && (
               <table className="w-full text-xs">
                 <thead>
-                  <tr className="text-left text-[10px] text-ink-400 uppercase tracking-wide border-b border-ink-100 dark:border-ink-800">
-                    <th className="px-4 py-2.5 font-medium">IP</th>
-                    {!selected && <th className="px-2 py-2.5 font-medium">ZIP</th>}
-                    <th className="px-2 py-2.5 font-medium">Clean</th>
-                    <th className="px-2 py-2.5 font-medium">Shared</th>
-                    <th className="px-2 py-2.5 font-medium">Conn</th>
-                    {!selected && <th className="px-2 py-2.5 font-medium">New</th>}
-                    <th className="px-4 py-2.5 font-medium text-right">$/day</th>
+                  {/* Column labels */}
+                  <tr className="text-left text-[10px] text-ink-400 uppercase tracking-wide border-b border-ink-50 dark:border-ink-800">
+                    {!selected && <th className="px-3 py-2 font-medium">ZIP</th>}
+                    <th className="px-3 py-2 font-medium">Clean</th>
+                    <th className="px-3 py-2 font-medium">Shared</th>
+                    <th className="px-3 py-2 font-medium">Conn</th>
+                    <th className="px-3 py-2 font-medium">Type</th>
+                    <th className="px-3 py-2 font-medium">New</th>
+                    <th className="px-3 py-2 font-medium text-right">Price</th>
+                  </tr>
+                  {/* Per-column filter inputs */}
+                  <tr className="border-b border-ink-100 dark:border-ink-800 bg-ink-50/60 dark:bg-ink-800/40">
+                    {!selected && (
+                      <th className="px-2 py-1.5">
+                        <form onSubmit={e => { e.preventDefault(); setZipF(zipInput); reset(); }}>
+                          <input
+                            className={filterSelect}
+                            placeholder="Any"
+                            value={zipInput}
+                            onChange={e => setZipInput(e.target.value)}
+                            onBlur={() => { setZipF(zipInput); reset(); }}
+                          />
+                        </form>
+                      </th>
+                    )}
+                    <th className="px-2 py-1.5">
+                      <select className={filterSelect} value={cleanF} onChange={e => { setCleanF(e.target.value); reset(); }}>
+                        <option value="">Any</option>
+                        <option value="1">1+ ★</option>
+                        <option value="2">2+ ★</option>
+                        <option value="3">3+ ★</option>
+                        <option value="4">4+ ★</option>
+                        <option value="5">5 ★</option>
+                      </select>
+                    </th>
+                    <th className="px-2 py-1.5">
+                      <select className={filterSelect} value={sharedF} onChange={e => { setSharedF(e.target.value); reset(); }}>
+                        <option value="">Any</option>
+                        <option value="none">Private</option>
+                        <option value="some">Shared</option>
+                      </select>
+                    </th>
+                    <th className="px-2 py-1.5">
+                      <select className={filterSelect} value={connF} onChange={e => { setConnF(e.target.value); reset(); }}>
+                        <option value="">Any</option>
+                        <option value="wifi">WiFi</option>
+                        <option value="cell">Cell</option>
+                      </select>
+                    </th>
+                    <th className="px-2 py-1.5">
+                      <select className={filterSelect} value={typeF} onChange={e => { setTypeF(e.target.value); reset(); }}>
+                        <option value="">Any</option>
+                        <option value="windows">Windows</option>
+                        <option value="android">Android</option>
+                        <option value="ios">iOS</option>
+                        <option value="macos">macOS</option>
+                      </select>
+                    </th>
+                    <th className="px-2 py-1.5">
+                      <select className={filterSelect} value={freshF} onChange={e => { setFreshF(e.target.value); reset(); }}>
+                        <option value="">Any</option>
+                        <option value="fresh">Yes</option>
+                        <option value="worn">No</option>
+                      </select>
+                    </th>
+                    <th className="px-2 py-1.5" />
                   </tr>
                 </thead>
                 <tbody>
                   {agents.length === 0 && (
                     <tr>
-                      <td colSpan={7} className="py-10 text-center text-sm text-ink-400">
+                      <td colSpan={8} className="py-10 text-center text-sm text-ink-400">
                         No agents available for this filter.
                       </td>
                     </tr>
                   )}
-                  {agents.map((a) => (
-                    <tr key={a.id}
-                      onClick={() => selectAgent(a)}
-                      className={clsx(
-                        'border-b border-ink-50 dark:border-ink-800/60 cursor-pointer transition-colors',
-                        selected?.id === a.id
-                          ? 'bg-brand-50 dark:bg-brand-900/20'
-                          : 'hover:bg-ink-50 dark:hover:bg-ink-800/40',
-                      )}>
-                      <td className="px-4 py-2.5 font-mono text-ink-700 dark:text-ink-300">{a.ip}</td>
-                      {!selected && <td className="px-2 py-2.5 text-ink-500">{a.zip ?? '—'}</td>}
-                      <td className="px-2 py-2.5"><CleanDots level={a.clean} /></td>
-                      <td className="px-2 py-2.5">
-                        {a.shared === 'private'
-                          ? <span className="text-emerald-600 dark:text-emerald-400 font-medium">Private</span>
-                          : <span className="text-ink-500">{a.shared ?? '—'}</span>}
-                      </td>
-                      <td className="px-2 py-2.5">
-                        {a.conn === 'cell'
-                          ? <Smartphone className="h-3.5 w-3.5 text-ink-400" />
-                          : <Wifi className="h-3.5 w-3.5 text-ink-400" />}
-                      </td>
-                      {!selected && (
-                        <td className="px-2 py-2.5">
+                  {agents.map((a) => {
+                    const zip    = getZip(a);
+                    const shared = getShared(a);
+                    const os     = getOs(a);
+                    return (
+                      <tr key={a.id}
+                        onClick={() => selectAgent(a)}
+                        className={clsx(
+                          'border-b border-ink-50 dark:border-ink-800/60 cursor-pointer transition-colors',
+                          selected?.id === a.id
+                            ? 'bg-brand-50 dark:bg-brand-900/20'
+                            : 'hover:bg-ink-50 dark:hover:bg-ink-800/40',
+                        )}>
+                        {!selected && <td className="px-3 py-2.5 text-ink-500 font-mono">{zip}</td>}
+                        <td className="px-3 py-2.5"><CleanDots level={a.clean} /></td>
+                        <td className="px-3 py-2.5">
+                          {shared === 'private'
+                            ? <span className="text-emerald-600 dark:text-emerald-400 font-medium">Private</span>
+                            : shared
+                              ? <span className="text-ink-500">{shared}</span>
+                              : <span className="text-ink-300">—</span>}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {a.conn === 'cell'
+                            ? <Smartphone className="h-3.5 w-3.5 text-ink-400" />
+                            : <Wifi className="h-3.5 w-3.5 text-ink-400" />}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          {os ? <OsIcon os={os} /> : <span className="text-ink-300">—</span>}
+                        </td>
+                        <td className="px-3 py-2.5">
                           {a.fresh
                             ? <span className="text-emerald-500 font-medium">Yes</span>
                             : <span className="text-ink-400">No</span>}
                         </td>
-                      )}
-                      <td className="px-4 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
-                        ${((a.priceShrC * MARKUP) / 100).toFixed(2)}
-                      </td>
-                    </tr>
-                  ))}
+                        <td className="px-3 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                          ${((a.priceShrC * MARKUP) / 100).toFixed(2)}
+                        </td>
+                      </tr>
+                    );
+                  })}
                 </tbody>
               </table>
             )}
@@ -1049,7 +1160,7 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
 
           {/* Detail panel */}
           {selected && (
-            <div className="w-[42%] flex flex-col" style={{ maxHeight: 480 }}>
+            <div className="w-[42%] flex flex-col" style={{ maxHeight: 520 }}>
               <AgentDetailPanel
                 agent={selected}
                 walletMinor={walletMinor}

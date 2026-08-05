@@ -38,11 +38,13 @@ class BigMamaController extends Controller
             'exstars' => ['nullable', 'integer', 'between:1,5'],
             'leases'  => ['nullable', 'in:none,some'],
             'fresh'   => ['nullable', 'in:fresh,worn'],
+            'zip'     => ['nullable', 'string', 'max:20'],
+            'os'      => ['nullable', 'string', 'max:20'],
         ]);
 
         try {
             $data = $this->bigMama->getAgents($request->only([
-                'cursor', 'cc', 'city', 'conn', 'reg', 'isp', 'exstars', 'leases', 'fresh',
+                'cursor', 'cc', 'city', 'conn', 'reg', 'isp', 'exstars', 'leases', 'fresh', 'zip', 'os',
             ]));
 
             return ApiResponse::ok([

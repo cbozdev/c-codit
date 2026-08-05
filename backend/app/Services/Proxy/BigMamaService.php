@@ -79,7 +79,7 @@ class BigMamaService
             'segments' => 'true',
         ];
 
-        foreach (['cc', 'city', 'conn', 'reg', 'isp', 'exstars', 'leases', 'fresh', 'ip1', 'ip2'] as $key) {
+        foreach (['cc', 'city', 'conn', 'reg', 'isp', 'exstars', 'leases', 'fresh', 'ip1', 'ip2', 'zip', 'os'] as $key) {
             if (! empty($filters[$key])) {
                 $params[$key] = $filters[$key];
             }
