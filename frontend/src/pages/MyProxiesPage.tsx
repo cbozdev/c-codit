@@ -640,12 +640,10 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
 interface BmAgent {
   id: string;
   ip: string;
-  // zip may come as 'zip' or 'zipCode'
   zip?: string;
   zipCode?: string;
   conn?: string;
   clean?: number;
-  // shared may be a string like "private"/"1 of 4" or derived from exc+leases
   shared?: string;
   exc?: boolean;
   leases?: { cur?: number; max?: number } | number;
@@ -653,12 +651,25 @@ interface BmAgent {
   leasesCur?: number;
   os?: string;
   fresh?: boolean;
-  priceExcC: number;
+  // price fields — BigMama uses priceShrC for shared; exclusive may vary
   priceShrC: number;
+  priceExcC?: number;  // may be absent; fall back to priceExc or computed
+  // location may be nested or at root level
+  cc?: string;
+  reg?: string;
+  city?: string;
+  country?: string;
+  state?: string;
+  isp?: string;
+  // uptime/activity may be nested or at root level
+  uptime?: number;
+  actPct?: number;
+  activity?: number;
   score?: number;
   info?: {
     uptime?: number;
     actPct?: number;
+    activity?: number;
     loc?: {
       cc?: string;
       reg?: string;
@@ -710,6 +721,47 @@ function getShared(a: BmAgent): string | null {
 
 function getOs(a: BmAgent): string {
   return (a.os ?? (a['type'] as string) ?? '') as string;
+}
+
+function getLocation(a: BmAgent) {
+  const loc = a.info?.loc;
+  return {
+    cc:   loc?.cc   ?? a.cc   ?? a.country ?? (a['countryCode'] as string) ?? '',
+    reg:  loc?.reg  ?? a.reg  ?? a.state   ?? (a['region'] as string)      ?? '',
+    city: loc?.city ?? a.city ?? (a['cityName'] as string)                 ?? '',
+    isp:  loc?.isp  ?? a.isp  ?? (a['ispName'] as string)                  ?? '',
+  };
+}
+
+function getUptime(a: BmAgent): number | undefined {
+  return a.info?.uptime ?? a.uptime;
+}
+
+function getActivity(a: BmAgent): number | undefined {
+  return a.info?.actPct ?? a.info?.activity ?? a.actPct ?? a.activity;
+}
+
+function getExcPrice(a: BmAgent): number | null {
+  // Try all known field names BigMama might use
+  const v = a.priceExcC
+    ?? (a['priceExc'] as number)
+    ?? (a['priceExclC'] as number)
+    ?? (a['excPriceC'] as number)
+    ?? (a['exclusivePriceC'] as number);
+  return v != null && !isNaN(v) ? v : null;
+}
+
+const CC_FLAGS: Record<string, string> = {
+  US:'🇺🇸',GB:'🇬🇧',AE:'🇦🇪',CA:'🇨🇦',IT:'🇮🇹',CN:'🇨🇳',
+  DE:'🇩🇪',FR:'🇫🇷',AU:'🇦🇺',BR:'🇧🇷',IN:'🇮🇳',JP:'🇯🇵',
+  NG:'🇳🇬',ZA:'🇿🇦',KE:'🇰🇪',GH:'🇬🇭',UA:'🇺🇦',RU:'🇷🇺',
+  KR:'🇰🇷',MX:'🇲🇽',ES:'🇪🇸',NL:'🇳🇱',PL:'🇵🇱',SE:'🇸🇪',
+};
+
+function fmtUptime(min: number): string {
+  if (min < 60)   return `${min} min`;
+  if (min < 1440) return `${Math.round(min / 60)}h`;
+  return `${Math.round(min / 1440)}d`;
 }
 
 function CleanDots({ level }: { level?: number }) {
@@ -774,64 +826,69 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
     onError: (e) => toast.error((e as Error).message),
   });
 
-  const privateTotal = Math.round(agent.priceExcC * MARKUP * days);
-  const sharedTotal  = Math.round(agent.priceShrC * MARKUP * days);
-  const loc          = agent.info?.loc;
+  const loc      = getLocation(agent);
+  const uptime   = getUptime(agent);
+  const actPct   = getActivity(agent);
+  const excPrice = getExcPrice(agent);
+  const shrPrice = agent.priceShrC;
+
+  const sharedTotal  = Math.round(shrPrice  * MARKUP * days);
+  const privateTotal = excPrice != null ? Math.round(excPrice * MARKUP * days) : Infinity;
 
   return (
     <div className="flex flex-col h-full min-h-0">
-      {/* Header */}
+      {/* Header — IP + location like BigMama */}
       <div className="flex items-start justify-between p-4 border-b border-ink-100 dark:border-ink-800">
-        <div>
+        <div className="space-y-0.5">
           <p className="font-mono text-sm font-semibold dark:text-white">{agent.ip}</p>
-          <p className="text-xs text-ink-500 mt-0.5 space-x-1">
-            {loc?.cc && <span>{loc.cc}</span>}
-            {loc?.reg && <span>· {loc.reg}</span>}
-            {loc?.city && <span>· {loc.city}</span>}
-          </p>
+          {loc.cc && (
+            <p className="text-xs font-medium dark:text-ink-300">
+              {CC_FLAGS[loc.cc] ?? ''} {loc.cc}
+            </p>
+          )}
+          {loc.reg  && <p className="text-xs text-ink-500">{loc.reg}</p>}
+          {loc.city && <p className="text-xs text-ink-500">{loc.city}</p>}
         </div>
-        <button onClick={onClose} className="text-ink-400 hover:text-ink-700 dark:hover:text-ink-200 p-1">
+        <button onClick={onClose} className="text-ink-400 hover:text-ink-700 dark:hover:text-ink-200 p-1 shrink-0">
           <X className="h-4 w-4" />
         </button>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
-        {/* Health bars */}
-        <div className="space-y-2.5">
-          {agent.info?.actPct !== undefined && (
-            <HealthBar value={agent.info.actPct} max={100} label="Activity" />
-          )}
-          {agent.info?.uptime !== undefined && (
-            <HealthBar
-              value={Math.min(agent.info.uptime, 1440)}
-              max={1440}
-              label={`Uptime (${agent.info.uptime < 60 ? `${agent.info.uptime}m` : agent.info.uptime < 1440 ? `${Math.round(agent.info.uptime / 60)}h` : `${Math.round(agent.info.uptime / 1440)}d`})`}
-            />
-          )}
-          {agent.clean !== undefined && (
-            <div className="space-y-1">
-              <div className="flex justify-between text-[10px]">
-                <span className="text-ink-400">Clean Quality</span>
-                <span className="font-semibold dark:text-ink-200">{agent.clean}/5</span>
-              </div>
-              <div className="flex gap-1">
-                {Array.from({ length: 5 }).map((_, i) => (
-                  <div key={i} className={clsx('flex-1 h-1.5 rounded-full',
-                    i < (agent.clean ?? 0)
-                      ? (agent.clean ?? 0) <= 2 ? 'bg-yellow-400' : 'bg-emerald-500'
-                      : 'bg-ink-100 dark:bg-ink-700'
-                  )} />
-                ))}
-              </div>
+        {/* Uptime + Activity */}
+        {(uptime !== undefined || actPct !== undefined) && (
+          <div className="space-y-2">
+            {actPct !== undefined && <HealthBar value={actPct} max={100} label="Activity" />}
+            {uptime !== undefined && (
+              <HealthBar value={Math.min(uptime, 1440)} max={1440} label={`Uptime (${fmtUptime(uptime)})`} />
+            )}
+          </div>
+        )}
+
+        {/* Clean quality bar */}
+        {agent.clean !== undefined && (
+          <div className="space-y-1">
+            <div className="flex justify-between text-[10px]">
+              <span className="text-ink-400">Clean Quality</span>
+              <span className="font-semibold dark:text-ink-200">{agent.clean}/5</span>
             </div>
-          )}
-        </div>
+            <div className="flex gap-1">
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className={clsx('flex-1 h-1.5 rounded-full',
+                  i < (agent.clean ?? 0)
+                    ? (agent.clean ?? 0) <= 2 ? 'bg-yellow-400' : 'bg-emerald-500'
+                    : 'bg-ink-100 dark:bg-ink-700',
+                )} />
+              ))}
+            </div>
+          </div>
+        )}
 
         {/* Tabs */}
         <div className="flex border-b border-ink-100 dark:border-ink-800">
           {(['blacklists', 'score', 'speed'] as const).map((t) => (
             <button key={t} onClick={() => setTab(t)}
-              className={clsx('px-3 py-1.5 text-xs font-medium transition capitalize',
+              className={clsx('px-3 py-1.5 text-xs font-medium transition',
                 tab === t
                   ? 'border-b-2 border-brand-500 text-brand-600 dark:text-brand-400'
                   : 'text-ink-400 hover:text-ink-600 dark:hover:text-ink-300')}>
@@ -841,7 +898,7 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
         </div>
 
         {/* Tab content */}
-        <div className="text-xs min-h-[80px]">
+        <div className="text-xs min-h-[60px]">
           {tab === 'blacklists' && (
             <div>
               <p className="text-ink-500 font-medium mb-2">Blacklist Records:</p>
@@ -880,7 +937,7 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
           )}
         </div>
 
-        {/* Duration picker */}
+        {/* Duration */}
         <div>
           <p className="text-[10px] text-ink-400 uppercase tracking-wide font-medium mb-2">Duration</p>
           <div className="flex gap-1.5">
@@ -900,23 +957,35 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
       {/* Buy buttons */}
       <div className="p-4 border-t border-ink-100 dark:border-ink-800 space-y-2">
         {walletMinor < sharedTotal && (
-          <p className="text-xs text-rose-500 text-center">Insufficient wallet balance</p>
+          <p className="text-xs text-rose-500 text-center">Insufficient wallet balance — top up first</p>
         )}
         <div className="flex gap-2">
+          {excPrice != null ? (
+            <button
+              onClick={() => leaseMut.mutate({ priceCents: excPrice, exclusive: true })}
+              disabled={leaseMut.isPending || walletMinor < privateTotal}
+              className="flex-1 py-2.5 rounded-xl border-2 border-brand-400 text-brand-600 dark:text-brand-400 text-xs font-bold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition disabled:opacity-40">
+              Private<br />{userPrice(excPrice, days)}
+            </button>
+          ) : (
+            <div className="flex-1 py-2.5 rounded-xl border-2 border-ink-200 dark:border-ink-700 text-ink-400 text-xs font-bold text-center opacity-50">
+              Private<br />N/A
+            </div>
+          )}
           <button
-            onClick={() => leaseMut.mutate({ priceCents: agent.priceExcC, exclusive: true })}
-            disabled={leaseMut.isPending || walletMinor < privateTotal}
-            className="flex-1 py-2.5 rounded-xl border-2 border-brand-400 text-brand-600 dark:text-brand-400 text-xs font-bold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition disabled:opacity-40">
-            Private<br />{userPrice(agent.priceExcC, days)}
-          </button>
-          <button
-            onClick={() => leaseMut.mutate({ priceCents: agent.priceShrC, exclusive: false })}
+            onClick={() => leaseMut.mutate({ priceCents: shrPrice, exclusive: false })}
             disabled={leaseMut.isPending || walletMinor < sharedTotal}
             className="flex-1 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition disabled:opacity-40">
-            Shared<br />{userPrice(agent.priceShrC, days)}
+            Shared<br />{userPrice(shrPrice, days)}
           </button>
         </div>
-        {leaseMut.isPending && <p className="text-xs text-ink-400 text-center animate-pulse">Processing…</p>}
+        {/* Big buy button like BigMama */}
+        <button
+          onClick={() => leaseMut.mutate({ priceCents: shrPrice, exclusive: false })}
+          disabled={leaseMut.isPending || walletMinor < sharedTotal}
+          className="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-bold transition disabled:opacity-40">
+          {leaseMut.isPending ? 'Processing…' : `Buy Shared Proxy · ${userPrice(shrPrice, days)}`}
+        </button>
       </div>
     </div>
   );
