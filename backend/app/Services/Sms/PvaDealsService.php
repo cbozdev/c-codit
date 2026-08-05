@@ -481,13 +481,24 @@ class PvaDealsService implements SmsNumberProvider
             Log::info('pvadeals.fetchCode', [
                 'order_id' => $providerOrderId,
                 'status'   => $res->status(),
-                'body'     => substr($res->body(), 0, 500),
+                'body'     => substr($res->body(), 0, 1000),
             ]);
 
             if (! $res->successful()) return null;
 
-            $data    = $res->json('data') ?? [];
+            $data = $res->json('data') ?? [];
+
+            // Direct fields (STR numbers)
             $message = (string) ($data['message'] ?? $data['sms'] ?? $data['code'] ?? '');
+
+            // SMS logs array (LTR numbers) — PVADeals stores received SMS here
+            if (! $message) {
+                $logs = $data['smsLogs'] ?? $data['sms_logs'] ?? $data['messages'] ?? $data['smsCodes'] ?? [];
+                if (is_array($logs) && count($logs) > 0) {
+                    $latest  = end($logs); // most recent is last
+                    $message = (string) ($latest['message'] ?? $latest['text'] ?? $latest['body'] ?? $latest['sms'] ?? '');
+                }
+            }
 
             if ($message) {
                 preg_match('/\b(\d{4,8}|\d{3,4}[- ]\d{3,4})\b/', $message, $m);
