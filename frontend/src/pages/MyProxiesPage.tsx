@@ -9,7 +9,7 @@ import type {
 import {
   Copy, Eye, EyeOff, RotateCcw, Wifi, WifiOff,
   CheckCircle2, AlertCircle, X,
-  Zap,
+  Zap, Smartphone, ChevronRight,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
@@ -216,7 +216,6 @@ function CredentialsModal({ sub, onClose, onSetupIpAuth }: {
         <div className="p-5 space-y-4">
           {isLoading && <p className="text-sm text-ink-400">Loading…</p>}
 
-          {/* IP Auth banner */}
           {ipAuthEnabled ? (
             <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700 p-3">
               <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mb-1">✓ IP Auth Active — No credentials needed</p>
@@ -286,7 +285,7 @@ function CredentialsModal({ sub, onClose, onSetupIpAuth }: {
                   <Copy className="h-4 w-4" />
                 </button>
               </div>
-              <p className="text-xs text-ink-400">Gateway IP — may change every few hours as Decodo rotates servers.</p>
+              <p className="text-xs text-ink-400">Gateway IP — may change every few hours as the provider rotates servers.</p>
             </div>
           )}
           <p className="text-xs text-ink-400 bg-ink-50 dark:bg-ink-800 rounded-lg px-3 py-2">
@@ -344,7 +343,7 @@ function CredRow({ label, value, noCopy = false }: { label: string; value: strin
   );
 }
 
-// ─── 1 By 1 Modal ────────────────────────────────────────────────────────────
+// ─── Quick Order Modal (fallback) ─────────────────────────────────────────────
 
 function OneByOneModal({ walletMinor, ips, onClose }: {
   walletMinor: number; ips: string[]; onClose: () => void;
@@ -404,7 +403,7 @@ function OneByOneModal({ walletMinor, ips, onClose }: {
       <div className="bg-white dark:bg-ink-900 rounded-2xl shadow-2xl w-full max-w-lg my-auto">
         <div className="p-5 border-b border-ink-100 dark:border-ink-800 flex items-center justify-between">
           <div>
-            <h2 className="font-semibold dark:text-white">1 By 1 — Select Location</h2>
+            <h2 className="font-semibold dark:text-white">Quick Order — Select Location</h2>
             <p className="text-xs text-ink-500 mt-0.5">1 sticky residential proxy · fixed IP per session</p>
           </div>
           <button onClick={onClose} className="btn-ghost p-1.5 text-ink-400"><X className="h-4 w-4" /></button>
@@ -435,7 +434,7 @@ function OneByOneModal({ walletMinor, ips, onClose }: {
               {state && unavailableState && (
                 <p className="mt-1.5 text-xs text-rose-600 dark:text-rose-400 flex items-start gap-1">
                   <AlertCircle className="h-3.5 w-3.5 shrink-0 mt-0.5" />
-                  No residential IPs available in {US_STATES.find(s2 => s2.code === state)?.name} right now. Please select a different state or choose "Any state".
+                  No residential IPs available in {US_STATES.find(s2 => s2.code === state)?.name} right now.
                 </p>
               )}
             </div>
@@ -506,9 +505,7 @@ function OneByOneModal({ walletMinor, ips, onClose }: {
               Insufficient balance. Please top up your wallet.
             </p>
           )}
-          <p className="text-[11px] text-ink-400">
-            Refund within 1 hour if the proxy doesn't work.
-          </p>
+          <p className="text-[11px] text-ink-400">Refund within 1 hour if the proxy doesn't work.</p>
         </div>
 
         <div className="flex gap-3 p-5 pt-0">
@@ -556,7 +553,6 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
   return (
     <>
       <tr className="border-b border-ink-50 dark:border-ink-800 hover:bg-ink-50/50 dark:hover:bg-ink-800/30 transition-colors">
-        {/* Status dot + IP */}
         <td className="py-3 pr-4">
           <div className="flex items-center gap-2">
             <span className={clsx('h-2 w-2 rounded-full shrink-0 inline-block',
@@ -566,7 +562,6 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
             </span>
           </div>
         </td>
-        {/* Protocol */}
         <td className="py-3 pr-4">
           <span className={clsx('text-[10px] px-1.5 py-0.5 rounded font-mono font-semibold uppercase',
             sub.protocol === 'socks5'
@@ -575,21 +570,17 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
             {sub.protocol.toUpperCase()}
           </span>
         </td>
-        {/* Location */}
         <td className="py-3 pr-4 text-xs dark:text-ink-300">
           {sub.location_country}{stateCode ? `, ${stateCode}` : ''}{sub.location_city ? `, ${sub.location_city}` : ''}
         </td>
-        {/* ISP */}
         <td className="py-3 pr-4 text-xs text-ink-500 max-w-[120px] truncate">
           {sub.isp ?? 'Residential'}
         </td>
-        {/* Expires */}
         <td className="py-3 pr-4 text-xs">
           <span className={clsx(daysLeft < 2 ? 'text-rose-500 font-medium' : 'text-ink-500')}>
             {hoursLeft < 48 ? `${hoursLeft}h left` : `${daysLeft}d left`}
           </span>
         </td>
-        {/* Actions */}
         <td className="py-3 pr-2">
           <div className="flex items-center gap-1.5 flex-wrap">
             <button onClick={onViewCreds} className="text-xs text-brand-600 dark:text-brand-400 hover:underline whitespace-nowrap">
@@ -607,7 +598,6 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
             )}
           </div>
         </td>
-        {/* Auto-renew */}
         <td className="py-3">
           <button onClick={() => toggleAR.mutate()} disabled={toggleAR.isPending}
             className="flex items-center gap-1 text-xs font-medium"
@@ -623,7 +613,6 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
           </button>
         </td>
       </tr>
-      {/* Refund confirm */}
       {showRefundConfirm && (
         <tr>
           <td colSpan={7} className="p-0">
@@ -646,14 +635,443 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
   );
 }
 
-// ─── Country flag emoji helper ─────────────────────────────────────────────────
+// ─── Agent Browser (BigMama-style marketplace) ────────────────────────────────
+
+interface BmAgent {
+  id: string;
+  ip: string;
+  zip?: string;
+  conn?: string;
+  clean?: number;
+  shared?: string;
+  os?: string;
+  fresh?: boolean;
+  priceExcC: number;
+  priceShrC: number;
+  score?: number;
+  info?: {
+    uptime?: number;
+    actPct?: number;
+    loc?: {
+      cc?: string;
+      reg?: string;
+      city?: string;
+      isp?: string;
+    };
+  };
+  bl?: string[];
+}
+
+const MARKUP = 1.25;
+
+const BM_COUNTRIES = [
+  { cc: 'US', flag: '🇺🇸', name: 'United States' },
+  { cc: 'GB', flag: '🇬🇧', name: 'United Kingdom' },
+  { cc: 'AE', flag: '🇦🇪', name: 'UAE' },
+  { cc: 'CA', flag: '🇨🇦', name: 'Canada' },
+  { cc: 'IT', flag: '🇮🇹', name: 'Italy' },
+  { cc: 'CN', flag: '🇨🇳', name: 'China' },
+  { cc: 'DE', flag: '🇩🇪', name: 'Germany' },
+  { cc: 'FR', flag: '🇫🇷', name: 'France' },
+  { cc: 'AU', flag: '🇦🇺', name: 'Australia' },
+  { cc: 'BR', flag: '🇧🇷', name: 'Brazil' },
+  { cc: 'IN', flag: '🇮🇳', name: 'India' },
+  { cc: 'JP', flag: '🇯🇵', name: 'Japan' },
+];
+
+const MAIN_CCS = ['US', 'GB', 'AE', 'CA', 'IT', 'CN'];
+
+function userPrice(cents: number, days: number): string {
+  return '$' + ((cents * MARKUP * days) / 100).toFixed(2);
+}
+
+function CleanDots({ level }: { level?: number }) {
+  const dots = Math.min(5, Math.max(0, level ?? 0));
+  return (
+    <div className="flex gap-0.5 items-center">
+      {Array.from({ length: 5 }).map((_, i) => (
+        <span key={i} className={clsx('h-2 w-2 rounded-full',
+          i < dots
+            ? dots <= 2 ? 'bg-yellow-400' : 'bg-emerald-500'
+            : 'bg-ink-200 dark:bg-ink-700',
+        )} />
+      ))}
+    </div>
+  );
+}
+
+function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
+  agent: BmAgent;
+  walletMinor: number;
+  onClose: () => void;
+  onLeased: () => void;
+}) {
+  const qc = useQueryClient();
+  const [tab, setTab]   = useState<'blacklists' | 'score' | 'speed'>('blacklists');
+  const [days, setDays] = useState(1);
+
+  const leaseMut = useMutation({
+    mutationFn: ({ priceCents, exclusive }: { priceCents: number; exclusive: boolean }) =>
+      apiCall({ method: 'POST', url: '/bigmama/leases', data: { agent_id: agent.id, price_cents: priceCents, exclusive, duration_days: days } }),
+    onSuccess: () => {
+      toast.success('Proxy activated!');
+      qc.invalidateQueries({ queryKey: ['proxy', 'my'] });
+      qc.invalidateQueries({ queryKey: ['wallet'] });
+      onLeased();
+      onClose();
+    },
+    onError: (e) => toast.error((e as Error).message),
+  });
+
+  const privateTotal = Math.round(agent.priceExcC * MARKUP * days);
+  const sharedTotal  = Math.round(agent.priceShrC * MARKUP * days);
+  const loc          = agent.info?.loc;
+
+  return (
+    <div className="flex flex-col h-full min-h-0">
+      {/* Header */}
+      <div className="flex items-start justify-between p-4 border-b border-ink-100 dark:border-ink-800">
+        <div>
+          <p className="font-mono text-sm font-semibold dark:text-white">{agent.ip}</p>
+          <p className="text-xs text-ink-500 mt-0.5 space-x-1">
+            {loc?.cc && <span>{loc.cc}</span>}
+            {loc?.reg && <span>· {loc.reg}</span>}
+            {loc?.city && <span>· {loc.city}</span>}
+          </p>
+        </div>
+        <button onClick={onClose} className="text-ink-400 hover:text-ink-700 dark:hover:text-ink-200 p-1">
+          <X className="h-4 w-4" />
+        </button>
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        {/* Stats row */}
+        {(agent.info?.uptime !== undefined || agent.info?.actPct !== undefined) && (
+          <div className="flex gap-4 text-xs">
+            {agent.info?.uptime !== undefined && (
+              <div>
+                <span className="text-ink-400">Uptime: </span>
+                <span className="font-medium dark:text-ink-200">
+                  {agent.info.uptime < 60 ? `${agent.info.uptime} min` : `${Math.round(agent.info.uptime / 60)}h`}
+                </span>
+              </div>
+            )}
+            {agent.info?.actPct !== undefined && (
+              <div>
+                <span className="text-ink-400">Activity: </span>
+                <span className="font-medium dark:text-ink-200">{agent.info.actPct}%</span>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* Tabs */}
+        <div className="flex border-b border-ink-100 dark:border-ink-800">
+          {(['blacklists', 'score', 'speed'] as const).map((t) => (
+            <button key={t} onClick={() => setTab(t)}
+              className={clsx('px-3 py-1.5 text-xs font-medium transition capitalize',
+                tab === t
+                  ? 'border-b-2 border-brand-500 text-brand-600 dark:text-brand-400'
+                  : 'text-ink-400 hover:text-ink-600 dark:hover:text-ink-300')}>
+              {t === 'blacklists' ? 'Blacklists' : t === 'score' ? 'IP Score' : 'Speed'}
+            </button>
+          ))}
+        </div>
+
+        {/* Tab content */}
+        <div className="text-xs min-h-[80px]">
+          {tab === 'blacklists' && (
+            <div>
+              <p className="text-ink-500 font-medium mb-2">Blacklist Records:</p>
+              {(agent.bl ?? []).length === 0 ? (
+                <p className="text-emerald-500 font-medium">✓ Clean — no records</p>
+              ) : (
+                <ul className="space-y-1.5">
+                  {(agent.bl ?? []).map((b) => (
+                    <li key={b} className="flex items-center gap-2 text-rose-500">
+                      <span className="h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
+                      {b}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
+          {tab === 'score' && (
+            <div>
+              <p className="text-ink-500 font-medium mb-2">IP Score:</p>
+              {agent.score !== undefined ? (
+                <div className="flex items-center gap-3">
+                  <div className="flex-1 h-2 rounded-full bg-ink-100 dark:bg-ink-700 overflow-hidden">
+                    <div className="h-full rounded-full bg-emerald-500 transition-all"
+                      style={{ width: `${Math.min(100, agent.score)}%` }} />
+                  </div>
+                  <span className="font-bold text-sm dark:text-white w-8 text-right">{agent.score}</span>
+                </div>
+              ) : (
+                <p className="text-ink-400">No score data available.</p>
+              )}
+            </div>
+          )}
+          {tab === 'speed' && (
+            <p className="text-ink-400">Speed data available after leasing the proxy.</p>
+          )}
+        </div>
+
+        {/* Duration picker */}
+        <div>
+          <p className="text-[10px] text-ink-400 uppercase tracking-wide font-medium mb-2">Duration</p>
+          <div className="flex gap-1.5">
+            {[1, 3, 7, 14, 30].map((d) => (
+              <button key={d} onClick={() => setDays(d)}
+                className={clsx('flex-1 py-1.5 rounded-lg border text-xs font-medium transition',
+                  days === d
+                    ? 'bg-ink-900 dark:bg-white border-ink-900 dark:border-white text-white dark:text-ink-900'
+                    : 'border-ink-200 dark:border-ink-700 text-ink-500 dark:text-ink-400 hover:border-ink-400')}>
+                {d === 1 ? '1d' : d === 7 ? '1w' : d === 14 ? '2w' : d === 30 ? '1mo' : `${d}d`}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Buy buttons */}
+      <div className="p-4 border-t border-ink-100 dark:border-ink-800 space-y-2">
+        {walletMinor < sharedTotal && (
+          <p className="text-xs text-rose-500 text-center">Insufficient wallet balance</p>
+        )}
+        <div className="flex gap-2">
+          <button
+            onClick={() => leaseMut.mutate({ priceCents: agent.priceExcC, exclusive: true })}
+            disabled={leaseMut.isPending || walletMinor < privateTotal}
+            className="flex-1 py-2.5 rounded-xl border-2 border-brand-400 text-brand-600 dark:text-brand-400 text-xs font-bold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition disabled:opacity-40">
+            Private<br />{userPrice(agent.priceExcC, days)}
+          </button>
+          <button
+            onClick={() => leaseMut.mutate({ priceCents: agent.priceShrC, exclusive: false })}
+            disabled={leaseMut.isPending || walletMinor < sharedTotal}
+            className="flex-1 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition disabled:opacity-40">
+            Shared<br />{userPrice(agent.priceShrC, days)}
+          </button>
+        </div>
+        {leaseMut.isPending && <p className="text-xs text-ink-400 text-center animate-pulse">Processing…</p>}
+      </div>
+    </div>
+  );
+}
+
+function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
+  walletMinor: number;
+  onLeased: () => void;
+  onQuickOrder: () => void;
+}) {
+  const [cc, setCc]             = useState('US');
+  const [showMore, setShowMore] = useState(false);
+  const [conn, setConn]         = useState('');
+  const [freshF, setFreshF]     = useState('');
+  const [cursor, setCursor]     = useState(0);
+  const [selected, setSelected] = useState<BmAgent | null>(null);
+
+  const { data, isLoading, isError, error, refetch } = useQuery({
+    queryKey: ['bm', 'agents', cc, conn, freshF, cursor],
+    queryFn: () => apiCall<{ agents: BmAgent[]; cursor: number | null; total: number; segments: Record<string, number> | null }>({
+      url: '/bigmama/agents',
+      params: {
+        cc:     cc || undefined,
+        conn:   conn || undefined,
+        fresh:  freshF || undefined,
+        cursor: cursor > 0 ? cursor : undefined,
+      },
+    }),
+    staleTime: 30_000,
+    retry: 1,
+  });
+
+  const agents   = data?.agents  ?? [];
+  const total    = data?.total   ?? 0;
+  const nextCur  = data?.cursor  ?? null;
+  const segs     = data?.segments ?? {};
+
+  const visibleCountries = BM_COUNTRIES.filter(c => MAIN_CCS.includes(c.cc) || showMore);
+
+  function selectAgent(a: BmAgent) {
+    setSelected(prev => prev?.id === a.id ? null : a);
+  }
+
+  return (
+    <div className="mb-6">
+      {/* Country tabs */}
+      <div className="flex flex-wrap gap-1.5 mb-3">
+        {visibleCountries.map(({ cc: code, flag, name }) => {
+          const count = segs[code] ?? segs[code.toLowerCase()];
+          return (
+            <button key={code}
+              onClick={() => { setCc(code); setCursor(0); setSelected(null); }}
+              className={clsx('flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-medium transition whitespace-nowrap',
+                cc === code
+                  ? 'bg-brand-500 border-brand-500 text-white shadow-sm'
+                  : 'border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-400 hover:border-brand-400 bg-white dark:bg-ink-900',
+              )}>
+              {flag} {name}
+              {count ? <span className="opacity-70 ml-0.5">({count >= 1000 ? `${(count / 1000).toFixed(1)}k` : count})</span> : null}
+            </button>
+          );
+        })}
+        <button onClick={() => setShowMore(!showMore)}
+          className="flex items-center gap-0.5 px-3 py-1.5 rounded-full border border-ink-200 dark:border-ink-700 text-xs font-medium text-ink-500 hover:border-ink-400 bg-white dark:bg-ink-900 transition">
+          More <ChevronRight className={clsx('h-3 w-3 transition-transform', showMore && 'rotate-90')} />
+        </button>
+      </div>
+
+      {/* Filter row */}
+      <div className="flex gap-2 mb-3 flex-wrap items-center">
+        <div className="flex rounded-lg border border-ink-200 dark:border-ink-700 overflow-hidden text-xs">
+          {(['', 'wifi', 'cell'] as const).map((v) => (
+            <button key={v} onClick={() => { setConn(v); setCursor(0); setSelected(null); }}
+              className={clsx('px-3 py-1.5 font-medium transition',
+                conn === v
+                  ? 'bg-ink-900 dark:bg-ink-100 text-white dark:text-ink-900'
+                  : 'bg-white dark:bg-ink-900 text-ink-500 dark:text-ink-400 hover:bg-ink-50 dark:hover:bg-ink-800')}>
+              {v === '' ? 'All' : v === 'wifi' ? 'WiFi' : 'Cell'}
+            </button>
+          ))}
+        </div>
+        <div className="flex rounded-lg border border-ink-200 dark:border-ink-700 overflow-hidden text-xs">
+          {([['', 'Any'], ['fresh', 'New'], ['worn', 'Used']] as const).map(([v, label]) => (
+            <button key={v} onClick={() => { setFreshF(v); setCursor(0); setSelected(null); }}
+              className={clsx('px-3 py-1.5 font-medium transition',
+                freshF === v
+                  ? 'bg-ink-900 dark:bg-ink-100 text-white dark:text-ink-900'
+                  : 'bg-white dark:bg-ink-900 text-ink-500 dark:text-ink-400 hover:bg-ink-50 dark:hover:bg-ink-800')}>
+              {label}
+            </button>
+          ))}
+        </div>
+        <button onClick={onQuickOrder}
+          className="ml-auto text-xs text-ink-400 hover:text-ink-600 dark:hover:text-ink-300 underline underline-offset-2 transition">
+          Quick order
+        </button>
+      </div>
+
+      {/* Main panel */}
+      <div className="rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-900 overflow-hidden">
+        <div className="flex">
+          {/* Agent table */}
+          <div className={clsx('overflow-x-auto transition-all', selected ? 'w-[58%] border-r border-ink-100 dark:border-ink-800' : 'w-full')}>
+            {isError && (
+              <div className="p-6 text-center">
+                <p className="text-sm text-rose-500 mb-3">{(error as Error)?.message ?? 'Failed to load proxies'}</p>
+                <button onClick={() => refetch()} className="btn-outline text-xs">Retry</button>
+              </div>
+            )}
+            {isLoading && (
+              <div className="p-8 text-center">
+                <div className="h-5 w-5 mx-auto border-2 border-ink-200 border-t-brand-500 rounded-full animate-spin mb-2" />
+                <p className="text-xs text-ink-400">Loading proxies…</p>
+              </div>
+            )}
+            {!isLoading && !isError && (
+              <table className="w-full text-xs">
+                <thead>
+                  <tr className="text-left text-[10px] text-ink-400 uppercase tracking-wide border-b border-ink-100 dark:border-ink-800">
+                    <th className="px-4 py-2.5 font-medium">IP</th>
+                    {!selected && <th className="px-2 py-2.5 font-medium">ZIP</th>}
+                    <th className="px-2 py-2.5 font-medium">Clean</th>
+                    <th className="px-2 py-2.5 font-medium">Shared</th>
+                    <th className="px-2 py-2.5 font-medium">Conn</th>
+                    {!selected && <th className="px-2 py-2.5 font-medium">New</th>}
+                    <th className="px-4 py-2.5 font-medium text-right">$/day</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {agents.length === 0 && (
+                    <tr>
+                      <td colSpan={7} className="py-10 text-center text-sm text-ink-400">
+                        No agents available for this filter.
+                      </td>
+                    </tr>
+                  )}
+                  {agents.map((a) => (
+                    <tr key={a.id}
+                      onClick={() => selectAgent(a)}
+                      className={clsx(
+                        'border-b border-ink-50 dark:border-ink-800/60 cursor-pointer transition-colors',
+                        selected?.id === a.id
+                          ? 'bg-brand-50 dark:bg-brand-900/20'
+                          : 'hover:bg-ink-50 dark:hover:bg-ink-800/40',
+                      )}>
+                      <td className="px-4 py-2.5 font-mono text-ink-700 dark:text-ink-300">{a.ip}</td>
+                      {!selected && <td className="px-2 py-2.5 text-ink-500">{a.zip ?? '—'}</td>}
+                      <td className="px-2 py-2.5"><CleanDots level={a.clean} /></td>
+                      <td className="px-2 py-2.5">
+                        {a.shared === 'private'
+                          ? <span className="text-emerald-600 dark:text-emerald-400 font-medium">Private</span>
+                          : <span className="text-ink-500">{a.shared ?? '—'}</span>}
+                      </td>
+                      <td className="px-2 py-2.5">
+                        {a.conn === 'cell'
+                          ? <Smartphone className="h-3.5 w-3.5 text-ink-400" />
+                          : <Wifi className="h-3.5 w-3.5 text-ink-400" />}
+                      </td>
+                      {!selected && (
+                        <td className="px-2 py-2.5">
+                          {a.fresh
+                            ? <span className="text-emerald-500 font-medium">Yes</span>
+                            : <span className="text-ink-400">No</span>}
+                        </td>
+                      )}
+                      <td className="px-4 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
+                        ${((a.priceShrC * MARKUP) / 100).toFixed(2)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+
+            {/* Pagination */}
+            {!isLoading && !isError && agents.length > 0 && (
+              <div className="flex items-center justify-between px-4 py-2.5 border-t border-ink-50 dark:border-ink-800 text-[11px] text-ink-400">
+                <span>{total.toLocaleString()} proxies</span>
+                <div className="flex gap-1.5">
+                  <button onClick={() => { setCursor(0); setSelected(null); }} disabled={cursor === 0}
+                    className="px-2 py-1 rounded border border-ink-200 dark:border-ink-700 disabled:opacity-40 hover:border-ink-400 transition">
+                    ← First
+                  </button>
+                  <button onClick={() => { if (nextCur) { setCursor(nextCur); setSelected(null); } }} disabled={!nextCur}
+                    className="px-2 py-1 rounded border border-ink-200 dark:border-ink-700 disabled:opacity-40 hover:border-ink-400 transition">
+                    Next →
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Detail panel */}
+          {selected && (
+            <div className="w-[42%] flex flex-col" style={{ maxHeight: 480 }}>
+              <AgentDetailPanel
+                agent={selected}
+                walletMinor={walletMinor}
+                onClose={() => setSelected(null)}
+                onLeased={onLeased}
+              />
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
+
 export default function MyProxiesPage() {
   const qc = useQueryClient();
   const [activeTab, setActiveTab]       = useState<'active' | 'history'>('active');
   const [credsSub, setCredsSub]         = useState<ProxySubscription | null>(null);
   const [showIpModal, setShowIpModal]   = useState(false);
-  const [showOneByOne, setShowOneByOne] = useState(false);
+  const [showQuickOrder, setShowQuickOrder] = useState(false);
 
   const wallet = useQuery({
     queryKey: ['wallet'],
@@ -699,35 +1117,32 @@ export default function MyProxiesPage() {
   const now          = Date.now();
   const activeItems  = (active.data?.items ?? []).filter(s => s.status === 'active' && (!s.expires_at || new Date(s.expires_at).getTime() > now));
   const historyItems = history.data?.items ?? [];
-  const ips         = whitelist.data?.ips ?? [];
-  const walletMinor = wallet.data?.balance_minor ?? 0;
-  const walletBal   = wallet.data?.balance ?? '$0.00';
-  const trial       = trialStatus.data;
+  const ips          = whitelist.data?.ips ?? [];
+  const walletMinor  = wallet.data?.balance_minor ?? 0;
+  const walletBal    = wallet.data?.balance ?? '$0.00';
+  const trial        = trialStatus.data;
 
   return (
     <div className="max-w-5xl">
 
-      {/* ── Balance warning ──────────────────────────────────────── */}
+      {/* Balance warning */}
       {wallet.data && wallet.data.balance_minor < 5500 && (
         <div className="mb-4 rounded-xl bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-700 text-violet-700 dark:text-violet-300 text-sm text-center py-2.5 px-4">
           Fund your wallet to purchase proxies — current balance: {walletBal}
         </div>
       )}
 
+      {/* Agent browser marketplace */}
+      <AgentBrowser
+        walletMinor={walletMinor}
+        onLeased={() => {
+          qc.invalidateQueries({ queryKey: ['proxy', 'my'] });
+          qc.invalidateQueries({ queryKey: ['wallet'] });
+        }}
+        onQuickOrder={() => setShowQuickOrder(true)}
+      />
 
-      {/* ── Plan Card ────────────────────────────────────────────── */}
-      <div className="mb-6">
-        <button onClick={() => setShowOneByOne(true)}
-          className="rounded-xl border border-ink-200 dark:border-ink-700 p-4 text-left hover:border-brand-400 hover:shadow-sm transition bg-white dark:bg-ink-900 w-full sm:w-64">
-          <p className="font-semibold text-sm dark:text-white">1 By 1</p>
-          <p className="text-xs text-ink-500 mt-0.5">Socks5 / Https · choose location</p>
-          <p className="text-[11px] text-ink-400 mt-3">as low as</p>
-          <p className="text-lg font-bold dark:text-white leading-tight">$ 0.55</p>
-          <p className="text-[11px] text-ink-400">per proxy / day</p>
-        </button>
-      </div>
-
-      {/* ── Active / History nav ─────────────────────────────────── */}
+      {/* Active / History nav */}
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center gap-1 text-sm">
           <button onClick={() => setActiveTab('active')}
@@ -750,7 +1165,7 @@ export default function MyProxiesPage() {
         </button>
       </div>
 
-      {/* ── Trial banner ─────────────────────────────────────────── */}
+      {/* Trial banner */}
       {activeTab === 'active' && trial && !trial.claimed && (
         <div className="mb-4 rounded-xl bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-700 flex items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2 text-sm">
@@ -764,7 +1179,7 @@ export default function MyProxiesPage() {
         </div>
       )}
 
-      {/* ── Active proxy table ───────────────────────────────────── */}
+      {/* Active proxy table */}
       {activeTab === 'active' && activeItems.length > 0 && (
         <div className="mb-5 rounded-xl border border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 overflow-x-auto">
           <table className="w-full">
@@ -792,8 +1207,7 @@ export default function MyProxiesPage() {
         <p className="text-sm text-ink-400 mb-4">Loading…</p>
       )}
 
-
-      {/* ── History ──────────────────────────────────────────────── */}
+      {/* History */}
       {activeTab === 'history' && (
         <div className="space-y-2">
           {history.isLoading && <p className="text-sm text-ink-400">Loading…</p>}
@@ -817,10 +1231,10 @@ export default function MyProxiesPage() {
         </div>
       )}
 
-      {/* ── Modals ───────────────────────────────────────────────── */}
-      {showIpModal  && <IpWhitelistModal currentIps={ips} onClose={() => setShowIpModal(false)} />}
-      {credsSub     && <CredentialsModal sub={credsSub} onClose={() => setCredsSub(null)} onSetupIpAuth={() => { setCredsSub(null); setShowIpModal(true); }} />}
-{showOneByOne && <OneByOneModal walletMinor={walletMinor} ips={ips} onClose={() => setShowOneByOne(false)} />}
+      {/* Modals */}
+      {showIpModal    && <IpWhitelistModal currentIps={ips} onClose={() => setShowIpModal(false)} />}
+      {credsSub       && <CredentialsModal sub={credsSub} onClose={() => setCredsSub(null)} onSetupIpAuth={() => { setCredsSub(null); setShowIpModal(true); }} />}
+      {showQuickOrder && <OneByOneModal walletMinor={walletMinor} ips={ips} onClose={() => setShowQuickOrder(false)} />}
     </div>
   );
 }
