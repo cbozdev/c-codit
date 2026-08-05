@@ -326,10 +326,14 @@ function CredentialsModal({ sub, onClose }: {
               </div>
               <div className="rounded-xl bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 p-3 text-xs text-brand-700 dark:text-brand-300 space-y-1">
                 <p className="font-semibold">Chrome Extension Setup (Proxy SwitchyOmega / FoxyProxy):</p>
-                <p>1. Add new profile → select <strong>HTTP</strong></p>
+                <p>1. Add new profile → select <strong>HTTP</strong> (not SOCKS5)</p>
                 <p>2. Server: <strong>{httpHost}</strong> · Port: <strong>{httpPort}</strong></p>
                 <p>3. Enable auth → Username + Password from above</p>
-                <p>4. Save and activate — works for both HTTP and HTTPS sites</p>
+                <p>4. Save and activate — routes both HTTP and HTTPS through the proxy</p>
+              </div>
+              <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 p-3 text-xs text-amber-700 dark:text-amber-300">
+                <p className="font-semibold mb-1">Tip: Proxy SwitchyOmega also supports SOCKS5 natively</p>
+                <p>If you use Proxy SwitchyOmega, you can skip this gateway — switch to the <strong>SOCKS5 tab</strong> and connect directly to BigMama for better performance.</p>
               </div>
             </>
           )}

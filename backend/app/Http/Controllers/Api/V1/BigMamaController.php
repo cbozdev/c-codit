@@ -29,7 +29,7 @@ class BigMamaController extends Controller
     public function agents(Request $request)
     {
         $request->validate([
-            'cursor'  => ['nullable', 'integer', 'min:0'],
+            'cursor'  => ['nullable', 'string'],
             'cc'      => ['nullable', 'string', 'size:2'],
             'city'    => ['nullable', 'string', 'max:100'],
             'conn'    => ['nullable', 'in:wifi,cell'],
@@ -39,12 +39,11 @@ class BigMamaController extends Controller
             'leases'  => ['nullable', 'in:none,some'],
             'fresh'   => ['nullable', 'in:fresh,worn'],
             'zip'     => ['nullable', 'string', 'max:20'],
-            'os'      => ['nullable', 'string', 'max:20'],
         ]);
 
         try {
             $data = $this->bigMama->getAgents($request->only([
-                'cursor', 'cc', 'city', 'conn', 'reg', 'isp', 'exstars', 'leases', 'fresh', 'zip', 'os',
+                'cursor', 'cc', 'city', 'conn', 'reg', 'isp', 'exstars', 'leases', 'fresh', 'zip',
             ]));
 
             return ApiResponse::ok([
@@ -92,7 +91,9 @@ class BigMamaController extends Controller
         );
 
         try {
-            $lease  = $this->bigMama->leaseAgent($agentId, $priceCents, $exclusive);
+            $leaseRaw = $this->bigMama->leaseAgent($agentId, $priceCents, $exclusive);
+            // POST /leases may return LEASE_OBJECT directly or [LEASE_OBJECT] array
+            $lease  = isset($leaseRaw[0]) && is_array($leaseRaw[0]) ? $leaseRaw[0] : $leaseRaw;
             $socks  = $lease['socks'] ?? [];
             $info   = $lease['info']  ?? [];
             $loc    = $info['loc']    ?? [];
@@ -125,7 +126,7 @@ class BigMamaController extends Controller
                 'username'                 => $socks['user'] ?? '',
                 'location_country'         => strtoupper($loc['cc'] ?? ''),
                 'location_city'            => $loc['city'] ?? null,
-                'isp'                      => $loc['isp']  ?? null,
+                'isp'                      => $loc['isp']           ?? null,
                 'bandwidth_gb_total'       => 0,
                 'bandwidth_gb_used'        => 0,
                 'ip_count'                 => 1,
@@ -138,13 +139,15 @@ class BigMamaController extends Controller
                 'config'                   => [
                     'agent_id'          => $agentId,
                     'lease_id'          => $lease['id'],
-                    'agent_ip'          => $info['ip']    ?? null,
-                    'region'            => $loc['reg']    ?? null,
-                    'conn'              => $info['conn']  ?? null,
+                    'agent_ip'          => $info['ip']           ?? null,
+                    'region'            => $loc['reg']           ?? null,
+                    'isp'               => $loc['isp']           ?? null,
+                    'conn'              => $info['conn']         ?? null,
                     'exclusive'         => $exclusive,
                     'daily_price_cents' => $priceCents,
                     'amount_minor'      => $chargeMinor,
-                    'resolved_ip'       => $socks['ip']  ?? null,
+                    'resolved_ip'       => $info['ip']           ?? null,
+                    'socks_gateway_ip'  => $socks['ip']          ?? null,
                     'auto_renew'        => $durationDays > 1,
                 ],
             ]);
