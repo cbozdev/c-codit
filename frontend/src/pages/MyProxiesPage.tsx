@@ -181,10 +181,15 @@ function IpWhitelistModal({ currentIps, onClose }: { currentIps: string[]; onClo
 
 type TestResult = { success: boolean; ip?: string; country?: string; city?: string | null; speed_ms?: number; error?: string };
 
-function CredentialsModal({ sub, onClose, onSetupIpAuth }: {
+// Proxy gateway config — set VITE_HTTP_PROXY_HOST in .env to enable HTTP/HTTPS tab
+const HTTP_PROXY_HOST = import.meta.env.VITE_HTTP_PROXY_HOST as string | undefined;
+const HTTP_PROXY_PORT = (import.meta.env.VITE_HTTP_PROXY_PORT as string) || '8088';
+
+function CredentialsModal({ sub, onClose }: {
   sub: ProxySubscription; onClose: () => void; onSetupIpAuth?: () => void;
 }) {
-  const [showPw, setShowPw] = useState(false);
+  const [showPw, setShowPw]   = useState(false);
+  const [proto, setProto]     = useState<'socks5' | 'http'>('socks5');
   const [testResult, setTestResult] = useState<TestResult | null>(null);
 
   const { data, isLoading } = useQuery({
@@ -198,103 +203,139 @@ function CredentialsModal({ sub, onClose, onSetupIpAuth }: {
     onError: () => setTestResult({ success: false, error: 'Test failed' }),
   });
 
-  const creds = data ?? sub;
-  const ipAuthEnabled = data?.ip_auth_enabled ?? sub.ip_auth_enabled;
-  const noCredUrl = `${creds.host}:${creds.port}`;
-  const proxyUrl = data?.proxy_url ?? `${creds.protocol}://${creds.username}:***@${creds.host}:${creds.port}`;
+  const creds    = data ?? sub;
+  const pw       = data?.password ?? '';
+  const username = creds.username ?? '';
+
+  // SOCKS5 info (direct BigMama)
+  const socks5Host = creds.host;
+  const socks5Port = String(creds.port);
+  const socks5Url  = pw ? `socks5://${username}:${pw}@${socks5Host}:${socks5Port}` : (data?.proxy_url ?? `socks5://${username}:***@${socks5Host}:${socks5Port}`);
+
+  // HTTP/HTTPS gateway info (same credentials, different host/port)
+  const httpHost = HTTP_PROXY_HOST ?? '';
+  const httpPort = HTTP_PROXY_PORT;
+  const httpUrl  = pw ? `http://${username}:${pw}@${httpHost}:${httpPort}` : `http://${username}:***@${httpHost}:${httpPort}`;
+
+  const showHttpTab = !!HTTP_PROXY_HOST;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/60 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-white dark:bg-ink-900 rounded-2xl shadow-2xl w-full max-w-lg" onClick={e => e.stopPropagation()}>
+      <div className="bg-white dark:bg-ink-900 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-5 border-b border-ink-100 dark:border-ink-800">
           <div>
             <h2 className="font-semibold dark:text-white">{sub.location_country} Proxy Credentials</h2>
-            <p className="text-xs text-ink-500 mt-0.5">{sub.protocol.toUpperCase()} · Residential</p>
+            <p className="text-xs text-ink-500 mt-0.5">Residential · {sub.location_city ?? ''}</p>
           </div>
           <button onClick={onClose} className="btn-ghost p-1.5 text-ink-400"><X className="h-4 w-4" /></button>
         </div>
+
+        {/* Protocol tabs */}
+        <div className="flex border-b border-ink-100 dark:border-ink-800">
+          <button onClick={() => setProto('socks5')}
+            className={clsx('flex-1 py-2.5 text-xs font-semibold transition',
+              proto === 'socks5'
+                ? 'border-b-2 border-brand-500 text-brand-600 dark:text-brand-400'
+                : 'text-ink-400 hover:text-ink-700 dark:hover:text-ink-200')}>
+            SOCKS5
+          </button>
+          {showHttpTab && (
+            <button onClick={() => setProto('http')}
+              className={clsx('flex-1 py-2.5 text-xs font-semibold transition',
+                proto === 'http'
+                  ? 'border-b-2 border-brand-500 text-brand-600 dark:text-brand-400'
+                  : 'text-ink-400 hover:text-ink-700 dark:hover:text-ink-200')}>
+              HTTP / HTTPS
+            </button>
+          )}
+        </div>
+
         <div className="p-5 space-y-4">
           {isLoading && <p className="text-sm text-ink-400">Loading…</p>}
 
-          {ipAuthEnabled ? (
-            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-900/20 border border-emerald-200 dark:border-emerald-700 p-3">
-              <p className="text-xs font-semibold text-emerald-700 dark:text-emerald-300 mb-1">✓ IP Auth Active — No credentials needed</p>
-              <p className="text-xs text-emerald-600 dark:text-emerald-400 mb-2">Connect from your whitelisted IP using only the host and port below.</p>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 font-mono text-sm bg-white dark:bg-ink-900 rounded-lg px-3 py-2 border border-emerald-200 dark:border-emerald-700">{noCredUrl}</div>
-                <button onClick={() => copyText(noCredUrl, 'Host:Port copied')} className="btn-ghost p-2 text-emerald-600">
-                  <Copy className="h-4 w-4" />
-                </button>
+          {/* ── SOCKS5 tab ── */}
+          {proto === 'socks5' && (
+            <>
+              <div className="rounded-xl bg-ink-50 dark:bg-ink-800 p-3 text-xs text-ink-500 space-y-0.5">
+                <p className="font-semibold text-ink-700 dark:text-ink-200 mb-1">Works with: mobile apps, curl, FoxyProxy, Proxy SwitchyOmega</p>
+                <p>Set protocol to <strong>SOCKS5</strong>, enter host, port, username and password below.</p>
               </div>
-              <p className="text-[10px] text-emerald-500 mt-1.5">If your IP changes, update "Your IPs" in the header to re-enable this.</p>
-            </div>
-          ) : (
-            <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 p-3 space-y-2">
-              <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">
-                Credentials required — IP Auth not active
-              </p>
-              <p className="text-xs text-amber-600 dark:text-amber-400">
-                Save your IP address once and connect without username &amp; password from that IP.
-              </p>
-              {onSetupIpAuth && (
-                <button onClick={onSetupIpAuth}
-                  className="w-full px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white text-xs font-semibold rounded-lg transition text-center">
-                  Add Your IP Address →
-                </button>
+              <CredRow label="Host" value={socks5Host} />
+              <CredRow label="Port" value={socks5Port} noCopy />
+              <CredRow label="Username" value={username} />
+              {pw && (
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-ink-500 uppercase tracking-wide">Password</p>
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 font-mono text-sm bg-ink-50 dark:bg-ink-800 rounded-lg px-3 py-2 break-all">
+                      {showPw ? pw : '••••••••••••'}
+                    </div>
+                    <button onClick={() => setShowPw(!showPw)} className="btn-ghost p-2">
+                      {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                    <button onClick={() => copyText(pw, 'Password copied')} className="btn-ghost p-2">
+                      <Copy className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
               )}
-            </div>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-ink-500 uppercase tracking-wide">Full Proxy URL</p>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 font-mono text-xs bg-ink-50 dark:bg-ink-800 rounded-lg px-3 py-2 break-all">{socks5Url}</div>
+                  {pw && <button onClick={() => copyText(socks5Url, 'URL copied')} className="btn-ghost p-2"><Copy className="h-4 w-4" /></button>}
+                </div>
+              </div>
+            </>
           )}
 
-          <CredRow label="Protocol" value={creds.protocol.toUpperCase()} noCopy />
-          <CredRow label="IP Address" value={creds.ip ?? creds.host} />
-          <CredRow label="Port" value={String(creds.port)} noCopy />
-          <CredRow label="Username" value={creds.username ?? ''} />
-          {data?.password && (
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-ink-500 uppercase tracking-wide">Password</p>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 font-mono text-sm bg-ink-50 dark:bg-ink-800 rounded-lg px-3 py-2 break-all">
-                  {showPw ? data.password : '••••••••••••'}
+          {/* ── HTTP / HTTPS tab ── */}
+          {proto === 'http' && showHttpTab && (
+            <>
+              <div className="rounded-xl bg-ink-50 dark:bg-ink-800 p-3 text-xs text-ink-500 space-y-0.5">
+                <p className="font-semibold text-ink-700 dark:text-ink-200 mb-1">Works with: Chrome extensions, Firefox, Windows system proxy, any HTTP-aware app</p>
+                <p>Set protocol to <strong>HTTP</strong> (handles both HTTP and HTTPS traffic). Use the same username &amp; password as SOCKS5.</p>
+              </div>
+              <CredRow label="Host" value={httpHost} />
+              <CredRow label="Port" value={httpPort} noCopy />
+              <CredRow label="Username" value={username} />
+              {pw && (
+                <div className="space-y-1">
+                  <p className="text-xs font-medium text-ink-500 uppercase tracking-wide">Password</p>
+                  <div className="flex items-center gap-2">
+                    <div className="flex-1 font-mono text-sm bg-ink-50 dark:bg-ink-800 rounded-lg px-3 py-2 break-all">
+                      {showPw ? pw : '••••••••••••'}
+                    </div>
+                    <button onClick={() => setShowPw(!showPw)} className="btn-ghost p-2">
+                      {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                    <button onClick={() => copyText(pw, 'Password copied')} className="btn-ghost p-2">
+                      <Copy className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
-                <button onClick={() => setShowPw(!showPw)} className="btn-ghost p-2">
-                  {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                </button>
-                <button onClick={() => copyText(data.password!, 'Password copied')} className="btn-ghost p-2">
-                  <Copy className="h-4 w-4" />
-                </button>
-              </div>
-            </div>
-          )}
-          <div className="space-y-1">
-            <p className="text-xs font-medium text-ink-500 uppercase tracking-wide">Proxy URL</p>
-            <div className="flex items-center gap-2">
-              <div className="flex-1 font-mono text-xs bg-ink-50 dark:bg-ink-800 rounded-lg px-3 py-2 break-all">{proxyUrl}</div>
-              {data?.proxy_url && (
-                <button onClick={() => copyText(data.proxy_url!, 'URL copied')} className="btn-ghost p-2">
-                  <Copy className="h-4 w-4" />
-                </button>
               )}
-            </div>
-          </div>
-          {data?.proxy_url_ip && (
-            <div className="space-y-1">
-              <p className="text-xs font-medium text-ink-500 uppercase tracking-wide">Proxy URL (IP format)</p>
-              <div className="flex items-center gap-2">
-                <div className="flex-1 font-mono text-xs bg-ink-50 dark:bg-ink-800 rounded-lg px-3 py-2 break-all">{data.proxy_url_ip}</div>
-                <button onClick={() => copyText(data.proxy_url_ip!, 'URL copied')} className="btn-ghost p-2">
-                  <Copy className="h-4 w-4" />
-                </button>
+              <div className="space-y-1">
+                <p className="text-xs font-medium text-ink-500 uppercase tracking-wide">Full Proxy URL</p>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 font-mono text-xs bg-ink-50 dark:bg-ink-800 rounded-lg px-3 py-2 break-all">{httpUrl}</div>
+                  {pw && <button onClick={() => copyText(httpUrl, 'URL copied')} className="btn-ghost p-2"><Copy className="h-4 w-4" /></button>}
+                </div>
               </div>
-              <p className="text-xs text-ink-400">Gateway IP — may change every few hours as the provider rotates servers.</p>
-            </div>
+              <div className="rounded-xl bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 p-3 text-xs text-brand-700 dark:text-brand-300 space-y-1">
+                <p className="font-semibold">Chrome Extension Setup (Proxy SwitchyOmega / FoxyProxy):</p>
+                <p>1. Add new profile → select <strong>HTTP</strong></p>
+                <p>2. Server: <strong>{httpHost}</strong> · Port: <strong>{httpPort}</strong></p>
+                <p>3. Enable auth → Username + Password from above</p>
+                <p>4. Save and activate — works for both HTTP and HTTPS sites</p>
+              </div>
+            </>
           )}
-          <p className="text-xs text-ink-400 bg-ink-50 dark:bg-ink-800 rounded-lg px-3 py-2">
-            <strong>Exit IP:</strong> Residential proxies route each request through a different IP in the selected region. Use "Check Exit IP" below to see your current exit IP.
-          </p>
+
+          {/* Check exit IP — available on both tabs */}
           <button
             onClick={() => testProxy.mutate()} disabled={testProxy.isPending}
-            className="btn-outline text-xs w-full flex items-center justify-center gap-2"
-          >
+            className="btn-outline text-xs w-full flex items-center justify-center gap-2">
             <Wifi className="h-3.5 w-3.5" />
             {testProxy.isPending ? 'Checking…' : 'Check Exit IP'}
           </button>
