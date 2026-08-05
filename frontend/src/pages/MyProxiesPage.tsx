@@ -262,6 +262,7 @@ function CredentialsModal({ sub, onClose }: {
               </div>
               <CredRow label="Host" value={socks5Host} />
               <CredRow label="Port" value={socks5Port} noCopy />
+              {creds.ip && <CredRow label="Exit IP (residential)" value={creds.ip} />}
               <CredRow label="Username" value={username} />
               {pw && (
                 <div className="space-y-1">
@@ -298,6 +299,7 @@ function CredentialsModal({ sub, onClose }: {
               </div>
               <CredRow label="Host" value={httpHost} />
               <CredRow label="Port" value={httpPort} noCopy />
+              {creds.ip && <CredRow label="Exit IP (residential)" value={creds.ip} />}
               <CredRow label="Username" value={username} />
               {pw && (
                 <div className="space-y-1">
@@ -598,9 +600,12 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
           <div className="flex items-center gap-2">
             <span className={clsx('h-2 w-2 rounded-full shrink-0 inline-block',
               sub.status === 'active' ? 'bg-emerald-500' : 'bg-rose-400')} />
-            <span className="font-mono text-xs dark:text-ink-200">
-              {sub.ip ?? sub.host}:{sub.port}
-            </span>
+            <div>
+              {sub.ip && (
+                <div className="font-mono text-xs font-semibold dark:text-ink-200">{sub.ip}</div>
+              )}
+              <div className="font-mono text-[10px] text-ink-400">{sub.host}:{sub.port}</div>
+            </div>
           </div>
         </td>
         <td className="py-3 pr-4">
@@ -1339,7 +1344,7 @@ export default function MyProxiesPage() {
           <table className="w-full">
             <thead>
               <tr className="text-left text-[10px] text-ink-400 uppercase tracking-wide border-b border-ink-100 dark:border-ink-800">
-                <th className="px-4 py-2.5 font-medium">Host:Port</th>
+                <th className="px-4 py-2.5 font-medium">IP / Host</th>
                 <th className="px-2 py-2.5 font-medium">Protocol</th>
                 <th className="px-2 py-2.5 font-medium">Location</th>
                 <th className="px-2 py-2.5 font-medium">ISP</th>
