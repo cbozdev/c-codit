@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiCall } from '@/lib/api';
@@ -826,6 +826,11 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
     onError: (e) => toast.error((e as Error).message),
   });
 
+  useEffect(() => {
+    // eslint-disable-next-line no-console
+    console.log('[BmAgent raw]', JSON.stringify(agent, null, 2));
+  }, [agent.id]);
+
   const loc      = getLocation(agent);
   const uptime   = getUptime(agent);
   const actPct   = getActivity(agent);
@@ -848,6 +853,15 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
           )}
           {loc.reg  && <p className="text-xs text-ink-500">{loc.reg}</p>}
           {loc.city && <p className="text-xs text-ink-500">{loc.city}</p>}
+          {!loc.cc && !loc.reg && !loc.city && (
+            <p className="text-[10px] text-ink-400 mt-1 font-mono break-all max-w-[220px]">
+              {(() => {
+                const keys = Object.keys(agent as object).join(', ');
+                const info = agent.info ? JSON.stringify(agent.info).slice(0, 120) : 'no info';
+                return `keys: ${keys.slice(0, 80)} | info: ${info}`;
+              })()}
+            </p>
+          )}
         </div>
         <button onClick={onClose} className="text-ink-400 hover:text-ink-700 dark:hover:text-ink-200 p-1 shrink-0">
           <X className="h-4 w-4" />
