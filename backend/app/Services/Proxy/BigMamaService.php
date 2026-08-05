@@ -79,7 +79,7 @@ class BigMamaService
             'segments' => 'true',
         ];
 
-        foreach (['cc', 'city', 'conn', 'reg', 'isp', 'exstars', 'leases', 'fresh', 'ip1', 'ip2', 'zip', 'os'] as $key) {
+        foreach (['cc', 'city', 'conn', 'reg', 'isp', 'exstars', 'leases', 'fresh', 'ip1', 'ip2', 'zip'] as $key) {
             if (! empty($filters[$key])) {
                 $params[$key] = $filters[$key];
             }
@@ -188,7 +188,9 @@ class BigMamaService
                 ? $a : $best;
         });
 
-        $lease  = $this->leaseAgent($agent['id'], (int) $agent['priceShrC'], false);
+        $leaseRaw = $this->leaseAgent($agent['id'], (int) $agent['priceShrC'], false);
+        // API may return the LEASE_OBJECT directly or wrapped in an array
+        $lease  = isset($leaseRaw[0]) && is_array($leaseRaw[0]) ? $leaseRaw[0] : $leaseRaw;
         $socks  = $lease['socks'] ?? [];
         $info   = $lease['info']  ?? [];
         $loc    = $info['loc']    ?? [];
@@ -205,7 +207,7 @@ class BigMamaService
         return [
             'provider_subscription_id' => $lease['id'],
             'host'                     => $socks['host'] ?? 'market.bigmama.network',
-            'resolved_ip'              => $socks['ip']   ?? null,
+            'resolved_ip'              => $info['ip']    ?? $socks['ip'] ?? null,
             'port'                     => (int) ($socks['port'] ?? 1080),
             'username'                 => $socks['user'] ?? '',
             'password'                 => $socks['pwd']  ?? '',
@@ -242,14 +244,17 @@ class BigMamaService
             $current = collect($leases)->firstWhere('id', $leaseId);
 
             if ($current) {
-                $agentId  = basename($current['agent'] ?? '');
-                $priceC   = (int) ($current['purchasePriceC'] ?? 50);
-                $exc      = (bool) ($current['exc'] ?? false);
-                $newLease = $this->leaseAgent($agentId, $priceC, $exc);
-                $socks    = $newLease['socks'] ?? [];
+                $agentId    = basename($current['agent'] ?? '');
+                $priceC     = (int) ($current['purchasePriceC'] ?? 50);
+                $exc        = (bool) ($current['exc'] ?? false);
+                $newLeaseRaw = $this->leaseAgent($agentId, $priceC, $exc);
+                $newLease   = isset($newLeaseRaw[0]) && is_array($newLeaseRaw[0]) ? $newLeaseRaw[0] : $newLeaseRaw;
+                $socks      = $newLease['socks'] ?? [];
+                $info       = $newLease['info']  ?? [];
 
                 return [
                     'provider_subscription_id' => $newLease['id'],
+                    'resolved_ip'              => $info['ip']  ?? $socks['ip'] ?? null,
                     'username'                 => $socks['user'] ?? '',
                     'password'                 => $socks['pwd']  ?? '',
                     'expires_at'               => now()->addDays($days)->toISOString(),
