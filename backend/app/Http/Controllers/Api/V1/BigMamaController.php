@@ -91,12 +91,10 @@ class BigMamaController extends Controller
         );
 
         try {
-            $leaseRaw = $this->bigMama->leaseAgent($agentId, $priceCents, $exclusive);
-            // POST /leases may return LEASE_OBJECT directly or [LEASE_OBJECT] array
-            $lease  = isset($leaseRaw[0]) && is_array($leaseRaw[0]) ? $leaseRaw[0] : $leaseRaw;
-            $socks  = $lease['socks'] ?? [];
-            $info   = $lease['info']  ?? [];
-            $loc    = $info['loc']    ?? [];
+            $lease = $this->bigMama->leaseAgent($agentId, $priceCents, $exclusive);
+            $socks = $lease['socks'] ?? [];
+            $info  = $lease['info']  ?? [];
+            $loc   = $info['loc']    ?? [];
 
             if ($durationDays > 1) {
                 try {

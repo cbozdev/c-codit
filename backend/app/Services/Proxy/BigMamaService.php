@@ -10,7 +10,7 @@ use RuntimeException;
 /**
  * BigMama Network integration.
  *
- * Auth:    POST https://auth.bigmama.network/oauth/token (OAuth2 password grant)
+ * Auth:    POST https://auth.bigmama.network/oauth/token  (OAuth2 password grant)
  * Market:  https://market.bigmama.network/api
  * Proxy:   SOCKS5 market.bigmama.network:1080 (credentials per lease)
  */
@@ -63,11 +63,10 @@ class BigMamaService
 
     private function client()
     {
-        return Http::withHeaders([
-            'authorization' => 'Bearer ' . $this->getToken(),
-            'Accept'        => 'application/json',
-            'Content-Type'  => 'application/json',
-        ])->timeout(20);
+        return Http::withToken($this->getToken())
+            ->acceptJson()
+            ->asJson()
+            ->timeout(20);
     }
 
     // ─── Agents (live marketplace) ────────────────────────────────────────────
@@ -79,6 +78,7 @@ class BigMamaService
             'segments' => 'true',
         ];
 
+        // Only pass params the BigMama API actually accepts
         foreach (['cc', 'city', 'conn', 'reg', 'isp', 'exstars', 'leases', 'fresh', 'ip1', 'ip2', 'zip'] as $key) {
             if (! empty($filters[$key])) {
                 $params[$key] = $filters[$key];
@@ -108,26 +108,64 @@ class BigMamaService
         return $res->json('leases', []);
     }
 
+    /**
+     * Lease an agent.
+     * BigMama returns 409 when expPriceC doesn't match current price (price drift).
+     * We retry once with a 30-cent buffer to absorb minor fluctuations.
+     * Response is LEASE_OBJECT (spec shows it wrapped in [] notation which means
+     * the response body itself is the object, not an array).
+     */
     public function leaseAgent(string $agentId, int $priceInCents, bool $exclusive = false): array
     {
-        $res = $this->client()->post(self::MARKET_URL . '/leases', [
-            'agentID'   => $agentId,
-            'expPriceC' => $priceInCents,
-            'probe'     => true,
-            'exc'       => $exclusive,
-        ]);
+        $attempts = [
+            $priceInCents,       // exact price seen in marketplace
+            $priceInCents + 15,  // small drift buffer
+            $priceInCents + 30,  // larger drift buffer
+        ];
 
-        if (! $res->successful()) {
-            Log::error('bigmama.lease_failed', [
-                'agent'  => $agentId,
-                'price'  => $priceInCents,
-                'status' => $res->status(),
-                'body'   => $res->body(),
+        $lastError = null;
+
+        foreach ($attempts as $tryPrice) {
+            $res = $this->client()->post(self::MARKET_URL . '/leases', [
+                'agentID'   => $agentId,
+                'expPriceC' => $tryPrice,
+                'probe'     => true,
+                'exc'       => $exclusive,
             ]);
-            throw new RuntimeException('BigMama lease failed: ' . ($res->json('error') ?? $res->status()));
+
+            if ($res->successful()) {
+                $body = $res->json();
+                // Spec shows response as LEASE_OBJECT; handle if API wraps it in an array
+                return is_array($body) && isset($body[0]) && is_array($body[0]) ? $body[0] : $body;
+            }
+
+            if ($res->status() !== 409) {
+                // Non-price-conflict error — no point retrying
+                break;
+            }
+
+            $lastError = $res;
+            Log::debug('bigmama.lease_price_drift', [
+                'agent'     => $agentId,
+                'tried'     => $tryPrice,
+                'status'    => $res->status(),
+            ]);
         }
 
-        return $res->json();
+        $status = $lastError?->status() ?? 'unknown';
+        $body   = $lastError?->body()   ?? '';
+        Log::error('bigmama.lease_failed', [
+            'agent'  => $agentId,
+            'price'  => $priceInCents,
+            'status' => $status,
+            'body'   => $body,
+        ]);
+
+        if ($status === 409) {
+            throw new RuntimeException('This proxy is no longer available at this price — please refresh the marketplace and try another.');
+        }
+
+        throw new RuntimeException('BigMama lease failed: ' . ($lastError?->json('error') ?? $status));
     }
 
     public function refundLease(string $leaseId): void
@@ -188,12 +226,10 @@ class BigMamaService
                 ? $a : $best;
         });
 
-        $leaseRaw = $this->leaseAgent($agent['id'], (int) $agent['priceShrC'], false);
-        // API may return the LEASE_OBJECT directly or wrapped in an array
-        $lease  = isset($leaseRaw[0]) && is_array($leaseRaw[0]) ? $leaseRaw[0] : $leaseRaw;
-        $socks  = $lease['socks'] ?? [];
-        $info   = $lease['info']  ?? [];
-        $loc    = $info['loc']    ?? [];
+        $lease = $this->leaseAgent($agent['id'], (int) $agent['priceShrC'], false);
+        $socks = $lease['socks'] ?? [];
+        $info  = $lease['info']  ?? [];
+        $loc   = $info['loc']    ?? [];
 
         // Enable autorenew if multi-day
         if ($durationDays > 1) {
@@ -207,7 +243,7 @@ class BigMamaService
         return [
             'provider_subscription_id' => $lease['id'],
             'host'                     => $socks['host'] ?? 'market.bigmama.network',
-            'resolved_ip'              => $info['ip']    ?? $socks['ip'] ?? null,
+            'resolved_ip'              => $info['ip']    ?? null,   // real residential IP
             'port'                     => (int) ($socks['port'] ?? 1080),
             'username'                 => $socks['user'] ?? '',
             'password'                 => $socks['pwd']  ?? '',
@@ -215,12 +251,12 @@ class BigMamaService
             'expires_at'               => now()->addDays($durationDays)->toISOString(),
             'meta'                     => [
                 'agent_id'          => $agent['id'],
-                'agent_ip'          => $info['ip']     ?? null,
-                'country'           => $loc['cc']      ?? $countryCode,
-                'region'            => $loc['reg']      ?? null,
-                'city'              => $loc['city']     ?? null,
-                'isp'               => $loc['isp']      ?? null,
-                'conn'              => $info['conn']    ?? $conn,
+                'agent_ip'          => $info['ip']    ?? null,
+                'country'           => $loc['cc']     ?? $countryCode,
+                'region'            => $loc['reg']    ?? null,
+                'city'              => $loc['city']   ?? null,
+                'isp'               => $loc['isp']    ?? null,
+                'conn'              => $info['conn']  ?? $conn,
                 'exclusive'         => false,
                 'daily_price_cents' => (int) ($agent['priceShrC'] ?? 0),
             ],
@@ -247,14 +283,13 @@ class BigMamaService
                 $agentId    = basename($current['agent'] ?? '');
                 $priceC     = (int) ($current['purchasePriceC'] ?? 50);
                 $exc        = (bool) ($current['exc'] ?? false);
-                $newLeaseRaw = $this->leaseAgent($agentId, $priceC, $exc);
-                $newLease   = isset($newLeaseRaw[0]) && is_array($newLeaseRaw[0]) ? $newLeaseRaw[0] : $newLeaseRaw;
+                $newLease   = $this->leaseAgent($agentId, $priceC, $exc);
                 $socks      = $newLease['socks'] ?? [];
                 $info       = $newLease['info']  ?? [];
 
                 return [
                     'provider_subscription_id' => $newLease['id'],
-                    'resolved_ip'              => $info['ip']  ?? $socks['ip'] ?? null,
+                    'resolved_ip'              => $info['ip']   ?? null,
                     'username'                 => $socks['user'] ?? '',
                     'password'                 => $socks['pwd']  ?? '',
                     'expires_at'               => now()->addDays($days)->toISOString(),
@@ -268,6 +303,7 @@ class BigMamaService
         $result = $this->createSubscription(['country_code' => strtoupper($country), 'duration_days' => $days]);
         return [
             'provider_subscription_id' => $result['provider_subscription_id'],
+            'resolved_ip'              => $result['resolved_ip'] ?? null,
             'username'                 => $result['username'],
             'password'                 => $result['password'],
             'expires_at'               => $result['expires_at'],
@@ -282,6 +318,7 @@ class BigMamaService
 
         return [
             'provider_subscription_id' => $result['provider_subscription_id'],
+            'resolved_ip'              => $result['resolved_ip'] ?? null,
             'username'                 => $result['username'],
             'password'                 => $result['password'],
         ];
