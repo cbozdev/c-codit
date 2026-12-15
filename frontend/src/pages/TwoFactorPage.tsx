@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { Shield, ArrowLeft } from 'lucide-react';
 import { apiCall, setToken as persistToken } from '@/lib/api';
@@ -36,42 +36,40 @@ export default function TwoFactorPage() {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-ink-50 dark:bg-ink-950">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-paper">
 
       {/* Left panel */}
-      <div className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-ink-950 via-ink-900 to-brand-950 relative overflow-hidden">
-        <div className="absolute -top-20 -left-10 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-10 right-0 h-48 w-48 rounded-full bg-violet-500/10 blur-2xl pointer-events-none" />
-        <div className="relative"><Logo /></div>
+      <div className="hidden lg:flex flex-col justify-between p-12 relative overflow-hidden bg-iris-600">
+        <div className="relative"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo dark /></Link></div>
         <div className="relative space-y-6">
-          <div className="h-16 w-16 rounded-2xl bg-brand-500/20 flex items-center justify-center">
-            <Shield className="h-8 w-8 text-brand-400" />
+          <div className="h-16 w-16 rounded-xl bg-white/15 flex items-center justify-center">
+            <Shield className="h-8 w-8 text-brand-300" />
           </div>
           <div>
-            <h1 className="text-4xl font-semibold tracking-tight text-white leading-tight">
+            <h1 className="font-display text-5xl font-bold text-white leading-[1.02]">
               Two-factor<br />authentication.
             </h1>
-            <p className="mt-3 text-ink-400 text-lg">
+            <p className="mt-3 text-iris-100 text-lg">
               Your account is protected with an extra layer of security.
             </p>
           </div>
-          <p className="text-sm text-ink-500">Open your authenticator app and enter the current 6-digit code.</p>
+          <p className="text-sm text-iris-200">Open your authenticator app and enter the current 6-digit code.</p>
         </div>
-        <p className="relative text-xs text-ink-600">© {new Date().getFullYear()} C-codit · All rights reserved.</p>
+        <p className="relative text-xs text-iris-200">© {new Date().getFullYear()} C-codit · All rights reserved.</p>
       </div>
 
       {/* Right panel */}
-      <div className="flex items-center justify-center p-6 sm:p-12 bg-white dark:bg-ink-900">
+      <div className="flex items-center justify-center p-6 sm:p-12 bg-paper">
         <div className="w-full max-w-sm space-y-8">
-          <div className="lg:hidden"><Logo /></div>
+          <div className="lg:hidden"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo /></Link></div>
 
           {/* Icon + header */}
           <div className="flex flex-col items-center text-center space-y-4">
-            <div className="h-16 w-16 rounded-2xl bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center">
+            <div className="h-16 w-16 rounded-lg bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center">
               <Shield className="h-8 w-8 text-brand-600 dark:text-brand-400" />
             </div>
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-ink-900 dark:text-white">Enter your code</h1>
+              <h1 className="font-display text-3xl font-semibold text-ink-950 dark:text-white">Enter your code</h1>
               <p className="text-sm text-ink-500 dark:text-ink-400 mt-1">
                 Enter the 6-digit code from your authenticator app
               </p>
@@ -108,7 +106,7 @@ export default function TwoFactorPage() {
               className="btn-brand w-full py-3 text-base font-semibold">
               {verify.isPending ? (
                 <span className="flex items-center justify-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/20 border-t-black" />
                   Verifying…
                 </span>
               ) : 'Verify code'}

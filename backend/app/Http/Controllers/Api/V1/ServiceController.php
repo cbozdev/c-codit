@@ -186,9 +186,12 @@ class ServiceController extends Controller
                     'reuse_counter' => $result['reuse_counter'],
                     'expires_at'    => $result['expires_at'] ?? $delivery['expires_at'],
                     'sms_code'      => null,
+                    // A reused number has already delivered at least one code,
+                    // so it must never become refundable again.
+                    'had_code'      => true,
                 ]),
             ]);
-            return ApiResponse::ok(['allow_reuse' => $result['allow_reuse']], 'Number reused — waiting for new SMS.');
+            return ApiResponse::ok(['allow_reuse' => $result['allow_reuse']], 'Number reused, waiting for new SMS.');
         } catch (\Throwable $e) {
             return ApiResponse::fail($e->getMessage(), null, 422);
         }
@@ -235,7 +238,7 @@ class ServiceController extends Controller
             $products = $this->giftCards->getProducts($country);
             return ApiResponse::ok($products);
         } catch (\Throwable $e) {
-            return ApiResponse::fail('Could not load gift cards: ' . $e->getMessage(), null, 503);
+            \Log::warning('giftcards.catalog_failed', ['error' => $e->getMessage()]); return ApiResponse::fail('Gift cards are temporarily unavailable. Please try again later.', null, 503);
         }
     }
 
@@ -288,7 +291,7 @@ class ServiceController extends Controller
 
             return ApiResponse::ok($packages);
         } catch (\Throwable $e) {
-            return ApiResponse::fail('Could not load eSIM plans: ' . $e->getMessage(), null, 503);
+            \Log::warning('esim.catalog_failed', ['error' => $e->getMessage()]); return ApiResponse::fail('eSIM plans are temporarily unavailable. Please try again later.', null, 503);
         }
     }
 
@@ -883,7 +886,8 @@ class ServiceController extends Controller
                 'meter_type'      => $request->input('meter_type', 'prepaid'),
             ]);
         } catch (\Throwable $e) {
-            return ApiResponse::fail('Could not validate meter: ' . $e->getMessage(), null, 422);
+            report($e);
+            return ApiResponse::fail('We could not find that meter. Check the number, the company and the meter type.', null, 422);
         }
     }
 
@@ -900,19 +904,22 @@ class ServiceController extends Controller
         $request->validate([
             'smartcard_number' => ['required', 'string'],
             'item_code'        => ['required', 'string'],
+            'biller_code'      => ['nullable', 'string'],
         ]);
 
         try {
             $result = app(\App\Services\FlutterwaveBillsService::class)->validateSmartcard(
                 smartcardNumber: $request->input('smartcard_number'),
                 itemCode:        $request->input('item_code'),
+                billerCode:      $request->input('biller_code'),
             );
             return ApiResponse::ok([
                 'customer_name'    => $result['name'] ?? $result['customer_name'] ?? null,
                 'smartcard_number' => $request->input('smartcard_number'),
             ]);
         } catch (\Throwable $e) {
-            return ApiResponse::fail('Could not validate smartcard: ' . $e->getMessage(), null, 422);
+            report($e);
+            return ApiResponse::fail('We could not find that smartcard. Check the number and the plan.', null, 422);
         }
     }
 
@@ -928,7 +935,14 @@ class ServiceController extends Controller
         if (! in_array($order->status, ['completed', 'provisioning', 'pending'])) {
             return ApiResponse::fail('This order cannot be cancelled.', null, 422);
         }
-        if (! empty(($order->delivery['sms_code'] ?? null))) {
+        // Only phone-number orders can be cancelled. Airtime, bills, gift cards,
+        // eSIMs and SMM orders are delivered instantly and cannot be reversed.
+        $order->loadMissing('service');
+        $cancellableProviders = ['5sim', 'smsactivate', 'smsman', 'smspool', 'pvadeals', 'textverified', 'textverified_rental'];
+        if (! in_array($order->service->provider ?? '', $cancellableProviders, true)) {
+            return ApiResponse::fail('This order was delivered instantly and cannot be cancelled. Contact support if something went wrong.', null, 422);
+        }
+        if (! empty($order->delivery['sms_code'] ?? null) || ! empty($order->delivery['had_code'] ?? null)) {
             return ApiResponse::fail('A code was already received for this number. Refunds are not available after a code has been delivered.', null, 422);
         }
 
@@ -946,33 +960,42 @@ class ServiceController extends Controller
             return ApiResponse::fail('No transaction found for this order.', null, 422);
         }
 
-        // Try to cancel with provider first (best-effort)
-        try {
-            if ($order->provider_order_id) {
-                $provider = $order->service->provider ?? '';
-                if ($provider === '5sim') {
-                    app(\App\Services\Sms\FiveSimService::class)->cancel($order->provider_order_id);
-                } elseif ($provider === 'smsactivate') {
-                    app(\App\Services\Sms\SmsActivateService::class)->cancel($order->provider_order_id);
-                } elseif ($provider === 'smsman') {
-                    app(\App\Services\Sms\SmsManService::class)->cancel($order->provider_order_id);
-                } elseif ($provider === 'smspool') {
-                    app(\App\Services\Sms\SmsPoolService::class)->cancel($order->provider_order_id);
-                } elseif ($provider === 'pvadeals') {
-                    app(\App\Services\Sms\PvaDealsService::class)->cancel($order->provider_order_id);
-                } elseif ($provider === 'textverified') {
-                    app(\App\Services\Sms\TextVerifiedService::class)->cancel($order->provider_order_id);
-                } elseif ($provider === 'textverified_rental') {
-                    app(\App\Services\Sms\TextVerifiedService::class)->cancelRental($order->provider_order_id);
-                }
+        // Cancel with the provider first. Only refund once the provider confirms,
+        // otherwise we would refund a number the provider still charges us for.
+        if ($order->provider_order_id) {
+            $provider  = $order->service->provider ?? '';
+            $confirmed = false;
+            try {
+                $confirmed = match ($provider) {
+                    '5sim'                => app(\App\Services\Sms\FiveSimService::class)->cancel($order->provider_order_id),
+                    'smsactivate'         => app(\App\Services\Sms\SmsActivateService::class)->cancel($order->provider_order_id),
+                    'smsman'              => app(\App\Services\Sms\SmsManService::class)->cancel($order->provider_order_id),
+                    'smspool'             => app(\App\Services\Sms\SmsPoolService::class)->cancel($order->provider_order_id),
+                    'pvadeals'            => app(\App\Services\Sms\PvaDealsService::class)->cancel($order->provider_order_id),
+                    'textverified'        => app(\App\Services\Sms\TextVerifiedService::class)->cancel($order->provider_order_id),
+                    'textverified_rental' => app(\App\Services\Sms\TextVerifiedService::class)->cancelRental($order->provider_order_id),
+                    default               => false,
+                };
+            } catch (\Throwable $e) {
+                \Log::warning('cancel.provider_cancel_failed', ['order' => $publicId, 'error' => $e->getMessage()]);
             }
-        } catch (\Throwable $e) {
-            \Log::warning('cancel.provider_cancel_failed', ['order' => $publicId, 'error' => $e->getMessage()]);
+            if (! $confirmed) {
+                \Log::warning('cancel.provider_refused', ['order' => $publicId, 'provider' => $provider]);
+                $isRental = $provider === 'textverified_rental' || (($order->delivery['number_type'] ?? '') === 'LTR');
+                return ApiResponse::fail($isRental
+                    ? 'The provider would not release this rental number, so it cannot be refunded right now. Please contact support.'
+                    : 'This number can\'t be cancelled early. If no code arrives, your wallet is refunded automatically a couple of minutes after the timer runs out.', null, 409);
+            }
         }
 
         // Refund the wallet — handle both PROCESSING (hold) and SUCCESS (settled) states
         $wallets = app(\App\Services\Wallet\WalletService::class);
-        \Illuminate\Support\Facades\DB::transaction(function () use ($wallets, $holdTx, $order) {
+        $refunded = \Illuminate\Support\Facades\DB::transaction(function () use ($wallets, $holdTx, $order) {
+            // Lock the order: a second click, or the automatic refund job, must not refund again.
+            $locked = ServiceOrder::whereKey($order->id)->lockForUpdate()->first();
+            if (! $locked || $locked->refunded_at || $locked->status === 'refunded') {
+                return false;
+            }
             $freshTx   = $holdTx->fresh();
             $txStatus  = $freshTx->status;
             // Normalise to string whether it's an enum or a plain string
@@ -1003,7 +1026,12 @@ class ServiceController extends Controller
                 'failure_reason' => 'Cancelled by user',
                 'refunded_at'    => now(),
             ]);
+            return true;
         });
+
+        if (! $refunded) {
+            return ApiResponse::fail('Already refunded.', null, 422);
+        }
 
         \App\Support\Audit::log('service.cancelled', $order);
 
@@ -1098,7 +1126,8 @@ class ServiceController extends Controller
                 $code = app(\App\Services\Sms\TextVerifiedService::class)->fetchRentalSms($order->provider_order_id);
             }
         } catch (\Throwable $e) {
-            return ApiResponse::fail('Could not check for code: ' . $e->getMessage(), null, 500);
+            \Log::warning('order.fetch_code_failed', ['order' => $publicId, 'error' => $e->getMessage()]);
+            return ApiResponse::fail('Could not reach the number provider. Trying again shortly.', null, 503);
         }
 
         if ($code) {

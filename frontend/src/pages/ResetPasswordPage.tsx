@@ -71,7 +71,7 @@ export default function ResetPasswordPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-ink-50 p-6">
       <div className="w-full max-w-sm">
-        <div className="mb-8"><Logo /></div>
+        <div className="mb-8"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo /></Link></div>
         <div className="card-pad">
           <h2 className="text-xl font-semibold dark:text-white">Set new password</h2>
           <p className="text-sm text-ink-500 mt-1">For <strong>{email}</strong></p>

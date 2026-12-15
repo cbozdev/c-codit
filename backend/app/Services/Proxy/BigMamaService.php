@@ -42,7 +42,10 @@ class BigMamaService
 
     public function getToken(): string
     {
-        return Cache::remember(self::TOKEN_CACHE, 3300, function () {
+        if ($cached = Cache::get(self::TOKEN_CACHE)) {
+            return (string) $cached;
+        }
+        $token = (function () {
             $res = Http::asForm()->post(self::AUTH_URL, [
                 'client_id'     => self::CLIENT_ID,
                 'client_secret' => self::CLIENT_SECRET,
@@ -57,8 +60,17 @@ class BigMamaService
                 throw new RuntimeException('BigMama authentication failed: ' . ($res->json('error_description') ?? $res->status()));
             }
 
-            return (string) $res->json('access_token');
-        });
+            // Cache for the token's real lifetime, minus a margin.
+            $ttl = max(60, (int) ($res->json('expires_in') ?? 3600) - 300);
+            return [(string) $res->json('access_token'), $ttl];
+        })();
+        Cache::put(self::TOKEN_CACHE, $token[0], $token[1]);
+        return $token[0];
+    }
+
+    public function forgetToken(): void
+    {
+        Cache::forget(self::TOKEN_CACHE);
     }
 
     private function client()
@@ -115,57 +127,61 @@ class BigMamaService
      * Response is LEASE_OBJECT (spec shows it wrapped in [] notation which means
      * the response body itself is the object, not an array).
      */
+    /**
+     * Lease an agent at exactly the price the customer was charged for.
+     * BigMama answers 409 when the listed price has changed; we do not retry at a
+     * higher price, because the customer's wallet hold was based on this one.
+     */
     public function leaseAgent(string $agentId, int $priceInCents, bool $exclusive = false): array
     {
-        $attempts = [
-            $priceInCents,       // exact price seen in marketplace
-            $priceInCents + 15,  // small drift buffer
-            $priceInCents + 30,  // larger drift buffer
+        $body = [
+            'agentID'   => $agentId,
+            'expPriceC' => $priceInCents,
+            'probe'     => true,
+            'exc'       => $exclusive,
         ];
-
-        $lastError = null;
-
-        foreach ($attempts as $tryPrice) {
-            $res = $this->client()->post(self::MARKET_URL . '/leases', [
-                'agentID'   => $agentId,
-                'expPriceC' => $tryPrice,
-                'probe'     => true,
-                'exc'       => $exclusive,
-            ]);
-
-            if ($res->successful()) {
-                $body = $res->json();
-                // Spec shows response as LEASE_OBJECT; handle if API wraps it in an array
-                return is_array($body) && isset($body[0]) && is_array($body[0]) ? $body[0] : $body;
-            }
-
-            if ($res->status() !== 409) {
-                // Non-price-conflict error — no point retrying
-                break;
-            }
-
-            $lastError = $res;
-            Log::debug('bigmama.lease_price_drift', [
-                'agent'     => $agentId,
-                'tried'     => $tryPrice,
-                'status'    => $res->status(),
-            ]);
+        $res = $this->client()->post(self::MARKET_URL . '/leases', $body);
+        if ($res->status() === 401) {
+            // Token expired early: get a fresh one and try once more.
+            $this->forgetToken();
+            $res = $this->client()->post(self::MARKET_URL . '/leases', $body);
         }
 
-        $status = $lastError?->status() ?? 'unknown';
-        $body   = $lastError?->body()   ?? '';
+        if ($res->successful()) {
+            $body = $res->json();
+            // Spec shows response as LEASE_OBJECT; handle if API wraps it in an array
+            $lease = is_array($body) && isset($body[0]) && is_array($body[0]) ? $body[0] : $body;
+            if (empty($lease['id'])) {
+                Log::error('bigmama.lease_no_id', ['agent' => $agentId, 'body' => $body]);
+                throw new RuntimeException('The proxy provider did not confirm the lease.');
+            }
+            return $lease;
+        }
+
         Log::error('bigmama.lease_failed', [
             'agent'  => $agentId,
             'price'  => $priceInCents,
-            'status' => $status,
-            'body'   => $body,
+            'status' => $res->status(),
+            'body'   => mb_substr($res->body(), 0, 500),
         ]);
 
-        if ($status === 409) {
-            throw new RuntimeException('This proxy is no longer available at this price — please refresh the marketplace and try another.');
+        // Reasons as BigMama's own market app reads them (409 body is a reason string, 402 = our balance).
+        $reason = trim((string) $res->body(), "\" \n");
+        if ($res->status() === 402) {
+            Log::critical('bigmama.provider_balance_low', ['agent' => $agentId, 'price' => $priceInCents]);
+            throw new RuntimeException('Proxies are temporarily unavailable. Your wallet was not charged. Please try again later.');
         }
-
-        throw new RuntimeException('BigMama lease failed: ' . ($lastError?->json('error') ?? $status));
+        if ($res->status() === 409) {
+            throw new RuntimeException(match ($reason) {
+                'probeErrAgent'      => 'This proxy is offline right now. Please pick another one.',
+                'priceChanged'       => 'The price of this proxy just changed. Refresh the list and pick it again.',
+                'agentInfoChanged'   => 'This proxy\'s details just changed. Refresh the list and pick it again.',
+                'agentAlreadyLeased' => 'Someone else just took this proxy. Please pick another one.',
+                'agentNotFound'      => 'This proxy is no longer listed. Please pick another one.',
+                default              => 'This proxy is not available right now. Please pick another one.',
+            });
+        }
+        throw new RuntimeException('The proxy provider could not lease this proxy right now. Please try another one.');
     }
 
     public function refundLease(string $leaseId): void
@@ -178,16 +194,43 @@ class BigMamaService
         }
     }
 
+    /**
+     * BigMama's own dashboard switches auto-renew with PATCH; their API page says GET.
+     * Try PATCH first and fall back to GET so the switch actually takes effect.
+     */
     public function setAutoRenew(string $leaseId, bool $enabled): void
     {
-        $res = $this->client()->get(
-            self::MARKET_URL . "/leases/{$leaseId}/autoRenew",
-            ['set' => $enabled ? 'true' : 'false'],
-        );
+        $url = self::MARKET_URL . "/leases/{$leaseId}/autoRenew?set=" . ($enabled ? 'true' : 'false');
 
-        if (! $res->successful() && $res->status() !== 200) {
+        $res = $this->client()->send('PATCH', $url);
+        if (! $res->successful()) {
+            $res = $this->client()->get($url);
+        }
+
+        if (! $res->successful()) {
             throw new RuntimeException('Failed to toggle BigMama auto-renew: ' . $res->status());
         }
+    }
+
+    /** Every lease on the account, following the cursor (bounded). */
+    public function allLeases(): array
+    {
+        $all    = [];
+        $cursor = 0;
+        for ($page = 0; $page < 25; $page++) {
+            $res = $this->client()->get(self::MARKET_URL . '/leases', ['cursor' => $cursor]);
+            if (! $res->successful()) {
+                throw new RuntimeException('Failed to fetch BigMama leases: ' . $res->status());
+            }
+            $batch = (array) $res->json('leases', []);
+            array_push($all, ...$batch);
+            $next = (int) $res->json('cursor', 0);
+            if ($batch === [] || $next === 0 || $next === $cursor) {
+                break;
+            }
+            $cursor = $next;
+        }
+        return $all;
     }
 
     // ─── ProxyProvisioningService interface ───────────────────────────────────
@@ -361,6 +404,6 @@ class BigMamaService
             }
         }
 
-        return ['success' => false, 'error' => 'Proxy test failed — check credentials or lease status.'];
+        return ['success' => false, 'error' => 'Proxy test failed, check credentials or lease status.'];
     }
 }

@@ -2,122 +2,127 @@
 @tailwind components;
 @tailwind utilities;
 
+/* C-codit: bright theme. Warm white base, violet actions, solid colour blocks. */
+
 @layer base {
   html, body, #root { height: 100%; }
-  body { font-feature-settings: 'cv02', 'cv03', 'cv04', 'cv11'; }
-  html.dark body {
-    background-color: #13161f;
-    color: #d5dae3;
+  html { color-scheme: light; background-color: #faf9f6; }
+  body {
+    background-color: #faf9f6;
+    color: #1b1f29;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
+  h1, h2, h3 { @apply font-display; letter-spacing: -0.03em; }
+  ::selection { background: #d3c9ff; color: #08090d; }
 }
 
 @layer components {
   /* ── Buttons ── */
   .btn {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium
-           transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400/50
-           disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold
+           transition-all duration-200 focus:outline-none focus-visible:ring-4 focus-visible:ring-iris-200
+           disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.97];
   }
   .btn-primary {
-    @apply btn bg-ink-900 text-white hover:bg-ink-800 active:scale-[0.98]                shadow-soft
-           dark:bg-white dark:text-ink-900 dark:hover:bg-ink-100;
+    @apply btn bg-iris-600 text-white hover:bg-iris-700;
   }
   .btn-brand {
-    @apply btn bg-brand-500 text-ink-950 hover:bg-brand-400 active:scale-[0.98] font-semibold;
+    @apply btn bg-brand-400 text-ink-950 hover:bg-brand-300;
+  }
+  .btn-dark {
+    @apply btn bg-ink-950 text-white hover:bg-ink-800;
   }
   .btn-ghost {
-    @apply btn bg-transparent text-ink-700 hover:bg-ink-100
-           dark:text-ink-300 dark:hover:bg-ink-800;
+    @apply btn bg-transparent text-ink-600 hover:bg-ink-100 hover:text-ink-950;
   }
   .btn-outline {
-    @apply btn border border-ink-200 text-ink-800 bg-white hover:border-ink-300 hover:bg-ink-50
-           dark:border-ink-700 dark:text-ink-200 dark:bg-transparent dark:hover:bg-ink-800;
+    @apply btn border-2 border-ink-200 bg-white text-ink-900 hover:border-ink-950;
   }
   .btn-danger {
-    @apply btn bg-rose-600 text-white hover:bg-rose-700 active:scale-[0.98];
+    @apply btn bg-rose-500 text-white hover:bg-rose-600;
   }
+  .btn-ink { @apply btn-dark; }
+  .btn-line { @apply btn-outline; }
 
   /* ── Form elements ── */
   .input {
-    @apply block w-full rounded-lg border border-ink-200 bg-white px-3.5 py-2.5 text-sm
-           text-ink-900 placeholder:text-ink-400 shadow-sm
-           focus:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400/20
-           disabled:bg-ink-50 disabled:cursor-not-allowed
-           dark:border-ink-700 dark:bg-ink-800 dark:text-ink-100
-           dark:placeholder:text-ink-500 dark:focus:border-brand-500;
+    @apply block w-full rounded-2xl border-2 border-ink-100 bg-white px-4 py-3 text-sm
+           text-ink-950 placeholder:text-ink-400 transition
+           hover:border-ink-200
+           focus:border-iris-500 focus:outline-none focus:ring-4 focus:ring-iris-100
+           disabled:bg-ink-50 disabled:cursor-not-allowed;
   }
   .label {
-    @apply text-sm font-medium text-ink-700 dark:text-ink-300 mb-1.5 block;
+    @apply text-sm font-semibold text-ink-800 mb-1.5 block;
   }
 
   /* ── Cards ── */
   .card {
-    @apply rounded-2xl border border-ink-100 bg-white shadow-soft
-           dark:border-ink-800 dark:bg-ink-900;
+    @apply relative rounded-3xl border border-ink-100 bg-white shadow-soft;
   }
   .card-pad { @apply card p-6; }
+  .card-hover {
+    @apply transition duration-300 hover:-translate-y-1 hover:shadow-lift;
+  }
 
   /* ── Badges ── */
   .badge {
-    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-medium;
+    @apply inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold;
   }
-  .badge-success {
-    @apply badge bg-brand-50 text-brand-700
-           dark:bg-brand-950/40 dark:text-brand-400;
-  }
-  .badge-warning {
-    @apply badge bg-amber-50 text-amber-700
-           dark:bg-amber-950/40 dark:text-amber-400;
-  }
-  .badge-danger {
-    @apply badge bg-rose-50 text-rose-700
-           dark:bg-rose-950/40 dark:text-rose-400;
-  }
-  .badge-muted {
-    @apply badge bg-ink-100 text-ink-600
-           dark:bg-ink-800 dark:text-ink-400;
-  }
+  .badge-success { @apply badge bg-brand-100 text-brand-800; }
+  .badge-warning { @apply badge bg-amber-100 text-amber-800; }
+  .badge-danger  { @apply badge bg-rose-100 text-rose-700; }
+  .badge-muted   { @apply badge bg-ink-100 text-ink-600; }
 
   /* ── Page headings ── */
   .page-title {
-    @apply text-2xl font-semibold tracking-tight text-ink-900 dark:text-white;
+    @apply font-display text-3xl sm:text-[2.2rem] font-bold text-ink-950;
   }
   .page-subtitle {
-    @apply text-sm text-ink-600 dark:text-ink-400 mt-1;
+    @apply text-sm text-ink-500 mt-1.5;
+  }
+
+  /* ── Public site ── */
+  .site-container {
+    @apply mx-auto w-full max-w-7xl px-5 sm:px-8 lg:px-10;
+  }
+  .eyebrow {
+    @apply inline-flex items-center gap-2 rounded-full bg-iris-100 px-3 py-1 text-sm font-semibold text-iris-700;
+  }
+  .section-title {
+    @apply font-display text-[2.2rem] sm:text-[3.2rem] font-bold leading-[1.02] text-ink-950;
+  }
+  .section-intro {
+    @apply mt-4 text-lg text-ink-500 leading-relaxed;
+  }
+  .hl { color: #5f37f5; }
+  .slab {
+    @apply rounded-3xl border border-ink-100 bg-white shadow-lift;
+  }
+  .prose-legal h2 {
+    @apply mt-10 mb-3 text-lg font-semibold text-ink-950;
+  }
+  .prose-legal p, .prose-legal li {
+    @apply text-ink-600 leading-relaxed;
+  }
+  .kbd {
+    @apply rounded-md border border-ink-200 bg-white px-1.5 py-0.5 text-[11px] font-semibold text-ink-500;
   }
 }
 
-/* ── Special backgrounds ── */
+/* Legacy helpers kept as no-ops so older markup stays harmless. */
+.bg-stage { background: #faf9f6; }
+.bg-grid, .bg-hero-glow, .bg-aurora { background: none; }
+.glow-line { background: #eceef3; height: 1px; }
+.ring-gradient { border-radius: 1.75rem; border: 1px solid #e9ecf3; background: #fff; }
+.ring-gradient-inner { border-radius: calc(1.75rem - 1px); }
 .glass {
-  background: linear-gradient(180deg, rgba(255,255,255,0.7) 0%, rgba(255,255,255,0.45) 100%);
-  backdrop-filter: blur(12px) saturate(140%);
-  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  background: rgba(255,255,255,0.82);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
 }
 
-.bg-aurora {
-  background:
-    radial-gradient(60% 50% at 20% 0%,   rgba(58,213,145,0.18) 0%, transparent 60%),
-    radial-gradient(50% 50% at 100% 30%,  rgba(22,187,116,0.12) 0%, transparent 60%),
-    radial-gradient(80% 60% at 50% 100%,  rgba(2,43,28,0.08)    0%, transparent 70%),
-    #f6f7f9;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
-
-html.dark .bg-aurora {
-  background:
-    radial-gradient(60% 50% at 20% 0%,   rgba(58,213,145,0.09) 0%, transparent 60%),
-    radial-gradient(50% 50% at 100% 30%,  rgba(22,187,116,0.06) 0%, transparent 60%),
-    #13161f;
-}
-
-/* ── Dark mode overrides for elements that need it ── */
-html.dark .bg-ink-50    { background-color: #13161f; }
-html.dark .bg-white     { background-color: #1f2330; }
-html.dark .text-ink-900 { color: #eceef2; }
-html.dark .text-ink-800 { color: #d5dae3; }
-html.dark .text-ink-700 { color: #b1b9c9; }
-html.dark .text-ink-600 { color: #8993a9; }
-html.dark .border-ink-100 { border-color: #3a4051; }
-html.dark .border-ink-200 { border-color: #444c60; }
-html.dark .hover\:bg-ink-50:hover  { background-color: #1f2330; }
-html.dark .hover\:bg-ink-100:hover { background-color: #3a4051; }
-html.dark .divide-ink-100 > * + * { border-color: #3a4051; }

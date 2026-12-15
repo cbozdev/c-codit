@@ -13,15 +13,26 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
   }
   render() {
     if (this.state.error) {
-      const msg = (this.state.error as Error).message;
+      // A new deploy can leave an open tab pointing at old files; a reload fixes that.
+      const msg = String((this.state.error as Error)?.message ?? '');
+      const staleBuild = /dynamically imported module|Loading chunk|Importing a module script failed/i.test(msg);
       return (
-        <div style={{ padding: 32, fontFamily: 'monospace', background: '#fff', minHeight: '100vh' }}>
-          <h2 style={{ color: '#c00', marginBottom: 12 }}>Something went wrong</h2>
-          <pre style={{ background: '#f5f5f5', padding: 16, borderRadius: 8, overflow: 'auto', fontSize: 13 }}>{msg}</pre>
-          <p style={{ marginTop: 16, fontSize: 14 }}>Please screenshot this and send it.</p>
-          <button onClick={() => this.setState({ error: null })} style={{ marginTop: 12, padding: '8px 16px', cursor: 'pointer' }}>
-            Try again
-          </button>
+        <div className="min-h-screen grid place-items-center bg-ink-50 px-6">
+          <div className="max-w-md w-full rounded-2xl border border-ink-100 bg-white p-8 text-center shadow-soft">
+            <div className="mx-auto mb-5 flex h-12 w-12 items-center justify-center rounded-full bg-amber-50 text-2xl">!</div>
+            <h1 className="text-xl font-semibold text-ink-900">
+              {staleBuild ? 'A new version is available' : 'Something went wrong'}
+            </h1>
+            <p className="mt-2 text-sm text-ink-600 leading-relaxed">
+              {staleBuild
+                ? 'We have just updated C-codit. Reload the page to continue.'
+                : 'This page hit an unexpected problem. Your wallet and orders are safe. Please reload, and contact support if it keeps happening.'}
+            </p>
+            <div className="mt-6 flex flex-col sm:flex-row gap-2 justify-center">
+              <button onClick={() => window.location.reload()} className="btn-primary">Reload page</button>
+              <a href="mailto:support@c-codit.com" className="btn-outline">Contact support</a>
+            </div>
+          </div>
         </div>
       );
     }
@@ -31,6 +42,10 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
 
 // Lazy load all pages for better performance
 const LandingPage        = lazy(() => import('@/pages/LandingPage'));
+const AboutPage          = lazy(() => import('@/pages/AboutPage'));
+const PricingPage        = lazy(() => import('@/pages/PricingPage'));
+const FaqPage            = lazy(() => import('@/pages/FaqPage'));
+const ContactPage        = lazy(() => import('@/pages/ContactPage'));
 const LoginPage          = lazy(() => import('@/pages/LoginPage'));
 const RegisterPage       = lazy(() => import('@/pages/RegisterPage'));
 const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'));
@@ -68,9 +83,9 @@ function RequireRole({ role, children }: { role: string; children: React.ReactNo
 
 function PageSpinner() {
   return (
-    <div className="grid h-screen place-items-center bg-ink-50 dark:bg-ink-950">
+    <div className="grid h-screen place-items-center bg-paper">
       <div className="flex flex-col items-center gap-4">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-ink-200 border-t-brand-500" />
+        <div className="h-9 w-9 animate-spin rounded-full border-2 border-iris-100 border-t-iris-600" />
         <p className="text-sm text-ink-500">Loading…</p>
       </div>
     </div>
@@ -88,6 +103,10 @@ export default function App() {
       <Routes>
         {/* Public */}
         <Route path="/"                   element={<LandingPage />} />
+        <Route path="/about"              element={<AboutPage />} />
+        <Route path="/pricing"            element={<PricingPage />} />
+        <Route path="/faq"                element={<FaqPage />} />
+        <Route path="/contact"            element={<ContactPage />} />
         <Route path="/login"              element={<LoginPage />} />
         <Route path="/register"           element={<RegisterPage />} />
         <Route path="/forgot-password"    element={<ForgotPasswordPage />} />

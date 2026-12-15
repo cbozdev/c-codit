@@ -72,56 +72,55 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-ink-50 dark:bg-ink-950">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-paper">
 
       {/* ── Left panel ── */}
-      <div className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-ink-950 via-ink-900 to-brand-950 relative overflow-hidden">
-        {/* Ambient orbs */}
-        <div className="absolute -top-20 -left-20 h-64 w-64 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-10 right-0 h-48 w-48 rounded-full bg-violet-500/10 blur-2xl pointer-events-none" />
+      <div className="hidden lg:flex flex-col justify-between p-12 relative overflow-hidden bg-iris-600">
+        <div className="absolute -right-24 -bottom-24 h-80 w-80 rounded-full bg-iris-500" aria-hidden />
+        <div className="absolute right-16 top-24 h-24 w-24 rounded-full bg-brand-300" aria-hidden />
 
         <div className="relative">
-          <Logo />
+          <Link to="/" aria-label="C-codit home" className="inline-block"><Logo dark /></Link>
         </div>
 
         <div className="relative space-y-8">
           <div>
-            <h1 className="text-4xl font-semibold tracking-tight text-white leading-tight">
+            <h1 className="font-display text-5xl font-bold text-white leading-[1.02]">
               Welcome back to<br />your wallet.
             </h1>
-            <p className="mt-3 text-ink-400 text-lg">
-              Pick up where you left off — services, balance, and full transaction history.
+            <p className="mt-3 text-iris-100 text-lg">
+              Pick up where you left off, services, balance, and full transaction history.
             </p>
           </div>
 
           <div className="space-y-4">
             {FEATURES.map(({ icon: Icon, title, desc }) => (
               <div key={title} className="flex items-start gap-3">
-                <div className="h-8 w-8 rounded-lg bg-brand-500/20 flex items-center justify-center shrink-0 mt-0.5">
-                  <Icon className="h-4 w-4 text-brand-400" />
+                <div className="h-8 w-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0 mt-0.5">
+                  <Icon className="h-4 w-4 text-brand-300" />
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-white">{title}</p>
-                  <p className="text-xs text-ink-400 mt-0.5">{desc}</p>
+                  <p className="text-xs text-iris-100 mt-0.5">{desc}</p>
                 </div>
               </div>
             ))}
           </div>
         </div>
 
-        <p className="relative text-xs text-ink-600">© {new Date().getFullYear()} C-codit · All rights reserved.</p>
+        <p className="relative text-xs text-iris-200">© {new Date().getFullYear()} C-codit · All rights reserved.</p>
       </div>
 
       {/* ── Right panel ── */}
-      <div className="flex items-center justify-center p-6 sm:p-12 bg-white dark:bg-ink-900">
+      <div className="flex items-center justify-center p-6 sm:p-12 bg-paper">
         <div className="w-full max-w-sm">
-          <div className="lg:hidden mb-8"><Logo /></div>
+          <div className="lg:hidden mb-8"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo /></Link></div>
 
-          <h2 className="text-2xl font-semibold tracking-tight text-ink-900 dark:text-white">Sign in</h2>
+          <h2 className="font-display text-3xl font-semibold text-ink-950 dark:text-white">Sign in</h2>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Enter your email and password to continue.</p>
 
           {errors.general && (
-            <div className="mt-5 flex items-start gap-2 rounded-xl border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">
+            <div className="mt-5 flex items-start gap-2 rounded-lg border border-rose-200 dark:border-rose-800 bg-rose-50 dark:bg-rose-950/40 px-4 py-3 text-sm text-rose-700 dark:text-rose-400">
               <XCircle className="h-4 w-4 mt-0.5 shrink-0" />
               <span>{errors.general}</span>
             </div>
@@ -180,7 +179,7 @@ export default function LoginPage() {
                 aria-checked={rememberMe}
                 onClick={() => setRememberMe((v) => !v)}
                 className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-brand-500 focus:ring-offset-2 ${
-                  rememberMe ? 'bg-brand-600' : 'bg-ink-300 dark:bg-ink-600'
+                  rememberMe ? 'bg-iris-600' : 'bg-ink-300 dark:bg-ink-600'
                 }`}
               >
                 <span className={`inline-block h-4 w-4 transform rounded-full bg-white shadow transition-transform ${
@@ -192,7 +191,7 @@ export default function LoginPage() {
             <button type="submit" disabled={loading} className="btn-brand w-full py-3 text-base font-semibold">
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/20 border-t-black" />
                   Signing in…
                 </span>
               ) : 'Sign in'}

@@ -78,7 +78,7 @@ export default function CookieConsent() {
           'bottom-0 left-0 lg:bottom-6 lg:left-6',
           // Card style
           'bg-white dark:bg-ink-900 shadow-2xl',
-          'rounded-t-2xl lg:rounded-2xl',
+          'rounded-t-2xl lg:rounded-lg',
           'border border-ink-100 dark:border-ink-800',
           'p-5 space-y-4',
           // Animation
@@ -88,7 +88,7 @@ export default function CookieConsent() {
         {/* Header */}
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="h-9 w-9 rounded-xl bg-brand-50 dark:bg-brand-950/50 border border-brand-100 dark:border-brand-900 flex items-center justify-center">
+            <div className="h-9 w-9 rounded-lg bg-brand-50 dark:bg-brand-950/50 border border-brand-100 dark:border-brand-900 flex items-center justify-center">
               <Cookie className="h-4.5 w-4.5 text-brand-600 dark:text-brand-400" />
             </div>
             <div>
@@ -99,8 +99,8 @@ export default function CookieConsent() {
           {/* Dismiss without choosing = essential only */}
           <button
             onClick={() => accept('essential')}
-            aria-label="Dismiss — use essential cookies only"
-            className="p-1.5 rounded-lg hover:bg-ink-100 dark:hover:bg-ink-800 text-ink-400 transition"
+            aria-label="Dismiss, use essential cookies only"
+            className="p-1.5 rounded-lg hover:bg-ink-100 dark:hover:bg-ink-800 text-ink-500 transition"
           >
             <X className="h-4 w-4" />
           </button>
@@ -136,12 +136,12 @@ export default function CookieConsent() {
               ].map((item) => (
                 <div
                   key={item.name}
-                  className="flex items-start gap-3 p-3 rounded-xl bg-ink-50 dark:bg-ink-800 border border-ink-100 dark:border-ink-700"
+                  className="flex items-start gap-3 p-3 rounded-lg bg-ink-50 dark:bg-ink-800 border border-ink-100 dark:border-ink-700"
                 >
                   <Shield
                     className={clsx(
                       'h-4 w-4 mt-0.5 shrink-0',
-                      item.required ? 'text-brand-500' : 'text-ink-400',
+                      item.required ? 'text-brand-500' : 'text-ink-500',
                     )}
                   />
                   <div className="flex-1 min-w-0">
@@ -168,7 +168,7 @@ export default function CookieConsent() {
         <div className="flex gap-2">
           <button
             onClick={() => accept('essential')}
-            className="flex-1 rounded-xl border border-ink-200 dark:border-ink-700 py-2.5 text-sm font-medium text-ink-700 dark:text-ink-200 hover:bg-ink-50 dark:hover:bg-ink-800 transition"
+            className="flex-1 rounded-lg border border-ink-200 dark:border-ink-700 py-2.5 text-sm font-medium text-ink-700 dark:text-ink-200 hover:bg-ink-50 dark:hover:bg-ink-800 transition"
           >
             Essential only
           </button>
@@ -181,7 +181,7 @@ export default function CookieConsent() {
         </div>
 
         {/* Privacy link */}
-        <p className="text-center text-[10px] text-ink-400 dark:text-ink-500">
+        <p className="text-center text-[10px] text-ink-500 dark:text-ink-500">
           By using this platform you agree to our{' '}
           <a href="/legal/privacy" className="underline hover:text-ink-600 dark:hover:text-ink-300">
             Privacy Policy

@@ -1,229 +1,225 @@
+import { Suspense, lazy, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { Logo } from '@/components/Logo';
 import {
-  ArrowRight, Shield, Smartphone, CreditCard, Globe,
-  Bitcoin, Receipt, Zap, CheckCircle2, Lock, RefreshCw,
+  ArrowRight, ArrowUpRight, Check, Smartphone, Globe, Zap, Wifi, Gift, TrendingUp,
+  ShieldCheck, RotateCcw, Fingerprint, BadgeCheck, CreditCard,
 } from 'lucide-react';
+import PublicLayout, { CtaBand } from '@/components/site/PublicLayout';
+import { FaqList } from '@/components/site/FaqList';
+import { FAQ_HIGHLIGHTS } from '@/content/faq';
+import { usePageMeta } from '@/lib/seo';
+import { useAuth } from '@/context/auth';
+import { Reveal, Stagger, staggerItem } from '@/components/motion';
+import LiveSmsCard from '@/components/site/LiveSmsCard';
+import { useLiveServices } from '@/hooks/useLiveServices';
+import { motion, useReducedMotion } from 'framer-motion';
 
-const FEATURES = [
-  { icon: Smartphone, title: 'Virtual Numbers',     desc: 'Disposable numbers from 5sim & SMS-Man, billed to one wallet.',  color: 'text-violet-600',  bg: 'bg-violet-50 dark:bg-violet-900/30' },
-  { icon: Globe,      title: 'Proxies & eSIM',      desc: 'Residential & datacenter proxies. Travel data for 200+ countries.', color: 'text-teal-600',    bg: 'bg-teal-50 dark:bg-teal-900/30' },
-  { icon: Receipt,    title: 'Utility Bills',        desc: 'Airtime, data, electricity and TV bills paid in seconds.',        color: 'text-amber-600',   bg: 'bg-amber-50 dark:bg-amber-900/30' },
-  { icon: CreditCard, title: 'Gift Cards',           desc: 'Top-up codes for Amazon, Google Play, Netflix and more.',         color: 'text-pink-600',    bg: 'bg-pink-50 dark:bg-pink-900/30' },
-  { icon: Bitcoin,    title: 'Crypto Top-ups',       desc: 'Fund your wallet with USDT, BTC, ETH and 100+ coins.',           color: 'text-orange-600',  bg: 'bg-orange-50 dark:bg-orange-900/30' },
-  { icon: Shield,     title: 'Ledger-grade safety',  desc: 'Double-entry accounting, signed webhooks, idempotent charges.',  color: 'text-brand-600',   bg: 'bg-brand-50 dark:bg-brand-900/30' },
+// The 3D scene lives in its own chunk so only the homepage downloads three.js.
+const Hero3D = lazy(() => import('@/components/site/Hero3D'));
+
+const SERVICES = [
+  { name: 'Phone numbers', icon: Smartphone, category: 'virtual_number',    soon: false, block: 'bg-iris-600 text-white',    sub: 'text-iris-100', wide: true,
+    use: 'SMS codes for WhatsApp, Telegram, Google and hundreds of other apps. Use a number once, or rent one for weeks.' },
+  { name: 'Proxies',       icon: Globe,      category: 'proxy_marketplace', soon: false, block: 'bg-sky2-300 text-ink-950',  sub: 'text-ink-800', wide: false,
+    use: 'Residential IPs from a live marketplace, with SOCKS5 and HTTP logins ready the moment you pay.' },
+  { name: 'Airtime',       icon: Zap,        category: 'utility',           soon: false, block: 'bg-brand-300 text-ink-950', sub: 'text-ink-800', wide: false,
+    use: 'Top up any Nigerian mobile number in seconds. Data, electricity and TV are next.' },
+  { name: 'eSIM data',     icon: Wifi,       category: 'esim',              soon: true,  block: 'bg-sun-300 text-ink-950',   sub: 'text-ink-800', wide: false,
+    use: 'Mobile data for trips abroad. Scan a QR code and you are online when you land.' },
+  { name: 'Gift cards',    icon: Gift,       category: 'giftcard',          soon: true,  block: 'bg-blush-300 text-ink-950', sub: 'text-ink-800', wide: false,
+    use: 'Amazon, Google Play, Netflix and more, delivered to your account.' },
+  { name: 'Social growth', icon: TrendingUp, category: 'smm',               soon: true,  block: 'bg-ink-950 text-white',     sub: 'text-ink-300', wide: false,
+    use: 'Followers, likes and views for the major platforms, tracked until delivered.' },
 ];
 
-const STEPS = [
-  { n: '01', icon: Zap,        title: 'Create your account', desc: 'Sign up in 30 seconds. Email verification, no paperwork or ID required.' },
-  { n: '02', icon: CreditCard, title: 'Top up your wallet',  desc: 'Card via Flutterwave, or crypto via NowPayments — both verified end-to-end.' },
-  { n: '03', icon: CheckCircle2,title: 'Use any service',    desc: 'Virtual number, eSIM, gift card. Failed delivery is automatically refunded.' },
-];
+const APPS = ['WhatsApp', 'Telegram', 'Google', 'Facebook', 'Instagram', 'TikTok', 'X', 'Discord', 'Snapchat', 'Uber'];
 
-const TRUST_POINTS = [
-  'Double-entry ledger — every cent is accounted for',
-  'Webhook signatures verified against provider APIs',
-  'Idempotency keys prevent duplicate charges',
-  'Auto-refund on every failed delivery',
-];
+function supportsWebGL() {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch { return false; }
+}
+
+function HeroVisual() {
+  const reduce = useReducedMotion();
+  const webgl = useMemo(supportsWebGL, []);
+  const fallback = (
+    <div className="flex h-full items-center justify-center px-4">
+      <LiveSmsCard className="w-full max-w-sm" />
+    </div>
+  );
+  if (reduce || !webgl) return fallback;
+  return <Suspense fallback={fallback}><Hero3D /></Suspense>;
+}
 
 export default function LandingPage() {
+  const { user } = useAuth();
+  const { isLive } = useLiveServices();
+  const reduce = useReducedMotion();
+  usePageMeta({
+    title: 'C-codit: virtual numbers, proxies and airtime from one wallet',
+    description: 'Fund one wallet by card or crypto and buy virtual phone numbers, proxies and airtime. Free account, automatic refunds on failed orders.',
+    path: '/',
+  });
+  const rise = (delay = 0) => reduce ? {} : {
+    initial: { opacity: 0, y: 18 }, animate: { opacity: 1, y: 0 },
+    transition: { duration: 0.6, delay, ease: [0.22, 1, 0.36, 1] as const },
+  };
+
   return (
-    <div className="bg-white dark:bg-ink-950 min-h-screen">
-
-      {/* ── Nav ── */}
-      <header className="max-w-7xl mx-auto px-6 lg:px-10 py-5 flex items-center justify-between">
-        <Logo />
-        <nav className="hidden md:flex items-center gap-1">
-          <a href="#features" className="px-3 py-2 text-sm text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-white transition">Features</a>
-          <a href="#how"      className="px-3 py-2 text-sm text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-white transition">How it works</a>
-          <a href="#trust"    className="px-3 py-2 text-sm text-ink-600 hover:text-ink-900 dark:text-ink-400 dark:hover:text-white transition">Security</a>
-        </nav>
-        <div className="flex items-center gap-2">
-          <Link to="/login"    className="px-4 py-2 text-sm font-medium text-ink-700 dark:text-ink-300 hover:text-ink-900 dark:hover:text-white transition">Sign in</Link>
-          <Link to="/register" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-ink-900 dark:bg-white text-white dark:text-ink-900 text-sm font-semibold hover:opacity-90 transition">
-            Get started <ArrowRight className="h-3.5 w-3.5" />
-          </Link>
-        </div>
-      </header>
-
-      {/* ── Hero ── */}
+    <PublicLayout>
+      {/* Hero */}
       <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-ink-950 via-ink-900 to-brand-950 pointer-events-none" />
-        <div className="absolute -top-20 left-1/4 h-96 w-96 rounded-full bg-brand-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-0 right-1/4 h-64 w-64 rounded-full bg-violet-500/10 blur-2xl pointer-events-none" />
-
-        <div className="relative max-w-7xl mx-auto px-6 lg:px-10 pt-16 lg:pt-24 pb-20 lg:pb-32">
-          <div className="grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-            <div className="text-white">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold bg-brand-500/20 text-brand-300 border border-brand-500/30 px-3 py-1.5 rounded-full mb-6">
-                <Zap className="h-3.5 w-3.5" /> Now live — wallet, virtual numbers & more
+        <div className="site-container grid items-center gap-4 pt-8 pb-6 lg:grid-cols-[1fr_1.05fr] lg:pt-14 lg:pb-12">
+          <div>
+            <motion.span {...rise(0)} className="eyebrow">Virtual numbers · Proxies · Airtime</motion.span>
+            <motion.h1 {...rise(0.05)} className="mt-6 text-[2.7rem] font-bold leading-[1] text-ink-950 sm:text-6xl lg:text-[4.3rem]">
+              Get the code. Get the proxy.{' '}
+              <span className="relative inline-block whitespace-nowrap">
+                <span className="relative z-10">Top up.</span>
+                <span className="absolute inset-x-[-4px] bottom-1 z-0 h-[38%] -rotate-1 rounded-md bg-brand-300" />
               </span>
-              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-tight leading-[1.05]">
-                Digital services,<br />
-                <span className="text-brand-400">one wallet.</span>
-              </h1>
-              <p className="mt-6 text-lg text-ink-300 max-w-xl">
-                Buy virtual numbers, eSIM, gift cards and pay bills from a single funded wallet.
-                Top up by card or crypto. Built like a real bank, not a wrapper.
-              </p>
-              <div className="mt-8 flex flex-col sm:flex-row gap-3">
-                <Link to="/register"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-brand-500 hover:bg-brand-400 text-white text-base font-semibold transition">
-                  Open free account <ArrowRight className="h-4 w-4" />
-                </Link>
-                <a href="#features"
-                  className="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-white/10 hover:bg-white/20 text-white text-base font-medium border border-white/10 transition">
-                  See what you can do
-                </a>
-              </div>
-              <div className="mt-8 flex flex-wrap items-center gap-5 text-sm text-ink-400">
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-brand-400" /> No setup fee</span>
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-brand-400" /> Refund on failed delivery</span>
-                <span className="flex items-center gap-1.5"><CheckCircle2 className="h-4 w-4 text-brand-400" /> 24/7 service</span>
-              </div>
-            </div>
-
-            {/* Mock wallet card */}
-            <div className="relative">
-              <div className="absolute -inset-4 bg-brand-500/10 blur-2xl rounded-3xl pointer-events-none" />
-              <div className="relative rounded-2xl overflow-hidden border border-white/10 bg-white/5 backdrop-blur-sm p-6 max-w-md ml-auto">
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-ink-400">Your wallet</span>
-                  <span className="inline-flex items-center gap-1 text-xs text-emerald-400 bg-emerald-400/10 border border-emerald-400/20 px-2 py-0.5 rounded-full">
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Active
-                  </span>
-                </div>
-                <div className="mt-3 text-4xl font-semibold tracking-tight text-white">$2,418.50</div>
-                <div className="text-sm text-ink-500 mt-1">USD · primary balance</div>
-
-                <div className="mt-5 grid grid-cols-2 gap-2">
-                  <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2.5">
-                    <div className="text-[11px] uppercase tracking-wide text-ink-500">Today</div>
-                    <div className="font-semibold text-emerald-400">+$120.00</div>
-                  </div>
-                  <div className="rounded-xl bg-white/5 border border-white/10 px-3 py-2.5">
-                    <div className="text-[11px] uppercase tracking-wide text-ink-500">Pending</div>
-                    <div className="font-semibold text-white">$0.00</div>
-                  </div>
-                </div>
-
-                <div className="mt-5 space-y-2.5">
-                  {[
-                    { label: 'Virtual number — Telegram', amount: '-$0.85', credit: false },
-                    { label: 'Wallet funding — Card',      amount: '+$50.00', credit: true  },
-                    { label: 'Virtual number — WhatsApp',  amount: '-$1.10', credit: false },
-                  ].map((row, i) => (
-                    <div key={i} className="flex items-center justify-between text-sm border-b border-white/5 pb-2.5 last:border-0 last:pb-0">
-                      <span className="text-ink-400 truncate mr-2">{row.label}</span>
-                      <span className={`font-mono font-semibold shrink-0 ${row.credit ? 'text-emerald-400' : 'text-white'}`}>{row.amount}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* ── Features ── */}
-      <section id="features" className="max-w-7xl mx-auto px-6 lg:px-10 py-20">
-        <div className="max-w-2xl mb-12">
-          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink-950 dark:text-white">Everything in one place</h2>
-          <p className="mt-3 text-ink-600 dark:text-ink-400 text-lg">A wallet that powers every digital service you actually need.</p>
-        </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
-          {FEATURES.map(({ icon: Icon, title, desc, color, bg }) => (
-            <div key={title}
-              className="rounded-xl border border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 p-5 hover:shadow-lg dark:hover:shadow-ink-950/50 hover:-translate-y-0.5 transition-all">
-              <div className={`h-10 w-10 rounded-lg ${bg} flex items-center justify-center`}>
-                <Icon className={`h-5 w-5 ${color}`} />
-              </div>
-              <h3 className="mt-4 font-semibold text-ink-900 dark:text-white">{title}</h3>
-              <p className="mt-1.5 text-sm text-ink-600 dark:text-ink-400 leading-relaxed">{desc}</p>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      {/* ── How it works ── */}
-      <section id="how" className="bg-ink-50 dark:bg-ink-900/50 py-20">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10">
-          <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-ink-950 dark:text-white mb-12">How it works</h2>
-          <div className="grid md:grid-cols-3 gap-6">
-            {STEPS.map(({ n, icon: Icon, title, desc }) => (
-              <div key={n}
-                className="relative rounded-xl border border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 p-6">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="h-10 w-10 rounded-xl bg-brand-50 dark:bg-brand-900/30 flex items-center justify-center shrink-0">
-                    <Icon className="h-5 w-5 text-brand-600 dark:text-brand-400" />
-                  </div>
-                  <span className="text-xs font-mono font-bold text-brand-500 bg-brand-50 dark:bg-brand-900/30 px-2 py-0.5 rounded">{n}</span>
-                </div>
-                <h3 className="font-semibold text-ink-900 dark:text-white text-lg">{title}</h3>
-                <p className="mt-2 text-sm text-ink-600 dark:text-ink-400 leading-relaxed">{desc}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* ── Trust / Security ── */}
-      <section id="trust" className="max-w-7xl mx-auto px-6 lg:px-10 py-20">
-        <div className="rounded-2xl overflow-hidden bg-gradient-to-br from-ink-950 via-ink-900 to-brand-950 p-8 lg:p-12 relative">
-          <div className="absolute -top-10 -right-10 h-48 w-48 rounded-full bg-brand-500/10 blur-2xl pointer-events-none" />
-          <div className="relative grid md:grid-cols-5 gap-8 items-center">
-            <div className="md:col-span-3">
-              <div className="flex items-center gap-2 mb-4">
-                <Lock className="h-5 w-5 text-brand-400" />
-                <span className="text-xs font-semibold text-brand-400 uppercase tracking-wider">Security-first</span>
-              </div>
-              <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight text-white">
-                Built like financial<br />infrastructure.
-              </h2>
-              <p className="mt-4 text-ink-300 leading-relaxed">
-                Every cent moves through a double-entry ledger with database-enforced invariants.
-                Webhooks are signature-verified and re-checked against provider APIs before crediting.
-              </p>
-            </div>
-            <div className="md:col-span-2 space-y-3">
-              {TRUST_POINTS.map((point) => (
-                <div key={point} className="flex items-start gap-3">
-                  <CheckCircle2 className="h-5 w-5 text-brand-400 shrink-0 mt-0.5" />
-                  <span className="text-sm text-ink-300">{point}</span>
-                </div>
+            </motion.h1>
+            <motion.p {...rise(0.12)} className="mt-6 max-w-lg text-lg leading-relaxed text-ink-600">
+              One wallet for verification numbers, proxies and airtime. Add funds by card, bank transfer or crypto,
+              see every price before you pay, and get refunded automatically if an order fails.
+            </motion.p>
+            <motion.div {...rise(0.2)} className="mt-9 flex flex-col gap-3 sm:flex-row">
+              <Link to={user ? '/dashboard' : '/register'} className="btn-primary px-7 py-4 text-base">
+                {user ? 'Go to dashboard' : 'Create a free account'} <ArrowRight className="h-4 w-4" />
+              </Link>
+              <a href="#services" className="btn-outline px-7 py-4 text-base">See services</a>
+            </motion.div>
+            <motion.div {...rise(0.28)} className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm font-medium text-ink-600">
+              {['No monthly fees', 'Automatic refunds', 'Live chat support'].map((t) => (
+                <span key={t} className="inline-flex items-center gap-1.5"><Check className="h-4 w-4 text-iris-600" strokeWidth={3} /> {t}</span>
               ))}
-            </div>
+            </motion.div>
+          </div>
+          <div className="relative h-[420px] sm:h-[480px] lg:h-[560px]">
+            <div className="absolute left-1/2 top-1/2 aspect-square h-[82%] max-h-[90vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-iris-100" aria-hidden />
+            <div className="relative h-full"><HeroVisual /></div>
           </div>
         </div>
       </section>
 
-      {/* ── CTA ── */}
-      <section className="max-w-7xl mx-auto px-6 lg:px-10 py-20 text-center">
-        <div className="max-w-2xl mx-auto">
-          <div className="inline-flex items-center gap-1.5 text-xs font-semibold bg-brand-50 dark:bg-brand-900/30 text-brand-600 dark:text-brand-400 border border-brand-200 dark:border-brand-800 px-3 py-1.5 rounded-full mb-6">
-            <RefreshCw className="h-3.5 w-3.5" /> Auto-refund on every failed delivery
-          </div>
-          <h2 className="text-4xl sm:text-5xl font-semibold tracking-tight text-ink-950 dark:text-white">Ready when you are.</h2>
-          <p className="mt-4 text-ink-600 dark:text-ink-400 text-lg">It takes thirty seconds to start. No credit card required.</p>
-          <Link to="/register"
-            className="inline-flex items-center gap-2 mt-8 px-8 py-4 rounded-xl bg-ink-900 dark:bg-white text-white dark:text-ink-900 text-base font-semibold hover:opacity-90 transition">
-            Create your account <ArrowRight className="h-4 w-4" />
-          </Link>
+      {/* Apps strip */}
+      <section className="border-y border-ink-100 bg-white py-6">
+        <div className="site-container flex flex-wrap items-center justify-center gap-x-8 gap-y-3 text-sm">
+          <span className="text-ink-500">Receive codes from</span>
+          {APPS.map((a) => <span key={a} className="font-display text-base font-bold text-ink-800">{a}</span>)}
+          <span className="text-ink-500">and 500+ more</span>
         </div>
       </section>
 
-      {/* ── Footer ── */}
-      <footer className="border-t border-ink-100 dark:border-ink-800">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <Logo />
-          <div className="text-sm text-ink-500 flex items-center gap-6">
-            <Link to="/legal/privacy" className="hover:text-ink-800 dark:hover:text-ink-200 transition">Privacy</Link>
-            <Link to="/legal/terms"   className="hover:text-ink-800 dark:hover:text-ink-200 transition">Terms</Link>
-            <span>© {new Date().getFullYear()} C-codit</span>
+      {/* Services */}
+      <section id="services" className="scroll-mt-24">
+        <div className="site-container py-24 lg:py-28">
+          <Reveal className="max-w-2xl">
+            <span className="eyebrow">Services</span>
+            <h2 className="mt-5 section-title">One balance pays for all of it.</h2>
+            <p className="section-intro">Prices and stock for live services are shown in your dashboard. New services use the same wallet when they launch.</p>
+          </Reveal>
+          <Stagger className="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {SERVICES.map(({ name, use, soon: soonByDefault, category, icon: Icon, block, sub, wide }) => {
+              const live = category === 'proxy_marketplace' ? true : isLive(category);
+              const soon = live === null ? soonByDefault : !live;
+              return (
+                <motion.div variants={staggerItem} key={name}
+                  className={`group relative flex min-h-[250px] flex-col overflow-hidden rounded-4xl p-7 transition duration-300 hover:-translate-y-1 hover:shadow-lift ${block} ${wide ? 'lg:col-span-2' : ''}`}>
+                  <div className="flex items-start justify-between">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-ink-950 shadow-soft transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-110">
+                      <Icon className="h-6 w-6" />
+                    </div>
+                    <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-ink-950">
+                      {soon ? 'Coming soon' : 'Live now'}
+                    </span>
+                  </div>
+                  <h3 className="mt-auto pt-10 text-3xl font-bold">{name}</h3>
+                  <p className={`mt-2 max-w-md leading-relaxed ${sub}`}>{use}</p>
+                  {!soon && (
+                    <Link to={user ? '/services' : '/register'} className="mt-5 inline-flex w-fit items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-ink-950 transition hover:bg-ink-950 hover:text-white">
+                      Get started <ArrowUpRight className="h-4 w-4" />
+                    </Link>
+                  )}
+                </motion.div>
+              );
+            })}
+          </Stagger>
+        </div>
+      </section>
+
+      {/* How it works */}
+      <section className="bg-white">
+        <div className="site-container py-24 lg:py-28">
+          <Reveal className="max-w-2xl">
+            <span className="eyebrow">How it works</span>
+            <h2 className="mt-5 section-title">Your first code in about two minutes.</h2>
+          </Reveal>
+          <Stagger className="mt-12 grid gap-4 md:grid-cols-3">
+            {[
+              { t: 'Sign up', d: 'Use your email or Google. Confirm your email address and you are in.', icon: BadgeCheck, c: 'bg-iris-100 text-iris-700' },
+              { t: 'Add money', d: 'Pay by card, bank transfer or crypto. Card payments land within a minute.', icon: CreditCard, c: 'bg-brand-200 text-brand-900' },
+              { t: 'Buy', d: 'Pick a service, check the price, confirm. If delivery fails, the money comes back.', icon: Zap, c: 'bg-sun-300 text-ink-950' },
+            ].map(({ t, d, icon: Icon, c }, i) => (
+              <motion.div variants={staggerItem} key={t} className="rounded-4xl border-2 border-ink-100 bg-paper p-8">
+                <div className="flex items-center justify-between">
+                  <div className={`flex h-14 w-14 items-center justify-center rounded-2xl ${c}`}><Icon className="h-6 w-6" /></div>
+                  <span className="font-display text-5xl font-bold text-ink-200">{i + 1}</span>
+                </div>
+                <h3 className="mt-8 text-2xl font-bold text-ink-950">{t}</h3>
+                <p className="mt-2 leading-relaxed text-ink-600">{d}</p>
+              </motion.div>
+            ))}
+          </Stagger>
+        </div>
+      </section>
+
+      {/* Money handling */}
+      <section id="security" className="scroll-mt-24">
+        <div className="site-container py-24 lg:py-28">
+          <div className="grid gap-12 rounded-[2.5rem] bg-ink-950 p-8 text-white sm:p-12 lg:grid-cols-2 lg:p-16">
+            <Reveal>
+              <span className="inline-flex rounded-full bg-brand-300 px-3 py-1 text-sm font-bold text-ink-950">Your money</span>
+              <h2 className="mt-5 font-display text-[2.2rem] font-bold leading-[1.02] text-white sm:text-5xl">Built so your balance is always right.</h2>
+              <p className="mt-5 text-lg leading-relaxed text-ink-300">
+                Every top-up and every purchase is recorded twice, as a debit and a credit, and both sides must match
+                before anything is saved.
+              </p>
+            </Reveal>
+            <Stagger className="grid gap-3 sm:grid-cols-2">
+              {[
+                { t: 'Checked at the source', d: 'We confirm every top-up with the payment provider before crediting it.', icon: ShieldCheck },
+                { t: 'Never charged twice', d: 'Each order has a unique key, so a double tap never makes a second charge.', icon: Fingerprint },
+                { t: 'Failed orders refund', d: 'If a provider cannot deliver, the amount returns to your balance by itself.', icon: RotateCcw },
+                { t: 'Your account, locked', d: 'Two-factor sign-in and alerts whenever something important changes.', icon: BadgeCheck },
+              ].map(({ t, d, icon: Icon }) => (
+                <motion.div variants={staggerItem} key={t} className="rounded-3xl bg-white/[0.07] p-6">
+                  <Icon className="h-6 w-6 text-brand-300" />
+                  <h3 className="mt-4 font-sans text-base font-bold tracking-normal text-white">{t}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-ink-300">{d}</p>
+                </motion.div>
+              ))}
+            </Stagger>
           </div>
         </div>
-      </footer>
-    </div>
+      </section>
+
+      {/* FAQ */}
+      <section>
+        <div className="site-container grid gap-12 pb-10 lg:grid-cols-[0.8fr_1.2fr]">
+          <div>
+            <span className="eyebrow">FAQ</span>
+            <h2 className="mt-5 section-title">Questions people ask first.</h2>
+            <p className="section-intro">Something else? Our team answers on live chat.</p>
+            <Link to="/faq" className="btn-outline mt-7">All questions <ArrowUpRight className="h-4 w-4" /></Link>
+          </div>
+          <FaqList items={FAQ_HIGHLIGHTS} />
+        </div>
+      </section>
+
+      <CtaBand />
+    </PublicLayout>
   );
 }

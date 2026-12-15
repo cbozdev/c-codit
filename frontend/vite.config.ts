@@ -12,9 +12,9 @@ export default defineConfig({
       manifest: {
         name: 'C-codit — digital services',
         short_name: 'C-codit',
-        description: 'Virtual numbers, gift cards, utility bills and eSIM — all from one wallet.',
-        theme_color: '#0c4e35',
-        background_color: '#0a0f1a',
+        description: 'Virtual phone numbers, proxies and airtime, paid from one wallet.',
+        theme_color: '#5f37f5',
+        background_color: '#faf9f6',
         display: 'standalone',
         orientation: 'portrait',
         scope: '/',
@@ -37,16 +37,11 @@ export default defineConfig({
         skipWaiting: true,
         clientsClaim: true,
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
+        // The homepage 3D scene loads on demand; keep it out of the install-time download.
+        globIgnores: ['**/Hero3D-*.js'],
+        // API responses are never cached: they contain personal and wallet data and must always be live.
+        navigateFallbackDenylist: [/^\/api\//],
         runtimeCaching: [
-          {
-            urlPattern: /^https:\/\/api\.c-codit\.com\/.*/i,
-            handler: 'NetworkFirst',
-            options: {
-              cacheName: 'api-cache',
-              networkTimeoutSeconds: 10,
-              cacheableResponse: { statuses: [0, 200] },
-            },
-          },
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: 'StaleWhileRevalidate',
@@ -62,6 +57,14 @@ export default defineConfig({
   server: {
     host: '0.0.0.0',
     port: 5173,
+    // Dev only: forward /api to the live API so local testing works without CORS changes.
+    proxy: {
+      '/api': {
+        target: 'https://api.c-codit.com',
+        changeOrigin: true,
+        headers: { Origin: 'https://c-codit.com' },
+      },
+    },
   },
   build: {
     outDir: 'dist',

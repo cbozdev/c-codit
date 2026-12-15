@@ -70,14 +70,14 @@ class RecoverPvaDealsOrders extends Command
         $this->newLine();
 
         if ($stuck->count() !== count($this->numbers)) {
-            $this->warn("Count mismatch — will match by index (oldest order → earliest number).");
+            $this->warn("Count mismatch, will match by index (oldest order → earliest number).");
         }
 
         $pairs = $stuck->values()->zip(collect($this->numbers));
 
         foreach ($pairs as $i => [$order, $pva]) {
             if (! $order || ! $pva) {
-                $this->warn("Skipping pair $i — no match available.");
+                $this->warn("Skipping pair $i, no match available.");
                 continue;
             }
 
@@ -88,7 +88,7 @@ class RecoverPvaDealsOrders extends Command
             $this->line("  → Expires:{$pva['expires_at']}");
 
             if ($dryRun) {
-                $this->line("  [DRY RUN — skipping save]");
+                $this->line("  [DRY RUN, skipping save]");
                 $this->newLine();
                 continue;
             }

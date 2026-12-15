@@ -24,7 +24,7 @@ class ProxyEmpireService
     private const PORT_SOCKS5 = 5001;
 
     // US state code → full lowercase name (ProxyEmpire uses full names, spaces as +)
-    private const US_STATES = [
+    public const US_STATES = [
         'al' => 'alabama',       'ak' => 'alaska',          'az' => 'arizona',
         'ar' => 'arkansas',      'ca' => 'california',       'co' => 'colorado',
         'ct' => 'connecticut',   'de' => 'delaware',         'fl' => 'florida',
@@ -73,7 +73,7 @@ class ProxyEmpireService
 
             if (! $res->successful()) {
                 Log::warning('proxyempire.get_user_failed', ['status' => $res->status(), 'body' => $res->body()]);
-                throw new RuntimeException('ProxyEmpire: Failed to fetch account credentials — ' . ($res->json('message') ?? $res->status()));
+                throw new RuntimeException('ProxyEmpire: Failed to fetch account credentials: ' . ($res->json('message') ?? $res->status()));
             }
 
             $data    = $res->json('data', []);
@@ -254,7 +254,7 @@ class ProxyEmpireService
             }
         }
 
-        return ['success' => false, 'error' => 'Proxy test failed — check credentials or proxy status.'];
+        return ['success' => false, 'error' => 'Proxy test failed, check credentials or proxy status.'];
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────

@@ -11,21 +11,14 @@ import { clsx } from 'clsx';
 
 const VN_PROVIDERS = ['pvadeals', '5sim', 'smsactivate', 'smsman', 'smspool', 'textverified', 'textverified_rental'];
 
-const SERVICE_ICONS: Record<string, string> = {
-  whatsapp: '💬', facebook: '🔵', google: '🔴', telegram: '✈️', twitter: '🐦',
-  instagram: '📸', tiktok: '🎵', snapchat: '👻', discord: '🎮', uber: '🚗',
-  netflix: '🎬', amazon: '📦', paypal: '💳', apple: '🍎', microsoft: '🪟',
-  binance: '🟡', coinbase: '🟠', viber: '📞', line: '💚', wechat: '💚',
-  linkedin: '💼', pinterest: '📌', reddit: '🤖', spotify: '🎵',
-};
-
-function getServiceIcon(name?: string): string {
-  if (!name) return '📱';
-  const lower = name.toLowerCase();
-  for (const [key, icon] of Object.entries(SERVICE_ICONS)) {
-    if (lower.includes(key)) return icon;
-  }
-  return '📱';
+/** Monogram for the app a number was bought for, e.g. "W" for WhatsApp. */
+function ServiceMark({ name }: { name?: string }) {
+  const letter = (name ?? '?').trim().charAt(0).toUpperCase() || '?';
+  return (
+    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-ink-100 bg-ink-50 text-xs font-semibold text-ink-800">
+      {letter}
+    </span>
+  );
 }
 
 export default function StrNumbersPage() {
@@ -54,7 +47,7 @@ export default function StrNumbersPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight dark:text-white">STR Numbers</h1>
           <p className="text-sm text-ink-600 dark:text-ink-400 mt-1">
-            Your short-term rental numbers — one-time SMS verifications.
+            Your short-term rental numbers, one-time SMS verifications.
           </p>
         </div>
         <select
@@ -125,7 +118,7 @@ function StrRow({ order }: { order: ServiceOrder }) {
     mutationFn: () => apiCall<{ code: string | null }>({ url: `/orders/${order.id}/fetch-code`, method: 'POST' }),
     onSuccess: (d) => {
       if (d.code) { toast.success('Code: ' + d.code); qc.invalidateQueries({ queryKey: ['orders', 'str'] }); }
-      else toast('No code yet — try again in a moment.');
+      else toast('No code yet, try again in a moment.');
     },
     onError: (e) => toast.error((e as Error).message ?? 'Could not check.'),
   });
@@ -138,10 +131,10 @@ function StrRow({ order }: { order: ServiceOrder }) {
           onClick={() => navigate(`/orders/${order.id}`)}
           className="flex items-center gap-2 hover:text-brand-600 transition text-left"
         >
-          <span className="text-xl leading-none">{getServiceIcon(serviceName)}</span>
+          <ServiceMark name={serviceName} />
           <div className="min-w-0">
             <div className="font-medium dark:text-white capitalize truncate max-w-[110px]">{serviceName || order.service?.name}</div>
-            {country && <div className="text-xs text-ink-400 uppercase">{country}</div>}
+            {country && <div className="text-xs text-ink-500 uppercase">{country}</div>}
           </div>
           <ExternalLink className="h-3 w-3 opacity-0 group-hover:opacity-40 shrink-0" />
         </button>
@@ -151,17 +144,17 @@ function StrRow({ order }: { order: ServiceOrder }) {
       <td className="py-3 pr-4">
         {phoneNumber ? (
           <div className="flex items-center gap-1.5">
-            <Phone className="h-3.5 w-3.5 text-ink-400 shrink-0" />
+            <Phone className="h-3.5 w-3.5 text-ink-500 shrink-0" />
             <span className="font-mono text-sm dark:text-white">{phoneNumber}</span>
             <button
               onClick={() => { navigator.clipboard.writeText(phoneNumber); setCopied(true); toast.success('Copied!'); setTimeout(() => setCopied(false), 2000); }}
-              className={clsx('p-0.5 rounded transition', copied ? 'text-brand-600' : 'text-ink-300 hover:text-ink-600')}
+              className={clsx('p-0.5 rounded transition', copied ? 'text-brand-600' : 'text-ink-700 hover:text-ink-600')}
             >
               {copied ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
             </button>
           </div>
         ) : (
-          <span className="text-ink-400">—</span>
+          <span className="text-ink-500">—</span>
         )}
       </td>
 
@@ -172,8 +165,10 @@ function StrRow({ order }: { order: ServiceOrder }) {
             <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
             {smsCode}
           </span>
+        ) : ['completed', 'pending', 'provisioning'].includes(order.status) ? (
+          <span className="text-ink-500 text-xs">waiting…</span>
         ) : (
-          <span className="text-ink-400 text-xs">waiting…</span>
+          <span className="text-ink-400">—</span>
         )}
       </td>
 
@@ -185,7 +180,7 @@ function StrRow({ order }: { order: ServiceOrder }) {
       {/* Date */}
       <td className="py-3 pr-4 text-xs text-ink-500 dark:text-ink-400 whitespace-nowrap">
         {formatDate(order.created_at)}
-        <div className="text-ink-400">{formatMoney(order.amount_minor, order.currency)}</div>
+        <div className="text-ink-500">{formatMoney(order.amount_minor, order.currency)}</div>
       </td>
 
       {/* Actions */}

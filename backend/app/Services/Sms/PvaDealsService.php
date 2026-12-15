@@ -56,13 +56,16 @@ class PvaDealsService implements SmsNumberProvider
     }
 
     /**
-     * Normalize the 'country' field from the catalog response to 'US' or 'GB'.
+     * Map the catalog 'country' field to 'US' or 'GB'. PVADeals also sells
+     * ZA, AU, DE, IL, SG and others; those return null and are skipped, so they
+     * can no longer overwrite the US entry of the same website.
      */
-    private function catalogCountryCode(string $country): string
+    private function catalogCountryCode(string $country): ?string
     {
         $c = strtolower(trim($country));
+        if (in_array($c, ['us', 'usa', 'united states'], true)) return 'US';
         if (in_array($c, ['gb', 'uk', 'england', 'united kingdom', 'great britain'], true)) return 'GB';
-        return 'US';
+        return null;
     }
 
     /**
@@ -73,8 +76,8 @@ class PvaDealsService implements SmsNumberProvider
      */
     private function getCatalog(): array
     {
-        // v2 key invalidates the old flat-structure cache
-        $cached = Cache::get('pvadeals.catalog.v2');
+        // v3: v2 held non-US countries filed as US
+        $cached = Cache::get('pvadeals.catalog.v3');
         if (is_array($cached) && count($cached) > 0) {
             return $cached;
         }
@@ -83,7 +86,8 @@ class PvaDealsService implements SmsNumberProvider
             $res = $this->client()->get('/services/all');
             if (! $res->successful()) {
                 Log::warning('pvadeals.catalog.failed', ['status' => $res->status(), 'body' => substr($res->body(), 0, 200)]);
-                return [];
+                // /services/all allows 2 calls per 5 min; fall back to the last good catalog
+                return Cache::get('pvadeals.catalog.v3.last', []);
             }
 
             $services = $res->json('data.services') ?? [];
@@ -93,7 +97,8 @@ class PvaDealsService implements SmsNumberProvider
                 $name = strtolower(trim((string) ($svc['name'] ?? '')));
                 if (! $name || ! isset($svc['_id'])) continue;
 
-                $cc = $this->catalogCountryCode((string) ($svc['country'] ?? 'USA'));
+                $cc = $this->catalogCountryCode((string) ($svc['country'] ?? ''));
+                if ($cc === null) continue;
 
                 $index[$name][$cc] = [
                     'id'        => (string) $svc['_id'],
@@ -110,14 +115,15 @@ class PvaDealsService implements SmsNumberProvider
             }
 
             if (count($index) > 0) {
-                Cache::put('pvadeals.catalog.v2', $index, 600);
+                Cache::put('pvadeals.catalog.v3', $index, 600);
+                Cache::forever('pvadeals.catalog.v3.last', $index);
                 Log::info('pvadeals.catalog.loaded', ['count' => count($index)]);
             }
 
             return $index;
         } catch (\Throwable $e) {
             Log::warning('pvadeals.catalog.exception', ['error' => $e->getMessage()]);
-            return [];
+            return Cache::get('pvadeals.catalog.v3.last', []);
         }
     }
 
@@ -299,6 +305,17 @@ class PvaDealsService implements SmsNumberProvider
             throw new \RuntimeException('PVADeals returned unexpected response: ' . substr($res->body(), 0, 200));
         }
 
+        // Guard: never hand a customer a number from a different country than they paid for
+        $gotCc = $this->catalogCountryCode((string) ($request['country'] ?? ''));
+        if ($gotCc !== null && $gotCc !== $cc) {
+            Log::error('pvadeals.purchase.country_mismatch', [
+                'order_id' => $request['_id'], 'wanted' => $cc, 'got' => $request['country'] ?? null,
+            ]);
+            $this->cancel((string) $request['_id']);
+            Cache::forget('pvadeals.catalog.v3');
+            throw new ServiceUnavailableException('No ' . $cc . ' numbers are available for this service right now. You were not charged.');
+        }
+
         return [
             'provider_order_id' => (string) $request['_id'],
             'phone_number'      => '+' . ltrim((string) $request['number'], '+'),
@@ -473,45 +490,55 @@ class PvaDealsService implements SmsNumberProvider
         }
     }
 
-    public function fetchCode(string $providerOrderId): ?string
+    /** GET /request/{id}: the request's data, or null on failure. */
+    public function getRequest(string $providerOrderId): ?array
     {
         try {
             $res = $this->client()->get("/request/{$providerOrderId}");
-
-            Log::info('pvadeals.fetchCode', [
-                'order_id' => $providerOrderId,
-                'status'   => $res->status(),
-                'body'     => substr($res->body(), 0, 1000),
-            ]);
-
-            if (! $res->successful()) return null;
-
-            $data = $res->json('data') ?? [];
-
-            // Direct fields (STR numbers)
-            $message = (string) ($data['message'] ?? $data['sms'] ?? $data['code'] ?? '');
-
-            // SMS logs array (LTR numbers) — PVADeals stores received SMS here
-            if (! $message) {
-                $logs = $data['smsLogs'] ?? $data['sms_logs'] ?? $data['messages'] ?? $data['smsCodes'] ?? [];
-                if (is_array($logs) && count($logs) > 0) {
-                    $latest  = end($logs); // most recent is last
-                    $message = (string) ($latest['message'] ?? $latest['text'] ?? $latest['body'] ?? $latest['sms'] ?? '');
-                }
+            if (! $res->successful()) {
+                Log::warning('pvadeals.request.failed', ['order_id' => $providerOrderId, 'status' => $res->status()]);
+                return null;
             }
-
-            if ($message) {
-                preg_match('/\b(\d{4,8}|\d{3,4}[- ]\d{3,4})\b/', $message, $m);
-                if (! empty($m[1])) return $m[1];
-            }
-
-            return null;
+            $data = $res->json('data');
+            return is_array($data) ? $data : null;
         } catch (\Throwable $e) {
-            Log::error('pvadeals.fetchCode.exception', [
-                'order_id' => $providerOrderId,
-                'error'    => $e->getMessage(),
-            ]);
+            Log::error('pvadeals.request.exception', ['order_id' => $providerOrderId, 'error' => $e->getMessage()]);
             return null;
         }
+    }
+
+    /**
+     * Received SMS are in data.codes[], newest first. Each has 'pin' (the code
+     * PVADeals extracted, or '') and 'message' (the full SMS text).
+     */
+    public function fetchCode(string $providerOrderId): ?string
+    {
+        $data = $this->getRequest($providerOrderId);
+        return $data ? $this->codeFromRequest($data) : null;
+    }
+
+    /** The code in the newest SMS of a GET /request/{id} answer, if any. */
+    public function codeFromRequest(array $data): ?string
+    {
+        $codes = $data['codes'] ?? [];
+        if (! is_array($codes) || count($codes) === 0) return null;
+
+        $latest = $codes[0];
+        $pin = trim((string) ($latest['pin'] ?? ''));
+        if ($pin !== '') return $pin;
+
+        $message = (string) ($latest['message'] ?? '');
+        if ($message !== '' && preg_match('/\b(\d{4,8}|\d{3,4}[- ]\d{3,4})\b/', $message, $m)) {
+            return $m[1];
+        }
+
+        return null;
+    }
+
+    /** Full text of the newest SMS on a request, if any. */
+    public function latestSmsText(array $requestData): ?string
+    {
+        $codes = $requestData['codes'] ?? [];
+        return (is_array($codes) && isset($codes[0]['message'])) ? (string) $codes[0]['message'] : null;
     }
 }

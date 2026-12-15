@@ -61,7 +61,7 @@ function ReferralRow({ entry, type }: { entry: ReferralEntry; type: Tab }) {
     ) : type === 'pending' ? (
       <Clock className="h-4 w-4 text-amber-500 shrink-0" />
     ) : (
-      <XCircle className="h-4 w-4 text-rose-400 shrink-0" />
+      <XCircle className="h-4 w-4 text-rose-600 shrink-0" />
     );
 
   return (
@@ -150,7 +150,7 @@ export default function ReferralPage() {
         </div>
 
         {/* Referral link box */}
-        <div className="rounded-xl border border-ink-200 dark:border-ink-700 bg-ink-50 dark:bg-ink-800 px-4 py-3 text-left space-y-1">
+        <div className="rounded-lg border border-ink-200 dark:border-ink-700 bg-ink-50 dark:bg-ink-800 px-4 py-3 text-left space-y-1">
           <p className="text-xs text-ink-500 dark:text-ink-400">Your Referral link:</p>
           {isLoading ? (
             <div className="h-4 w-48 bg-ink-200 dark:bg-ink-700 rounded animate-pulse" />
@@ -201,7 +201,7 @@ export default function ReferralPage() {
 
         {/* Stats row */}
         <div className="grid grid-cols-2 gap-4">
-          <div className="rounded-xl bg-ink-50 dark:bg-ink-800 border border-ink-200 dark:border-ink-700 p-4 space-y-1">
+          <div className="rounded-lg bg-ink-50 dark:bg-ink-800 border border-ink-200 dark:border-ink-700 p-4 space-y-1">
             <div className="flex items-center gap-2 text-ink-500 dark:text-ink-400 text-xs">
               <Wallet className="h-3.5 w-3.5" /> Total Earned
             </div>
@@ -212,7 +212,7 @@ export default function ReferralPage() {
             )}
           </div>
 
-          <div className="rounded-xl bg-ink-50 dark:bg-ink-800 border border-ink-200 dark:border-ink-700 p-4 space-y-1">
+          <div className="rounded-lg bg-ink-50 dark:bg-ink-800 border border-ink-200 dark:border-ink-700 p-4 space-y-1">
             <div className="flex items-center gap-2 text-ink-500 dark:text-ink-400 text-xs">
               <Users className="h-3.5 w-3.5" /> Invitees
             </div>
@@ -261,7 +261,7 @@ export default function ReferralPage() {
               ))}
             </div>
           ) : tabEntries.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-10 text-ink-400 dark:text-ink-500 gap-3">
+            <div className="flex flex-col items-center justify-center py-10 text-ink-500 dark:text-ink-500 gap-3">
               <Users className="h-8 w-8 opacity-40" />
               <p className="text-sm">
                 {activeTab === 'pending'
@@ -281,8 +281,8 @@ export default function ReferralPage() {
         </div>
 
         {/* Info box */}
-        <div className="rounded-xl bg-brand-50 dark:bg-brand-950/30 border border-brand-100 dark:border-brand-900 p-3 text-xs text-brand-700 dark:text-brand-300 leading-relaxed">
-          💡 Earn <strong>${data?.reward_amount ?? '1.00'} USD</strong> for every friend who signs up with your code and completes their first purchase. Rewards are credited instantly to your wallet.
+        <div className="rounded-lg bg-brand-50 dark:bg-brand-950/30 border border-brand-100 dark:border-brand-900 p-3 text-xs text-brand-700 dark:text-brand-300 leading-relaxed">
+          Earn <strong>${data?.reward_amount ?? '1.00'} USD</strong> for every friend who signs up with your code and completes their first purchase. Rewards are credited instantly to your wallet.
         </div>
       </div>
     </div>

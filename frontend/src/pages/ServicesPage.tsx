@@ -262,7 +262,7 @@ const CAT_LABELS: Record<string, string> = {
 
 const CAT_DESCRIPTIONS: Record<string, string> = {
   virtual_number: 'Receive SMS verification codes from 50+ services worldwide',
-  esim:           'Instant digital SIM for travel — delivered as a QR code',
+  esim:           'Instant digital SIM for travel, delivered as a QR code',
   giftcard:       'Brand gift cards from 60+ global retailers across 14 countries',
   utility:        'Airtime, data, electricity and TV bills paid in seconds',
   smm:            'Grow followers, likes and views on Instagram, YouTube, TikTok and more',
@@ -299,27 +299,27 @@ type SmmService = {
 };
 
 const SMM_PLATFORMS_BOOST = [
-  { value: 'instagram', label: '📸 Instagram' },
-  { value: 'youtube',   label: '▶️ YouTube' },
-  { value: 'tiktok',    label: '🎵 TikTok' },
-  { value: 'twitter',   label: '🐦 Twitter/X' },
-  { value: 'facebook',  label: '📘 Facebook' },
-  { value: 'telegram',  label: '✈️ Telegram' },
-  { value: 'snapchat',  label: '👻 Snapchat' },
-  { value: 'spotify',   label: '🎧 Spotify' },
-  { value: 'linkedin',  label: '💼 LinkedIn' },
-  { value: 'threads',   label: '🧵 Threads' },
-  { value: 'all',       label: '🌐 All' },
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'youtube',   label: '▶YouTube' },
+  { value: 'tiktok',    label: 'TikTok' },
+  { value: 'twitter',   label: 'Twitter/X' },
+  { value: 'facebook',  label: 'Facebook' },
+  { value: 'telegram',  label: 'Telegram' },
+  { value: 'snapchat',  label: 'Snapchat' },
+  { value: 'spotify',   label: 'Spotify' },
+  { value: 'linkedin',  label: 'LinkedIn' },
+  { value: 'threads',   label: 'Threads' },
+  { value: 'all',       label: 'All' },
 ];
 
 const SMM_PLATFORMS_ACCOUNTS = [
-  { value: 'instagram', label: '📸 Instagram' },
-  { value: 'facebook',  label: '📘 Facebook' },
-  { value: 'twitter',   label: '🐦 Twitter/X' },
-  { value: 'tiktok',    label: '🎵 TikTok' },
-  { value: 'youtube',   label: '▶️ YouTube' },
-  { value: 'telegram',  label: '✈️ Telegram' },
-  { value: 'all',       label: '🌐 All' },
+  { value: 'instagram', label: 'Instagram' },
+  { value: 'facebook',  label: 'Facebook' },
+  { value: 'twitter',   label: 'Twitter/X' },
+  { value: 'tiktok',    label: 'TikTok' },
+  { value: 'youtube',   label: '▶YouTube' },
+  { value: 'telegram',  label: 'Telegram' },
+  { value: 'all',       label: 'All' },
 ];
 
 // ─── Main Component ───────────────────────────────────────────────────────────
@@ -481,10 +481,12 @@ export default function ServicesPage() {
       if (selected?.category === 'proxy') {
         toast.success('Proxy provisioned! View it in My Proxies.');
         qc.invalidateQueries({ queryKey: ['proxy', 'my'] });
+      } else if (order.status === 'provisioning' && delivery?.message) {
+        toast(String(delivery.message));
       } else if (delivery?.phone_number) {
         toast.success(`Number assigned: ${delivery.phone_number}`);
       } else if (delivery?.token) {
-        toast.success(`Token: ${delivery.token} — check your orders for details.`);
+        toast.success(`Token: ${delivery.token}, check your orders for details.`);
       } else if (delivery?.note) {
         toast.success(String(delivery.note));
       } else {
@@ -673,7 +675,7 @@ export default function ServicesPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight dark:text-white">Services</h1>
           <p className="text-sm text-ink-600 dark:text-ink-400 mt-1">
-            Pick a service to get started — all paid from your wallet.
+            Pick a service to get started, all paid from your wallet.
           </p>
         </div>
 
@@ -693,7 +695,7 @@ export default function ServicesPage() {
                   className="card-pad text-left border-2 border-ink-100 dark:border-ink-700 hover:border-brand-400 dark:hover:border-brand-500 transition-colors group"
                 >
                   <div className="flex items-start gap-3 mb-3">
-                    <div className="p-2.5 bg-brand-50 dark:bg-brand-900/30 rounded-xl flex-shrink-0 group-hover:bg-brand-100 dark:group-hover:bg-brand-900/50 transition-colors">
+                    <div className="p-2.5 bg-brand-50 dark:bg-brand-900/30 rounded-lg flex-shrink-0 group-hover:bg-brand-100 dark:group-hover:bg-brand-900/50 transition-colors">
                       <Icon className="h-5 w-5 text-brand-600 dark:text-brand-400" />
                     </div>
                     <div className="font-semibold dark:text-white pt-1.5">{CAT_LABELS[category] ?? category}</div>
@@ -705,7 +707,7 @@ export default function ServicesPage() {
                     <span className="text-xs text-brand-600 dark:text-brand-400 font-medium">
                       {activeCount} available
                     </span>
-                    <ArrowRight className="h-4 w-4 text-ink-400 group-hover:text-brand-500 transition-colors" />
+                    <ArrowRight className="h-4 w-4 text-ink-500 group-hover:text-brand-500 transition-colors" />
                   </div>
                 </button>
               );
@@ -931,7 +933,7 @@ function VirtualNumberForm({
       <div>
         <label className="label">Service / App</label>
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
           <input
             className="input pl-9 mb-1"
             placeholder="Search (e.g. Telegram)…"
@@ -978,7 +980,7 @@ function VirtualNumberForm({
                     )}
                     {s.name}
                   </span>
-                  <span className="text-xs text-ink-400 dark:text-ink-500">
+                  <span className="text-xs text-ink-500 dark:text-ink-500">
                     {isLtr
                       ? (s.ltr_prices?.[ltrDuration] != null ? `$${s.ltr_prices[ltrDuration].toFixed(2)}` : '–')
                       : s.price_usd != null ? `$${s.price_usd.toFixed(2)}` : '–'}
@@ -1006,14 +1008,14 @@ function VirtualNumberForm({
                 >
                   <ServiceLogo slug={s.value} size={18} />
                   {s.label}
-                  {unavailable && <span className="ml-auto text-xs text-ink-400 dark:text-ink-500">Unavailable</span>}
+                  {unavailable && <span className="ml-auto text-xs text-ink-500 dark:text-ink-500">Unavailable</span>}
                 </button>
               );
             })
           ) : (
             PROVIDER_SERVICES.map((g) => (
               <div key={g.group}>
-                <div className="px-3 py-1.5 text-xs font-semibold text-ink-400 dark:text-ink-500 uppercase tracking-wide bg-ink-50 dark:bg-ink-800/60 border-b border-ink-100 dark:border-ink-700">
+                <div className="px-3 py-1.5 text-xs font-semibold text-ink-500 dark:text-ink-500 uppercase tracking-wide bg-ink-50 dark:bg-ink-800/60 border-b border-ink-100 dark:border-ink-700">
                   {g.group}
                 </div>
                 {g.items.map((s) => {
@@ -1035,7 +1037,7 @@ function VirtualNumberForm({
                     >
                       <ServiceLogo slug={s.value} size={18} />
                       {s.label}
-                      {unavailable && <span className="ml-auto text-xs text-ink-400 dark:text-ink-500">Unavailable</span>}
+                      {unavailable && <span className="ml-auto text-xs text-ink-500 dark:text-ink-500">Unavailable</span>}
                     </button>
                   );
                 })}
@@ -1048,8 +1050,8 @@ function VirtualNumberForm({
 
       {/* All-Services banner */}
       {isAllSvc && (
-        <div className="mt-2 p-4 rounded-xl border border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-950/30 text-sm text-brand-700 dark:text-brand-300">
-          <div className="font-semibold mb-1">All Services — 28 days</div>
+        <div className="mt-2 p-4 rounded-lg border border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-950/30 text-sm text-brand-700 dark:text-brand-300">
+          <div className="font-semibold mb-1">All Services, 28 days</div>
           <p className="text-xs text-brand-600 dark:text-brand-400">One number that works across any platform for 28 days. Unlimited verifications.</p>
           <div className="mt-2 flex items-center gap-2 text-xs text-brand-600 dark:text-brand-400">
             <span>🇺🇸 United States</span>
@@ -1203,7 +1205,7 @@ function VirtualNumberForm({
       {isPvaDeals && !isAllSvc && (
         <div className="mt-4">
           <label className="label">
-            Location <span className="text-ink-400 font-normal">(optional)</span>
+            Location <span className="text-ink-500 font-normal">(optional)</span>
           </label>
           <input
             className="input mt-1"
@@ -1212,7 +1214,7 @@ function VirtualNumberForm({
             value={pvaAreaCode}
             onChange={(e) => setPvaAreaCode(e.target.value.replace(/\D/g, '').slice(0, 3))}
           />
-          <p className="text-xs text-ink-400 dark:text-ink-500 mt-1">
+          <p className="text-xs text-ink-500 dark:text-ink-500 mt-1">
             Enter a 3-digit US area code to request a number from a specific region. Leave blank for any location.
           </p>
         </div>
@@ -1223,7 +1225,7 @@ function VirtualNumberForm({
         <div className="mt-3 flex items-center gap-2 text-sm p-3 rounded-lg bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>
-            Selected: <strong>{selectedRow.flag} {selectedRow.country_label}</strong> — ${selectedRow.price_usd.toFixed(4)} per number
+            Selected: <strong>{selectedRow.flag} {selectedRow.country_label}</strong> · ${selectedRow.price_usd.toFixed(4)} per number
           </span>
         </div>
       ) : !isPvaDeals && rows.length > 0 ? (
@@ -1243,11 +1245,11 @@ function VirtualNumberForm({
             Getting your number…
           </span>
         ) : isAllSvc
-          ? `Buy All-Services number — $${(12.99 * 1.15).toFixed(2)}`
+          ? `Buy All-Services number · $${(12.99 * 1.15).toFixed(2)}`
           : isLtr
-            ? (selectedPvaItem && ltrPrice != null ? `Buy US number · ${ltrDuration} days — $${(ltrPrice as number).toFixed(2)}` : 'Select a service above')
+            ? (selectedPvaItem && ltrPrice != null ? `Buy US number · ${ltrDuration} days · $${(ltrPrice as number).toFixed(2)}` : 'Select a service above')
             : isPvaDeals
-              ? (selectedPvaItem && pvaStrPrice != null ? `Buy ${pvaCountry === 'GB' ? 'UK' : 'US'} number — $${pvaStrPrice.toFixed(2)}` : 'Select a service above')
+              ? (selectedPvaItem && pvaStrPrice != null ? `Buy ${pvaCountry === 'GB' ? 'UK' : 'US'} number · $${pvaStrPrice.toFixed(2)}` : 'Select a service above')
               : country && selectedRow
                 ? `Buy number in ${selectedRow.country_label}`
                 : 'Select a country above'}
@@ -1339,12 +1341,12 @@ function GiftCardForm({ country, setCountry, setProductId, product, setProduct, 
         <div>
           <label className="label">Brand</label>
           <div className="relative mt-1 mb-2">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400" />
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
             <input value={search} onChange={(e) => setSearch(e.target.value)}
               placeholder="Search brands…" className="input pl-9" />
           </div>
           {productsQ.isLoading && (
-            <p className="text-sm text-ink-400 text-center py-6">Loading gift cards…</p>
+            <p className="text-sm text-ink-500 text-center py-6">Loading gift cards…</p>
           )}
           {productsQ.isError && (
             <p className="text-sm text-rose-500 text-center py-4">Could not load gift cards. Try again.</p>
@@ -1352,11 +1354,11 @@ function GiftCardForm({ country, setCountry, setProductId, product, setProduct, 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 max-h-64 overflow-y-auto">
             {filtered.map((p) => (
               <button key={p.product_id} onClick={() => selectProduct(p)}
-                className="flex flex-col items-center gap-1.5 p-3 rounded-xl border border-ink-200 dark:border-ink-700 hover:border-brand-500 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition text-center">
+                className="flex flex-col items-center gap-1.5 p-3 rounded-lg border border-ink-200 dark:border-ink-700 hover:border-brand-500 hover:bg-brand-50 dark:hover:bg-brand-900/20 transition text-center">
                 {p.logo_url ? (
                   <img src={p.logo_url} alt={p.brand} className="h-8 w-auto object-contain" />
                 ) : (
-                  <Gift className="h-8 w-8 text-ink-400" />
+                  <Gift className="h-8 w-8 text-ink-500" />
                 )}
                 <span className="text-xs font-medium text-ink-700 dark:text-ink-200 leading-tight">{p.brand}</span>
               </button>
@@ -1366,17 +1368,17 @@ function GiftCardForm({ country, setCountry, setProductId, product, setProduct, 
       ) : (
         <>
           {/* Selected brand */}
-          <div className="flex items-center gap-3 p-3 rounded-xl bg-ink-50 dark:bg-ink-800 mb-4">
+          <div className="flex items-center gap-3 p-3 rounded-lg bg-ink-50 dark:bg-ink-800 mb-4">
             {product.logo_url ? (
               <img src={product.logo_url} alt={product.brand} className="h-8 w-auto object-contain" />
             ) : (
-              <Gift className="h-8 w-8 text-ink-400" />
+              <Gift className="h-8 w-8 text-ink-500" />
             )}
             <div className="flex-1">
               <p className="font-medium text-sm dark:text-white">{product.brand}</p>
-              <p className="text-xs text-ink-400">{product.country_code} · {product.currency}</p>
+              <p className="text-xs text-ink-500">{product.country_code} · {product.currency}</p>
             </div>
-            <button onClick={clearProduct} className="text-xs text-ink-400 hover:text-ink-700 dark:hover:text-ink-200">
+            <button onClick={clearProduct} className="text-xs text-ink-500 hover:text-ink-700 dark:hover:text-ink-200">
               Change
             </button>
           </div>
@@ -1404,14 +1406,14 @@ function GiftCardForm({ country, setCountry, setProductId, product, setProduct, 
                   onChange={(e) => setDenomination(parseFloat(e.target.value) || 0)}
                   placeholder={`$${product.min_amount}–$${product.max_amount}`}
                   className="input" min={product.min_amount} max={product.max_amount} step={0.01} />
-                <p className="text-xs text-ink-400 mt-1">Enter any amount between ${product.min_amount} and ${product.max_amount}</p>
+                <p className="text-xs text-ink-500 mt-1">Enter any amount between ${product.min_amount} and ${product.max_amount}</p>
               </div>
             )}
           </div>
 
           {/* Optional recipient email */}
           <div className="mb-4">
-            <label className="label">Recipient email <span className="text-ink-400 font-normal">(optional — defaults to your account email)</span></label>
+            <label className="label">Recipient email <span className="text-ink-500 font-normal">(optional, defaults to your account email)</span></label>
             <input type="email" value={recipientEmail} onChange={(e) => setRecipientEmail(e.target.value)}
               placeholder="recipient@email.com" className="input mt-1" />
           </div>
@@ -1502,7 +1504,7 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
     }
   }
 
-  async function validateSmartcard(itemCode: string) {
+  async function validateSmartcard(itemCode: string, billerCode = '') {
     if (!smartcardNumber || !itemCode) return;
     setValidatingSmartcard(true);
     setSmartcardCustomer(null);
@@ -1510,7 +1512,7 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
       const res = await apiCall<{ customer_name: string | null }>({
         method: 'POST',
         url: '/services/validate-smartcard',
-        data: { smartcard_number: smartcardNumber, item_code: itemCode },
+        data: { smartcard_number: smartcardNumber, item_code: itemCode, biller_code: billerCode || undefined },
       });
       if (res.customer_name) {
         setSmartcardCustomer(res.customer_name);
@@ -1536,7 +1538,7 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
     setTvBillerCode(plan.biller_code);
     setBillAmount(String(plan.amount));
     setSmartcardCustomer(null);
-    if (smartcardNumber) validateSmartcard(plan.item_code);
+    if (smartcardNumber) validateSmartcard(plan.item_code, plan.biller_code);
   }
 
   const canSubmit = !isPending &&
@@ -1732,16 +1734,29 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
           </div>
         )}
 
-        <div className="p-3 rounded-lg bg-ink-50 dark:bg-ink-800 text-sm text-ink-600 dark:text-ink-400">
-          ℹ Powered by Flutterwave. Processed instantly. Wallet is in USD — amount converted at current NGN/USD rate.
-        </div>
+        {(() => {
+          const naira = Number(billAmount || 0);
+          const rate  = service.ngn_per_usd;
+          const usd   = rate && naira > 0 ? naira / rate : null;
+          return (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-ink-100 bg-ink-50 p-4">
+              <div className="text-sm text-ink-500">
+                You pay from your wallet
+                <div className="text-xs text-ink-500 mt-0.5">Delivered instantly via Flutterwave</div>
+              </div>
+              <div className="text-right font-display text-2xl font-semibold text-ink-950">
+                {usd !== null ? '$' + usd.toFixed(2) : '-'}
+              </div>
+            </div>
+          );
+        })()}
 
         <button onClick={onPurchase} disabled={!canSubmit} className="btn-brand">
           {isPending ? 'Processing…'
             : isData && dataPlan
               ? `Buy ${plans.find(p => p.item_code === dataPlan)?.name ?? 'data'}`
             : isTV && tvPlan
-              ? `Subscribe — ₦${Number(billAmount || 0).toLocaleString()}`
+              ? `Subscribe · ₦${Number(billAmount || 0).toLocaleString()}`
             : `Pay ₦${Number(billAmount || 0).toLocaleString()}`}
         </button>
       </div>
@@ -1787,7 +1802,7 @@ function EsimForm({ service, packageId, setPackageId, onPurchase, isPending }: {
       </h3>
 
       {/* Tab toggle */}
-      <div className="flex gap-1 p-1 bg-ink-100 dark:bg-ink-800 rounded-xl mb-5 w-fit">
+      <div className="flex gap-1 p-1 bg-ink-100 dark:bg-ink-800 rounded-lg mb-5 w-fit">
         {(['global', 'local'] as const).map((t) => (
           <button
             key={t}
@@ -1798,7 +1813,7 @@ function EsimForm({ service, packageId, setPackageId, onPurchase, isPending }: {
                 ? 'bg-white dark:bg-ink-700 text-ink-900 dark:text-white shadow-sm'
                 : 'text-ink-500 dark:text-ink-400 hover:text-ink-700 dark:hover:text-ink-300',
             )}>
-            {t === 'global' ? '🌍 Global' : '📍 By Country'}
+            {t === 'global' ? 'Global' : 'By Country'}
           </button>
         ))}
       </div>
@@ -1822,11 +1837,11 @@ function EsimForm({ service, packageId, setPackageId, onPurchase, isPending }: {
       {packages.isLoading ? (
         <div className="space-y-2">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 rounded-xl bg-ink-100 dark:bg-ink-800 animate-pulse" />
+            <div key={i} className="h-16 rounded-lg bg-ink-100 dark:bg-ink-800 animate-pulse" />
           ))}
         </div>
       ) : packages.isError ? (
-        <div className="p-4 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-sm text-rose-700 dark:text-rose-400">
+        <div className="p-4 rounded-lg bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-900 text-sm text-rose-700 dark:text-rose-400">
           Could not load plans. Make sure Airalo credentials are configured, or try again.
         </div>
       ) : !packages.data?.length ? (
@@ -1841,7 +1856,7 @@ function EsimForm({ service, packageId, setPackageId, onPurchase, isPending }: {
               type="button"
               onClick={() => setPackageId(pkg.package_id)}
               className={clsx(
-                'w-full flex items-center justify-between rounded-xl border-2 px-4 py-3 text-left transition',
+                'w-full flex items-center justify-between rounded-lg border-2 px-4 py-3 text-left transition',
                 packageId === pkg.package_id
                   ? 'border-brand-500 bg-brand-50 dark:bg-brand-950/30 shadow-glow'
                   : 'border-ink-100 hover:border-ink-300 dark:border-ink-700 dark:hover:border-ink-500',
@@ -1884,7 +1899,7 @@ function EsimForm({ service, packageId, setPackageId, onPurchase, isPending }: {
       )}
 
       <div className="mt-4 p-3 rounded-lg bg-blue-50 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900 text-xs text-blue-700 dark:text-blue-400">
-        📲 After purchase you'll receive a QR code to scan in Settings → Cellular → Add eSIM. Compatible with iPhone XS+ and most Android phones.
+        After purchase you'll receive a QR code to scan in Settings → Cellular → Add eSIM. Compatible with iPhone XS+ and most Android phones.
       </div>
 
       <button
@@ -1897,7 +1912,7 @@ function EsimForm({ service, packageId, setPackageId, onPurchase, isPending }: {
             Activating eSIM…
           </span>
         ) : selected
-          ? `Buy ${selected.data ?? selected.title} — $${selected.price.toFixed(2)}`
+          ? `Buy ${selected.data ?? selected.title} · $${selected.price.toFixed(2)}`
           : 'Select a plan to continue'}
       </button>
     </>
@@ -1970,7 +1985,7 @@ function SmmBoostForm({ service, smmServiceId, setSmmServiceId, link, setLink, q
 
       {/* Search */}
       <div className="mb-3 relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-400" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-ink-500" />
         <input
           className="input pl-9 text-sm"
           placeholder="Search services…"
@@ -1984,7 +1999,7 @@ function SmmBoostForm({ service, smmServiceId, setSmmServiceId, link, setLink, q
         <label className="label">
           Select service
           {search.trim() && (
-            <span className="ml-1 font-normal text-ink-400">({filtered.length} result{filtered.length !== 1 ? 's' : ''})</span>
+            <span className="ml-1 font-normal text-ink-500">({filtered.length} result{filtered.length !== 1 ? 's' : ''})</span>
           )}
         </label>
         {catalog.isLoading ? (
@@ -2010,14 +2025,14 @@ function SmmBoostForm({ service, smmServiceId, setSmmServiceId, link, setLink, q
                   <div className={clsx('truncate', smmServiceId === svc.service_id ? 'font-medium text-brand-700 dark:text-brand-300' : 'dark:text-ink-200')}>
                     {svc.name}
                   </div>
-                  <div className="text-xs text-ink-400 dark:text-ink-500 mt-0.5">
+                  <div className="text-xs text-ink-500 dark:text-ink-500 mt-0.5">
                     Min {svc.min.toLocaleString()} · Max {svc.max.toLocaleString()}
                     {svc.refill && ' · Refill'}
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
                   <div className={clsx('font-medium tabular-nums', smmServiceId === svc.service_id ? 'text-brand-600 dark:text-brand-400' : 'dark:text-ink-200')}>
-                    ${svc.price_per_1k.toFixed(3)}<span className="text-xs font-normal text-ink-400">/1K</span>
+                    ${svc.price_per_1k.toFixed(3)}<span className="text-xs font-normal text-ink-500">/1K</span>
                   </div>
                 </div>
               </button>
@@ -2038,7 +2053,7 @@ function SmmBoostForm({ service, smmServiceId, setSmmServiceId, link, setLink, q
                 value={link}
                 onChange={(e) => setLink(e.target.value)}
               />
-              <p className="text-xs text-ink-400 dark:text-ink-500 mt-1">
+              <p className="text-xs text-ink-500 dark:text-ink-500 mt-1">
                 Paste the full URL of the profile or post you want to boost.
               </p>
             </div>
@@ -2048,7 +2063,7 @@ function SmmBoostForm({ service, smmServiceId, setSmmServiceId, link, setLink, q
           <div className="mb-4">
             <label className="label flex items-center justify-between">
               <span>Quantity</span>
-              <span className="text-xs text-ink-400">{selected.min.toLocaleString()} – {selected.max.toLocaleString()}</span>
+              <span className="text-xs text-ink-500">{selected.min.toLocaleString()} – {selected.max.toLocaleString()}</span>
             </label>
             <input
               type="number"
@@ -2086,7 +2101,7 @@ function SmmBoostForm({ service, smmServiceId, setSmmServiceId, link, setLink, q
       )}
 
       <div className="mb-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-700 dark:text-amber-400">
-        ⚠ Delivery typically starts within minutes and completes in 1–72 hours depending on quantity. Results are non-refundable once delivery begins.
+        Delivery typically starts within minutes and completes in 1–72 hours depending on quantity. Results are non-refundable once delivery begins.
       </div>
 
       <button onClick={onPurchase} disabled={!canBuy} className="btn-brand">
@@ -2096,7 +2111,7 @@ function SmmBoostForm({ service, smmServiceId, setSmmServiceId, link, setLink, q
             Placing order…
           </span>
         ) : selected && canBuy
-          ? `Buy ${quantity.toLocaleString()} — $${totalPrice.toFixed(4)}`
+          ? `Buy ${quantity.toLocaleString()} · $${totalPrice.toFixed(4)}`
           : 'Select a service above'}
       </button>
     </>
@@ -2183,13 +2198,13 @@ function SmmAccountsForm({ service, smmServiceId, setSmmServiceId, quantity, set
                   <div className={clsx('truncate', smmServiceId === svc.service_id ? 'font-medium text-brand-700 dark:text-brand-300' : 'dark:text-ink-200')}>
                     {svc.name}
                   </div>
-                  <div className="text-xs text-ink-400 dark:text-ink-500 mt-0.5">
+                  <div className="text-xs text-ink-500 dark:text-ink-500 mt-0.5">
                     Min {svc.min.toLocaleString()} · Max {svc.max.toLocaleString()}
                   </div>
                 </div>
                 <div className="shrink-0 text-right">
                   <div className={clsx('font-medium tabular-nums', smmServiceId === svc.service_id ? 'text-brand-600 dark:text-brand-400' : 'dark:text-ink-200')}>
-                    ${svc.price_per_1k.toFixed(3)}<span className="text-xs font-normal text-ink-400">/1K</span>
+                    ${svc.price_per_1k.toFixed(3)}<span className="text-xs font-normal text-ink-500">/1K</span>
                   </div>
                 </div>
               </button>
@@ -2203,7 +2218,7 @@ function SmmAccountsForm({ service, smmServiceId, setSmmServiceId, quantity, set
           <div className="mb-4">
             <label className="label flex items-center justify-between">
               <span>Quantity</span>
-              <span className="text-xs text-ink-400">{selected.min.toLocaleString()} – {selected.max.toLocaleString()}</span>
+              <span className="text-xs text-ink-500">{selected.min.toLocaleString()} – {selected.max.toLocaleString()}</span>
             </label>
             <input
               type="number"
@@ -2225,7 +2240,7 @@ function SmmAccountsForm({ service, smmServiceId, setSmmServiceId, quantity, set
       )}
 
       <div className="mb-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 text-xs text-amber-700 dark:text-amber-400">
-        ⚠ Account credentials are delivered via your order details. All sales are final. Use responsibly and in accordance with each platform's terms of service.
+        Account credentials are delivered via your order details. All sales are final. Use responsibly and in accordance with each platform's terms of service.
       </div>
 
       <button onClick={onPurchase} disabled={!canBuy} className="btn-brand">
@@ -2235,7 +2250,7 @@ function SmmAccountsForm({ service, smmServiceId, setSmmServiceId, quantity, set
             Placing order…
           </span>
         ) : selected && canBuy
-          ? `Buy ${quantity.toLocaleString()} account${quantity !== 1 ? 's' : ''} — $${totalPrice.toFixed(4)}`
+          ? `Buy ${quantity.toLocaleString()} account${quantity !== 1 ? 's' : ''} · $${totalPrice.toFixed(4)}`
           : 'Select an account type above'}
       </button>
     </>
@@ -2270,7 +2285,7 @@ function SmmOrderStatus({ order }: { order: ServiceOrder }) {
   return (
     <div className="mt-2 space-y-1.5">
       {panelOrder && (
-        <div className="text-xs text-ink-400 dark:text-ink-500">Panel order #{panelOrder}</div>
+        <div className="text-xs text-ink-500 dark:text-ink-500">Panel order #{panelOrder}</div>
       )}
       <div className="flex items-center gap-2 flex-wrap">
         {smmStatus && (
@@ -2301,7 +2316,7 @@ function SmmOrderStatus({ order }: { order: ServiceOrder }) {
           </pre>
           <button
             onClick={() => { navigator.clipboard.writeText(notes); toast.success('Copied!'); }}
-            className="mt-1.5 flex items-center gap-1 text-xs text-ink-400 hover:text-brand-600 dark:hover:text-brand-400">
+            className="mt-1.5 flex items-center gap-1 text-xs text-ink-500 hover:text-brand-600 dark:hover:text-brand-400">
             <Copy className="h-3 w-3" /> Copy credentials
           </button>
         </div>
@@ -2328,7 +2343,7 @@ function OrderRow({ order }: { order: ServiceOrder }) {
 
   const reuseMut = useMutation({
     mutationFn: () => apiCall({ url: `/orders/${order.id}/reuse`, method: 'POST' }),
-    onSuccess: () => { toast.success('Number reused — waiting for new SMS.'); qc.invalidateQueries({ queryKey: ['orders'] }); },
+    onSuccess: () => { toast.success('Number reused, waiting for new SMS.'); qc.invalidateQueries({ queryKey: ['orders'] }); },
     onError: (e) => toast.error((e as Error).message ?? 'Could not reuse number.'),
   });
 
@@ -2360,7 +2375,7 @@ function OrderRow({ order }: { order: ServiceOrder }) {
           <div className="mt-2 flex items-center gap-2">
             <span className="font-mono text-sm font-semibold dark:text-white">{phoneNumber}</span>
             <button onClick={() => { navigator.clipboard.writeText(phoneNumber); setCopied(true); toast.success('Copied!'); setTimeout(() => setCopied(false), 2000); }}
-              className={clsx('p-1 rounded transition', copied ? 'text-brand-600' : 'text-ink-400 hover:text-ink-700')}>
+              className={clsx('p-1 rounded transition', copied ? 'text-brand-600' : 'text-ink-500 hover:text-ink-700')}>
               {copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
             </button>
           </div>
@@ -2440,7 +2455,7 @@ function OrderRow({ order }: { order: ServiceOrder }) {
               <div className="flex items-center gap-2">
                 <span className="font-mono text-xs text-ink-600 dark:text-ink-300 truncate max-w-[200px]">{esimCode}</span>
                 <button onClick={() => { navigator.clipboard.writeText(esimCode); setCopied(true); toast.success('Copied!'); setTimeout(() => setCopied(false), 2000); }}
-                  className={clsx('p-1 rounded transition shrink-0', copied ? 'text-brand-600' : 'text-ink-400 hover:text-ink-700')}>
+                  className={clsx('p-1 rounded transition shrink-0', copied ? 'text-brand-600' : 'text-ink-500 hover:text-ink-700')}>
                   {copied ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
                 </button>
               </div>
@@ -2643,7 +2658,7 @@ function ProxyPurchaseForm({
         disabled={isPending || priceQuery.isLoading}
         className="btn-primary w-full mt-4"
       >
-        {isPending ? 'Provisioning proxy…' : `Buy Proxy${price ? ` — ${price.amount}` : ''}`}
+        {isPending ? 'Provisioning proxy…' : `Buy Proxy${price ? ` · ${price.amount}` : ''}`}
       </button>
     </>
   );

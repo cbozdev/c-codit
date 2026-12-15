@@ -357,7 +357,26 @@ class ProxyController extends Controller
             return ApiResponse::fail('Refund window has passed. Refunds are only available within 1 hour of activation.', null, 422);
         }
 
+        // Proxies on the shared gateway login (ProxyEmpire, and Decodo when no sub-user could be
+        // made) cannot be revoked after a refund, so the login would keep working for free.
+        // Those refunds go through support, who can check usage first.
+        $sharedLogin = $sub->provider === 'proxyempire'
+            || ($sub->provider === 'decodo' && ! is_numeric((string) $sub->provider_subscription_id));
+        if ($sharedLogin) {
+            return ApiResponse::fail('This proxy can\'t be refunded automatically. Please contact support and we will sort it out.', null, 422);
+        }
+
+        // Two refund clicks at once must not both pay out.
+        $lock = \Illuminate\Support\Facades\Cache::lock('proxy_refund:' . $sub->public_id, 30);
+        if (! $lock->get()) {
+            return ApiResponse::fail('A refund for this proxy is already being processed.', null, 409);
+        }
+
         try {
+            $sub->refresh();
+            if ($sub->status !== 'active') {
+                return ApiResponse::fail('This proxy is not active.', null, 422);
+            }
             $this->provisioning->refundSubscription($sub, $request->user());
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::error('proxy.refund.failed', [
@@ -367,6 +386,8 @@ class ProxyController extends Controller
                 'trace'           => $e->getTraceAsString(),
             ]);
             return ApiResponse::fail('Refund failed: ' . $e->getMessage(), null, 422);
+        } finally {
+            $lock->release();
         }
 
         return ApiResponse::ok(null, 'Refund processed. Funds returned to your wallet.');
@@ -621,7 +642,7 @@ class ProxyController extends Controller
             'name'   => $key->name,
             'key'    => $rawKey,  // Only returned once
             'prefix' => $key->key_prefix,
-        ], 'API key created. Save the key — it won\'t be shown again.');
+        ], 'API key created. Save the key, it won\'t be shown again.');
     }
 
     public function rotateApiKey(Request $request, string $id)

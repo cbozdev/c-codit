@@ -97,7 +97,11 @@ class WalletController extends Controller
             'NGN' => 0.00065, 'GHS' => 0.065, 'KES' => 0.0077,
             'ZAR' => 0.055,   'GBP' => 1.27,  'EUR' => 1.08,
         ];
-        return max(0.01, round($amount * ($rates[$currency] ?? 1.0), 2));
+        if (! isset($rates[$currency])) {
+            // Never treat an unknown currency as dollars: that would let 1,000 of a weak currency buy $1,000.
+            throw \Illuminate\Validation\ValidationException::withMessages(['currency' => 'This currency is not supported.']);
+        }
+        return max(0.01, round($amount * $rates[$currency], 2));
     }
 
 

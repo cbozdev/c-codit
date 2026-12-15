@@ -13,7 +13,8 @@ class FundWalletRequest extends FormRequest
     {
         return [
             'amount'       => ['required', 'numeric', 'min:1', 'max:10000'],
-            'currency'     => ['nullable', 'string', 'size:3'],
+            // Only currencies with a known conversion rate (see WalletController::convertToUsd).
+            'currency'     => ['nullable', 'string', Rule::in(['USD', 'NGN', 'GHS', 'KES', 'ZAR', 'GBP', 'EUR', 'usd', 'ngn', 'ghs', 'kes', 'zar', 'gbp', 'eur'])],
             'provider'     => ['required', Rule::in(['flutterwave', 'nowpayments'])],
             'pay_currency'   => ['nullable', 'string', 'max:10'], // for NowPayments
             'deposit_method' => ['nullable', 'string', Rule::in(['banktransfer', 'ussd', 'card'])],

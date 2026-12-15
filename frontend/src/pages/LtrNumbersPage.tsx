@@ -75,7 +75,7 @@ function LtrRow({ order }: { order: ServiceOrder }) {
   const reuseMut = useMutation({
     mutationFn: () => apiCall({ url: `/orders/${order.id}/reuse`, method: 'POST' }),
     onSuccess: () => {
-      toast.success('Number reused — waiting for new SMS.');
+      toast.success('Number reused, waiting for new SMS.');
       qc.invalidateQueries({ queryKey: ['orders', 'ltr'] });
     },
     onError: (e) => toast.error((e as Error).message ?? 'Could not reuse number.'),
@@ -140,7 +140,7 @@ function LtrRow({ order }: { order: ServiceOrder }) {
           {/* Phone number */}
           {phoneNumber && (
             <div className="mt-2 flex items-center gap-2">
-              <Phone className="h-3.5 w-3.5 text-ink-400 shrink-0" />
+              <Phone className="h-3.5 w-3.5 text-ink-500 shrink-0" />
               <span className="font-mono text-base font-semibold dark:text-white">{phoneNumber}</span>
               <button
                 onClick={() => {
@@ -149,7 +149,7 @@ function LtrRow({ order }: { order: ServiceOrder }) {
                   toast.success('Copied!');
                   setTimeout(() => setCopied(false), 2000);
                 }}
-                className={clsx('p-1 rounded transition', copied ? 'text-brand-600' : 'text-ink-400 hover:text-ink-700')}
+                className={clsx('p-1 rounded transition', copied ? 'text-brand-600' : 'text-ink-500 hover:text-ink-700')}
               >
                 {copied ? <CheckCircle2 className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
               </button>
@@ -233,14 +233,14 @@ function LtrRow({ order }: { order: ServiceOrder }) {
           <div className="font-mono font-medium text-sm dark:text-white">
             {formatMoney(order.amount_minor, order.currency)}
           </div>
-          <div className="text-xs text-ink-400 mt-0.5">{formatDate(order.created_at)}</div>
+          <div className="text-xs text-ink-500 mt-0.5">{formatDate(order.created_at)}</div>
         </div>
       </div>
 
       {/* New number confirmation modal */}
       {showBuyModal && origService && origCountry && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-          <div className="bg-white dark:bg-ink-900 rounded-2xl shadow-xl p-6 max-w-sm w-full">
+          <div className="bg-white dark:bg-ink-900 rounded-lg shadow-xl p-6 max-w-sm w-full">
             <h3 className="font-semibold text-lg dark:text-white flex items-center gap-2">
               <ShoppingCart className="h-5 w-5 text-brand-600" />
               Buy new number

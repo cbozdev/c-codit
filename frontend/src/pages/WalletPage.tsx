@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
+import { MoneyCounter } from '@/components/motion';
 import { apiCall, newIdempotencyKey } from '@/lib/api';
-import { formatMoney } from '@/lib/format';
 import type { FundingResponse, Wallet } from '@/types/api';
 import { CreditCard, Bitcoin, ArrowDownToLine, ExternalLink, ChevronDown, Landmark, Smartphone } from 'lucide-react';
 import { clsx } from 'clsx';
@@ -12,7 +12,7 @@ type DepositMethod = 'banktransfer' | 'ussd' | 'card';
 
 const NGN_DEPOSIT_METHODS: { value: DepositMethod; label: string; sub: string; Icon: React.ElementType }[] = [
   { value: 'banktransfer', label: 'Bank Transfer', sub: 'Pay via internet banking',  Icon: Landmark    },
-  { value: 'ussd',         label: 'USSD',          sub: 'Dial code — works offline', Icon: Smartphone  },
+  { value: 'ussd',         label: 'USSD',          sub: 'Dial code, works offline', Icon: Smartphone  },
   { value: 'card',         label: 'Card',           sub: 'Debit or credit card',      Icon: CreditCard  },
 ];
 
@@ -27,7 +27,7 @@ const CURRENCIES = [
 ];
 
 const CRYPTO_OPTIONS = [
-  { value: 'usdttrc20', label: 'USDT (TRC-20) — recommended' },
+  { value: 'usdttrc20', label: 'USDT (TRC-20), recommended' },
   { value: 'usdterc20', label: 'USDT (ERC-20)' },
   { value: 'usdtbsc',   label: 'USDT (BEP-20 / BSC)' },
   { value: 'btc',       label: 'Bitcoin (BTC)' },
@@ -118,28 +118,26 @@ export default function WalletPage() {
       </div>
 
       {/* Balance card */}
-      <div className="relative overflow-hidden rounded-2xl p-6 bg-gradient-to-br from-ink-950 via-ink-900 to-brand-950 text-white border border-ink-800 shadow-lg">
-        <div className="absolute -right-8 -top-8 h-40 w-40 rounded-full bg-brand-500/10 blur-2xl pointer-events-none" />
-        <div className="absolute right-16 bottom-0 h-24 w-24 rounded-full bg-violet-500/10 blur-xl pointer-events-none" />
+      <div className="relative overflow-hidden rounded-[2rem] p-6 sm:p-8 bg-iris-600 text-white">
         <div className="relative flex items-start justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-ink-300 text-sm">
+            <div className="flex items-center gap-2 text-iris-100 text-sm">
               <ArrowDownToLine className="h-4 w-4" /> Available balance
             </div>
-            <div className="mt-2 text-4xl font-semibold tracking-tight">
+            <div className="mt-2 font-display text-4xl sm:text-5xl font-bold tracking-tight">
               {wallet.isLoading
-                ? <span className="inline-block bg-ink-700 rounded-lg h-10 w-44 animate-pulse" />
-                : formatMoney(wallet.data?.balance_minor ?? 0, wallet.data?.currency ?? 'USD')}
+                ? <span className="inline-block bg-white/20 rounded-lg h-10 w-44 animate-pulse" />
+                : <MoneyCounter minor={wallet.data?.balance_minor ?? 0} currency={wallet.data?.currency ?? 'USD'} />}
             </div>
-            <div className="text-ink-400 text-xs mt-1.5 flex items-center gap-1.5">
-              <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 inline-block" />
+            <div className="text-iris-100 text-xs mt-1.5 flex items-center gap-1.5">
+              <span className="h-1.5 w-1.5 rounded-full bg-brand-300 inline-block" />
               {wallet.data?.currency ?? 'USD'} · Instantly available
             </div>
           </div>
         </div>
         {wallet.data?.is_frozen && (
-          <div className="relative mt-4 inline-flex items-center gap-1.5 bg-rose-500/20 text-rose-300 text-xs px-3 py-1.5 rounded-full border border-rose-500/30">
-            🔒 Wallet frozen — {wallet.data.frozen_reason}
+          <div className="relative mt-4 inline-flex items-center gap-1.5 bg-white text-rose-600 text-xs font-semibold px-3 py-1.5 rounded-full">
+            Wallet frozen · {wallet.data.frozen_reason}
           </div>
         )}
       </div>
@@ -213,7 +211,7 @@ export default function WalletPage() {
                     <option key={c.value} value={c.value}>{c.label}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400 pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500 pointer-events-none" />
               </div>
               {currency === 'NGN' && (
                 <div className="mt-3 space-y-2">
@@ -225,7 +223,7 @@ export default function WalletPage() {
                         type="button"
                         onClick={() => setDepositMethod(value)}
                         className={clsx(
-                          'flex flex-col items-center gap-1.5 rounded-xl border-2 px-2 py-3 text-center transition',
+                          'flex flex-col items-center gap-1.5 rounded-lg border-2 px-2 py-3 text-center transition',
                           depositMethod === value
                             ? 'border-brand-500 bg-brand-50 dark:bg-brand-950/30 shadow-glow'
                             : 'border-ink-100 hover:border-ink-300 dark:border-ink-700 dark:hover:border-ink-500',
@@ -245,12 +243,12 @@ export default function WalletPage() {
                   </div>
                   {depositMethod === 'banktransfer' && (
                     <div className="flex items-start gap-2 text-xs text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-900 rounded-lg px-3 py-2">
-                      🏦 A virtual account number will be generated for your transfer at checkout.
+                      A virtual account number will be generated for your transfer at checkout.
                     </div>
                   )}
                   {depositMethod === 'ussd' && (
                     <div className="flex items-start gap-2 text-xs text-brand-700 dark:text-brand-400 bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-900 rounded-lg px-3 py-2">
-                      📲 You'll get a USSD code to dial on your phone — no internet required.
+                      You'll get a USSD code to dial on your phone, no internet required.
                     </div>
                   )}
                 </div>
@@ -268,13 +266,13 @@ export default function WalletPage() {
                     <option key={o.value} value={o.value}>{o.label}</option>
                   ))}
                 </select>
-                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400 pointer-events-none" />
+                <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500 pointer-events-none" />
               </div>
               <div className="mt-2 text-xs text-ink-500 dark:text-ink-400 bg-ink-50 dark:bg-ink-800/50 border border-ink-200 dark:border-ink-700 rounded-lg px-3 py-2">
                 You can change your cryptocurrency on NowPayments' secure checkout page.
               </div>
               <div className="mt-2 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg px-3 py-2">
-                ⚠ Minimum: <strong>${cryptoMins.isLoading ? '…' : roundedCryptoMin} USD</strong> for {payCurrency.toUpperCase().replace('TRC20','').replace('ERC20','').replace('BSC','')}.
+                Minimum: <strong>${cryptoMins.isLoading ? '…' : roundedCryptoMin} USD</strong> for {payCurrency.toUpperCase().replace('TRC20','').replace('ERC20','').replace('BSC','')}.
               </div>
             </div>
           )}

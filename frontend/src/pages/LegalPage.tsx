@@ -1,6 +1,9 @@
 import { Link, useParams } from 'react-router-dom';
-import { Logo } from '@/components/Logo';
-import { ArrowLeft } from 'lucide-react';
+import PublicLayout from '@/components/site/PublicLayout';
+import { usePageMeta } from '@/lib/seo';
+
+// Date the legal text below was last changed. Update it whenever you edit the documents.
+const LAST_UPDATED = '27 April 2026';
 
 const DOCS: Record<string, { title: string; content: string }> = {
   terms: {
@@ -110,67 +113,60 @@ For questions about our cookie use, email **privacy@c-codit.com**.
   },
 };
 
-function renderMarkdown(text: string): React.ReactNode {
-  const lines = text.trim().split('\n');
-  const elements: React.ReactNode[] = [];
-  let key = 0;
+function inline(text: string): React.ReactNode[] {
+  return text.split(/\*\*(.*?)\*\*/g).map((p, i) => (i % 2 === 1 ? <strong key={i} className="font-semibold text-ink-900">{p}</strong> : p));
+}
 
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed) { elements.push(<br key={key++} />); continue; }
-    if (trimmed.startsWith('## ')) {
-      elements.push(<h2 key={key++} className="text-xl font-semibold mt-8 mb-3 dark:text-white">{trimmed.slice(3)}</h2>);
-    } else if (trimmed.startsWith('**') && trimmed.endsWith('**')) {
-      elements.push(<p key={key++} className="font-semibold dark:text-white">{trimmed.slice(2, -2)}</p>);
-    } else if (trimmed.startsWith('- ')) {
-      elements.push(<li key={key++} className="ml-4 list-disc text-ink-700 dark:text-ink-300">{trimmed.slice(2)}</li>);
-    } else {
-      // Handle inline bold
-      const parts = trimmed.split(/\*\*(.*?)\*\*/g);
-      const rendered = parts.map((p, i) => i % 2 === 1 ? <strong key={i} className="font-semibold dark:text-white">{p}</strong> : p);
-      elements.push(<p key={key++} className="text-ink-700 dark:text-ink-300 leading-relaxed">{rendered}</p>);
-    }
+function renderMarkdown(text: string): React.ReactNode {
+  const out: React.ReactNode[] = [];
+  let list: string[] = [];
+  let key = 0;
+  const flush = () => {
+    if (!list.length) return;
+    out.push(<ul key={key++} className="my-3 ml-5 list-disc space-y-1.5">{list.map((l, i) => <li key={i}>{inline(l)}</li>)}</ul>);
+    list = [];
+  };
+  for (const raw of text.trim().split('\n')) {
+    const line = raw.trim();
+    if (line.startsWith('- ')) { list.push(line.slice(2)); continue; }
+    flush();
+    if (!line) continue;
+    if (line.startsWith('## ')) out.push(<h2 key={key++}>{line.slice(3)}</h2>);
+    else out.push(<p key={key++} className="my-3">{inline(line)}</p>);
   }
-  return elements;
+  flush();
+  return out;
 }
 
 export default function LegalPage() {
   const { doc = 'terms' } = useParams<{ doc: string }>();
-  const page = DOCS[doc] ?? DOCS['terms'];
+  const key = DOCS[doc] ? doc : 'terms';
+  const page = DOCS[key];
+  usePageMeta({ title: page.title, description: `C-codit ${page.title}.`, path: `/legal/${key}` });
 
   return (
-    <div className="min-h-screen bg-ink-50 dark:bg-ink-950">
-      <header className="border-b border-ink-200 dark:border-ink-800 bg-white dark:bg-ink-900 px-6 py-4 flex items-center gap-4">
-        <Logo />
-        <Link to="/" className="flex items-center gap-1 text-sm text-ink-500 hover:text-ink-900 dark:hover:text-white ml-auto">
-          <ArrowLeft className="h-3.5 w-3.5" /> Back
-        </Link>
-      </header>
-
-      <div className="max-w-3xl mx-auto px-6 py-12">
-        {/* Nav */}
-        <div className="flex gap-4 mb-8 border-b border-ink-200 dark:border-ink-800">
-          {Object.entries(DOCS).map(([key, val]) => (
-            <Link key={key} to={`/legal/${key}`}
-              className={`pb-3 text-sm font-medium border-b-2 transition -mb-px ${
-                doc === key
-                  ? 'border-ink-900 text-ink-900 dark:border-white dark:text-white'
-                  : 'border-transparent text-ink-500 hover:text-ink-700 dark:text-ink-400'
+    <PublicLayout>
+      <div className="site-container max-w-3xl py-14 lg:py-20">
+        <nav className="flex gap-6 border-b border-ink-100 mb-10" aria-label="Legal documents">
+          {Object.entries(DOCS).map(([k, val]) => (
+            <Link key={k} to={`/legal/${k}`}
+              className={`-mb-px border-b-2 pb-3 text-sm font-medium transition ${
+                key === k ? 'border-ink-900 text-ink-900' : 'border-transparent text-ink-500 hover:text-ink-800'
               }`}>
               {val.title}
             </Link>
           ))}
-        </div>
+        </nav>
 
-        <h1 className="text-3xl font-semibold tracking-tight dark:text-white mb-2">{page.title}</h1>
-        <p className="text-sm text-ink-500 dark:text-ink-400 mb-8">Last updated: {new Date().toISOString().slice(0, 10)}</p>
+        <h1 className="text-4xl font-semibold tracking-tight text-ink-950">{page.title}</h1>
+        <p className="mt-3 text-sm text-ink-500">Last updated {LAST_UPDATED}</p>
 
-        <div className="prose-sm space-y-2">{renderMarkdown(page.content)}</div>
+        <div className="prose-legal mt-6">{renderMarkdown(page.content)}</div>
 
-        <div className="mt-12 pt-8 border-t border-ink-200 dark:border-ink-800 text-sm text-ink-500 dark:text-ink-400">
-          Questions? Email us at <a href="mailto:legal@c-codit.com" className="text-brand-700 dark:text-brand-400 hover:underline">legal@c-codit.com</a>
+        <div className="mt-14 border-t border-ink-100 pt-8 text-sm text-ink-500">
+          Questions? Email <a href="mailto:legal@c-codit.com" className="font-medium text-brand-700 hover:underline">legal@c-codit.com</a>
         </div>
       </div>
-    </div>
+    </PublicLayout>
   );
 }

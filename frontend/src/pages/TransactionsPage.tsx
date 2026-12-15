@@ -108,11 +108,11 @@ export default function TransactionsPage() {
       </div>
 
       {/* Card */}
-      <div className="rounded-xl border border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 overflow-hidden">
+      <div className="rounded-lg border border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 overflow-hidden">
 
         {/* Filters bar */}
         <div className="flex flex-wrap items-center gap-2 px-5 py-4 border-b border-ink-100 dark:border-ink-800">
-          <SlidersHorizontal className="h-4 w-4 text-ink-400 shrink-0" />
+          <SlidersHorizontal className="h-4 w-4 text-ink-500 shrink-0" />
           <div className="flex flex-wrap gap-2 flex-1">
             {TYPE_OPTIONS.map(({ value, label }) => (
               <button key={value} onClick={() => { setType(value); setPage(1); }}
@@ -135,7 +135,7 @@ export default function TransactionsPage() {
           </select>
           {hasFilters && (
             <button onClick={() => { setType(''); setStatus(''); setPage(1); }}
-              className="text-xs text-ink-400 hover:text-ink-700 dark:hover:text-ink-200 transition underline">
+              className="text-xs text-ink-500 hover:text-ink-700 dark:hover:text-ink-200 transition underline">
               Clear
             </button>
           )}
@@ -159,10 +159,10 @@ export default function TransactionsPage() {
         ) : (q.data?.items.length ?? 0) === 0 ? (
           <div className="px-5 py-16 text-center">
             <div className="h-14 w-14 rounded-full bg-ink-100 dark:bg-ink-800 flex items-center justify-center mx-auto mb-4">
-              <ListOrdered className="h-6 w-6 text-ink-400" />
+              <ListOrdered className="h-6 w-6 text-ink-500" />
             </div>
             <p className="font-semibold text-ink-700 dark:text-ink-300">No transactions found</p>
-            <p className="text-sm text-ink-400 dark:text-ink-500 mt-1">
+            <p className="text-sm text-ink-500 dark:text-ink-500 mt-1">
               {hasFilters ? 'Try adjusting your filters.' : 'Fund your wallet to get started.'}
             </p>
           </div>
@@ -188,7 +188,7 @@ export default function TransactionsPage() {
                       </span>
                       <StatusBadge status={tx.status} />
                     </div>
-                    <div className="text-xs text-ink-400 dark:text-ink-500 mt-0.5 font-mono">
+                    <div className="text-xs text-ink-500 dark:text-ink-500 mt-0.5 font-mono">
                       {tx.reference} · {relativeTime(tx.created_at)}
                     </div>
                   </div>
@@ -201,7 +201,7 @@ export default function TransactionsPage() {
                       {isCredit ? '+' : '−'}{formatMoney(tx.amount_minor, tx.currency)}
                     </div>
                     <button onClick={() => printReceipt(tx)} title="Print receipt"
-                      className="p-1.5 text-ink-300 hover:text-ink-600 dark:hover:text-ink-200 transition rounded-lg hover:bg-ink-100 dark:hover:bg-ink-700 opacity-0 group-hover:opacity-100">
+                      className="p-1.5 text-ink-700 hover:text-ink-600 dark:hover:text-ink-200 transition rounded-lg hover:bg-ink-100 dark:hover:bg-ink-700 opacity-0 group-hover:opacity-100">
                       <Printer className="h-3.5 w-3.5" />
                     </button>
                   </div>

@@ -130,7 +130,7 @@ function MetricsTab() {
         <MetricCard label="Funding today"    value={d ? formatMoney(d.wallet_funding_today_minor) : '…'} />
       </div>
       {metrics.dataUpdatedAt > 0 && (
-        <p className="text-xs text-ink-400">
+        <p className="text-xs text-ink-500">
           Updated {new Date(metrics.dataUpdatedAt).toLocaleTimeString()} · auto-refreshes every 30 s
         </p>
       )}
@@ -187,7 +187,7 @@ function UsersTab() {
     <div className="space-y-4">
       <div className="flex items-center gap-3">
         <div className="relative max-w-sm flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
           <input className="input pl-9" placeholder="Search by name or email…"
             value={search} onChange={(e) => setSearch(e.target.value)} />
         </div>
@@ -221,7 +221,7 @@ function UsersTab() {
                       <span className={u.wallet_frozen ? 'text-rose-600' : 'text-ink-900'}>
                         {formatMoney(u.balance_minor)}
                       </span>
-                      {u.wallet_frozen && <span className="ml-1 text-xs text-rose-500">🔒</span>}
+                      {u.wallet_frozen && <span className="ml-1 text-xs text-rose-500"></span>}
                     </td>
                     <td className="px-4 py-3">
                       {u.is_suspended
@@ -247,7 +247,7 @@ function UsersTab() {
                         </button>
                         {/* Message user */}
                         <button onClick={() => setMsgTarget(u)} className="btn-ghost text-xs text-ink-600 px-2 py-1">
-                          ✉ Message
+                          Message
                         </button>
                         {/* Wallet adjust */}
                         <button onClick={() => setAdjustTarget(u)} className="btn-ghost text-xs text-brand-700 px-2 py-1">
@@ -324,15 +324,15 @@ function UsersTab() {
           ) : (
             <>
               <h3 className="font-semibold text-lg">Promote {roleTarget.name} to admin?</h3>
-              <p className="text-sm text-ink-600 mt-2">Full access to admin panel — users, transactions, services.</p>
+              <p className="text-sm text-ink-600 mt-2">Full access to admin panel, users, transactions, services.</p>
               <div className="mt-3 rounded-lg bg-amber-50 border border-amber-200 px-4 py-3 text-sm text-amber-800">
-                ⚠ Only grant to people you fully trust.
+                Only grant to people you fully trust.
               </div>
               <div className="flex gap-2 mt-5 justify-end">
                 <button onClick={() => setRoleTarget(null)} className="btn-outline">Cancel</button>
                 <button onClick={() => toggleRole.mutate({ id: roleTarget.id, role: 'admin' })}
                   disabled={toggleRole.isPending}
-                  className="btn bg-amber-500 text-white hover:bg-amber-400">
+                  className="btn bg-amber-500 text-ink-950 hover:bg-amber-400">
                   {toggleRole.isPending ? 'Updating…' : 'Grant admin access'}
                 </button>
               </div>
@@ -382,7 +382,7 @@ function WalletAdjustModal({ user, onClose, onDone }: { user: AdminUser; onClose
 
   return (
     <Modal onClose={onClose}>
-      <h3 className="font-semibold text-lg">Adjust wallet — {user.name}</h3>
+      <h3 className="font-semibold text-lg">Adjust wallet · {user.name}</h3>
       <p className="text-sm text-ink-600 mt-1">
         Current balance: <span className="font-semibold">{formatMoney(user.balance_minor)}</span>
       </p>
@@ -446,7 +446,7 @@ function WalletAdjustModal({ user, onClose, onDone }: { user: AdminUser; onClose
       <div className="flex gap-2 mt-5 justify-end">
         <button onClick={onClose} className="btn-outline">Cancel</button>
         <button onClick={() => adjust.mutate()} disabled={!canSubmit}
-          className={`btn text-white disabled:opacity-50 ${direction === 'credit' ? 'bg-brand-600 hover:bg-brand-500' : 'bg-rose-600 hover:bg-rose-500'}`}>
+          className={`btn text-ink-950 disabled:opacity-50 ${direction === 'credit' ? 'bg-brand-600 hover:bg-brand-500' : 'bg-rose-600 hover:bg-rose-500'}`}>
           {adjust.isPending ? 'Processing…' : `Confirm ${direction}`}
         </button>
       </div>
@@ -554,7 +554,7 @@ function TransactionsTab() {
       {/* Filters */}
       <div className="flex flex-wrap gap-3">
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
           <input className="input pl-9 w-56" placeholder="Filter by email…"
             value={email} onChange={(e) => { setEmail(e.target.value); setPage(1); }} />
         </div>
@@ -644,7 +644,7 @@ function TransactionsTab() {
       {/* Refund confirmation modal */}
       {refundTarget && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-          <div className="bg-white rounded-xl shadow-xl w-full max-w-md p-6 space-y-4">
+          <div className="bg-white rounded-lg shadow-xl w-full max-w-md p-6 space-y-4">
             <h3 className="text-lg font-semibold">Refund Transaction</h3>
             <div className="rounded-lg bg-ink-50 border border-ink-100 p-3 text-sm space-y-1">
               <div className="font-mono text-xs text-ink-500">{refundTarget.reference}</div>
@@ -796,7 +796,7 @@ function ServicesTab() {
                       <td className="px-4 py-3">
                         <button
                           onClick={() => { setRenameTarget(svc); setNewName(svc.name); }}
-                          className="p-1.5 rounded-lg text-ink-400 hover:text-ink-700 hover:bg-ink-100 transition"
+                          className="p-1.5 rounded-lg text-ink-500 hover:text-ink-700 hover:bg-ink-100 transition"
                           title="Rename">
                           <Pencil className="h-3.5 w-3.5" />
                         </button>
@@ -839,7 +839,7 @@ function ServicesTab() {
       {/* Markup / Pricing modal */}
       {markupTarget && (
         <Modal onClose={() => setMarkupTarget(null)}>
-          <h3 className="font-semibold text-lg dark:text-white">Pricing — {markupTarget.name}</h3>
+          <h3 className="font-semibold text-lg dark:text-white">Pricing · {markupTarget.name}</h3>
           <p className="text-sm text-ink-500 mt-0.5">Set your markup to control what customers pay and your profit.</p>
 
           {/* Markup input */}
@@ -849,7 +849,7 @@ function ServicesTab() {
               <input type="number" min="0" max="500" step="0.5"
                 className="input pr-8" value={markup}
                 onChange={(e) => setMarkup(e.target.value)} autoFocus />
-              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-400 text-sm">%</span>
+              <span className="absolute right-3 top-1/2 -translate-y-1/2 text-ink-500 text-sm">%</span>
             </div>
           </div>
 
@@ -859,7 +859,7 @@ function ServicesTab() {
             if (isNaN(pct) || pct < 0) return null;
             const EXAMPLES = [0.30, 0.50, 0.80, 1.00, 3.45, 6.99, 12.99];
             return (
-              <div className="mt-4 rounded-xl border border-ink-200 dark:border-ink-700 overflow-hidden">
+              <div className="mt-4 rounded-lg border border-ink-200 dark:border-ink-700 overflow-hidden">
                 <div className="px-4 py-2 bg-ink-50 dark:bg-ink-800 text-xs font-medium text-ink-500 uppercase tracking-wide">
                   Price preview
                 </div>
@@ -882,7 +882,7 @@ function ServicesTab() {
                           <td className="px-4 py-2 text-right font-mono font-medium">${charge.toFixed(2)}</td>
                           <td className="px-4 py-2 text-right font-mono font-semibold text-brand-600">
                             +${profit.toFixed(2)}
-                            <span className="text-xs text-ink-400 ml-1">({margin.toFixed(0)}%)</span>
+                            <span className="text-xs text-ink-500 ml-1">({margin.toFixed(0)}%)</span>
                           </td>
                         </tr>
                       );
@@ -947,7 +947,7 @@ function UserMessageModal({ user, onClose }: { user: AdminUser; onClose: () => v
         <button onClick={onClose} className="btn-outline">Cancel</button>
         <button onClick={() => send.mutate()} disabled={!subject.trim() || !body.trim() || send.isPending}
           className="btn-primary">
-          {send.isPending ? 'Sending…' : '✉ Send message'}
+          {send.isPending ? 'Sending…' : 'Send message'}
         </button>
       </div>
     </Modal>
@@ -968,7 +968,7 @@ function MessagesTab() {
       data: { subject, body, audience },
     }),
     onSuccess: (data) => {
-      setResult(`✅ Message queued for ${data.sent_to} users.`);
+      setResult(`Message queued for ${data.sent_to} users.`);
       setSubject(''); setBody('');
     },
     onError: (e) => toast.error((e as Error).message),
@@ -978,7 +978,7 @@ function MessagesTab() {
     <div className="space-y-6 max-w-2xl">
       <div className="card-pad space-y-4">
         <h3 className="font-semibold dark:text-white">Broadcast to users</h3>
-        <p className="text-sm text-ink-600 dark:text-ink-400">Send an email to a group of users. To message a single user, go to the Users tab and click ✉ Message.</p>
+        <p className="text-sm text-ink-600 dark:text-ink-400">Send an email to a group of users. To message a single user, go to the Users tab and click Message.</p>
         <div>
           <label className="label">Audience</label>
           <select className="input" value={audience} onChange={(e) => setAudience(e.target.value)}>
@@ -1003,7 +1003,7 @@ function MessagesTab() {
           onClick={() => { if (confirm(`Send to ${audience}? Cannot be undone.`)) broadcast.mutate(); }}
           disabled={!subject.trim() || !body.trim() || broadcast.isPending}
           className="btn-primary">
-          {broadcast.isPending ? 'Sending…' : '📢 Send broadcast'}
+          {broadcast.isPending ? 'Sending…' : 'Send broadcast'}
         </button>
       </div>
     </div>
@@ -1056,7 +1056,7 @@ function LiveChatTab() {
 
         <div className="flex items-center gap-3">
           <button onClick={save} disabled={!widgetId.trim()} className="btn-primary">
-            {saved ? '✓ Saved' : 'Save & apply'}
+            {saved ? 'Saved' : 'Save & apply'}
           </button>
           {widgetId && (
             <a href={`https://embed.tawk.to/${widgetId}`} target="_blank" rel="noreferrer"
@@ -1067,7 +1067,7 @@ function LiveChatTab() {
         </div>
 
         <div className="mt-4 p-3 rounded-lg bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-sm text-amber-800 dark:text-amber-400">
-          💡 For the widget to load on the live site, the Tawk.to Property ID also needs to be added to <code>index.html</code> in your codebase. Contact your developer to update the script tag.
+          For the widget to load on the live site, the Tawk.to Property ID also needs to be added to <code>index.html</code> in your codebase. Contact your developer to update the script tag.
         </div>
       </div>
 
@@ -1162,7 +1162,7 @@ function AppSettingsTab() {
           <label className="label">App logo</label>
 
           {displayLogo && (
-            <div className="flex items-center gap-3 p-3 rounded-xl border border-ink-100 dark:border-ink-700 bg-ink-50 dark:bg-ink-800">
+            <div className="flex items-center gap-3 p-3 rounded-lg border border-ink-100 dark:border-ink-700 bg-ink-50 dark:bg-ink-800">
               <img src={displayLogo} alt="Logo preview" className="h-12 w-12 rounded-lg object-contain bg-white border border-ink-200" />
               <div className="text-xs text-ink-500 dark:text-ink-400">
                 {preview ? 'File ready to save' : 'Current logo'}
@@ -1198,7 +1198,7 @@ function AppSettingsTab() {
           <label className="label">Favicon</label>
 
           {(faviconPreview ?? faviconUrl) && (
-            <div className="flex items-center gap-3 p-3 rounded-xl border border-ink-100 dark:border-ink-700 bg-ink-50 dark:bg-ink-800">
+            <div className="flex items-center gap-3 p-3 rounded-lg border border-ink-100 dark:border-ink-700 bg-ink-50 dark:bg-ink-800">
               <img src={faviconPreview ?? faviconUrl} alt="Favicon preview" className="h-8 w-8 rounded object-contain bg-white border border-ink-200" />
               <div className="text-xs text-ink-500 dark:text-ink-400">
                 {faviconPreview ? 'File ready to save' : 'Current favicon'}
@@ -1310,7 +1310,7 @@ function ProfitTab() {
           {/* By service */}
           <div>
             <h2 className="text-sm font-semibold text-ink-700 mb-3">Breakdown by service</h2>
-            <div className="overflow-x-auto rounded-xl border border-ink-200">
+            <div className="overflow-x-auto rounded-lg border border-ink-200">
               <table className="w-full text-sm">
                 <thead className="bg-ink-50 text-ink-500 text-xs uppercase tracking-wide">
                   <tr>
@@ -1325,7 +1325,7 @@ function ProfitTab() {
                 </thead>
                 <tbody className="divide-y divide-ink-100">
                   {data?.by_service.length === 0 && (
-                    <tr><td colSpan={7} className="px-4 py-6 text-center text-ink-400">No completed orders in this period.</td></tr>
+                    <tr><td colSpan={7} className="px-4 py-6 text-center text-ink-500">No completed orders in this period.</td></tr>
                   )}
                   {data?.by_service.map((row) => (
                     <tr key={row.name} className="hover:bg-ink-50 transition">
@@ -1334,7 +1334,7 @@ function ProfitTab() {
                       <td className="px-4 py-3 text-right">{row.orders}</td>
                       <td className="px-4 py-3 text-right">{money(row.revenue_minor)}</td>
                       <td className="px-4 py-3 text-right text-ink-500">
-                        {row.cost_minor > 0 ? money(row.cost_minor) : <span className="text-ink-300">—</span>}
+                        {row.cost_minor > 0 ? money(row.cost_minor) : <span className="text-ink-700">—</span>}
                       </td>
                       <td className="px-4 py-3 text-right font-medium text-brand-700">{money(row.profit_minor)}</td>
                       <td className="px-4 py-3 text-right">
@@ -1350,8 +1350,8 @@ function ProfitTab() {
               </table>
             </div>
             {data?.by_service.some((r) => r.cost_minor === 0) && (
-              <p className="text-xs text-ink-400 mt-2">
-                — Cost shown as — for utility bills (Flutterwave charges NGN directly; FX spread is the margin).
+              <p className="text-xs text-ink-500 mt-2">
+               , Cost shown as, for utility bills (Flutterwave charges NGN directly; FX spread is the margin).
               </p>
             )}
           </div>
@@ -1360,7 +1360,7 @@ function ProfitTab() {
           {data && data.by_day.length > 0 && (
             <div>
               <h2 className="text-sm font-semibold text-ink-700 mb-3">Daily summary</h2>
-              <div className="overflow-x-auto rounded-xl border border-ink-200">
+              <div className="overflow-x-auto rounded-lg border border-ink-200">
                 <table className="w-full text-sm">
                   <thead className="bg-ink-50 text-ink-500 text-xs uppercase tracking-wide">
                     <tr>
@@ -1430,7 +1430,7 @@ function AuditLogTab() {
     <div className="space-y-4">
       <div className="flex flex-wrap gap-3">
         <div className="relative flex-1 max-w-sm">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
           <input className="input pl-9" placeholder="Search by user, email, or description…"
             value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         </div>
@@ -1543,7 +1543,7 @@ function HealthTab() {
       ) : (
         <>
           {allUp !== undefined && (
-            <div className={`flex items-center gap-2 px-4 py-3 rounded-xl text-sm font-medium ${
+            <div className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-medium ${
               allUp
                 ? 'bg-emerald-50 dark:bg-emerald-900/20 text-emerald-700 dark:text-emerald-400'
                 : 'bg-rose-50 dark:bg-rose-900/20 text-rose-700 dark:text-rose-400'
@@ -1639,7 +1639,7 @@ function ReferralsTab() {
                 <tr><td colSpan={5} className="px-4 py-8 text-center text-ink-500">No referrals recorded yet.</td></tr>
               ) : data!.top_referrers.map((r, i) => (
                 <tr key={r.user_email} className="hover:bg-ink-50/50 dark:hover:bg-ink-800/50">
-                  <td className="px-4 py-3 text-ink-400 text-sm font-mono">{i + 1}</td>
+                  <td className="px-4 py-3 text-ink-500 text-sm font-mono">{i + 1}</td>
                   <td className="px-4 py-3">
                     <div className="font-medium text-sm">{r.user_name}</div>
                     <div className="text-xs text-ink-500">{r.user_email}</div>
@@ -1654,7 +1654,7 @@ function ReferralsTab() {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-ink-400 mt-2">Commission = $1.00 × number of referred users who completed their first order.</p>
+        <p className="text-xs text-ink-500 mt-2">Commission = $1.00 × number of referred users who completed their first order.</p>
       </div>
     </div>
   );
@@ -1691,20 +1691,20 @@ function AnalyticsTab() {
         {stats ? (
           <div className="space-y-2">
             <div>
-              <div className="text-xs text-ink-400 mb-0.5">Revenue (GMV)</div>
+              <div className="text-xs text-ink-500 mb-0.5">Revenue (GMV)</div>
               <div className="text-xl font-semibold text-ink-900 dark:text-white">{formatMoney(stats.revenue_minor)}</div>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-ink-100 dark:border-ink-800">
               <div>
-                <div className="text-xs text-ink-400">Profit</div>
+                <div className="text-xs text-ink-500">Profit</div>
                 <div className="text-sm font-semibold text-brand-700 dark:text-brand-400">{formatMoney(stats.profit_minor)}</div>
               </div>
               <div>
-                <div className="text-xs text-ink-400">Deposits</div>
+                <div className="text-xs text-ink-500">Deposits</div>
                 <div className="text-sm font-semibold text-ink-700 dark:text-ink-300">{formatMoney(stats.funding_minor)}</div>
               </div>
             </div>
-            <div className="text-xs text-ink-400">{stats.orders} completed orders</div>
+            <div className="text-xs text-ink-500">{stats.orders} completed orders</div>
           </div>
         ) : (
           <div className="animate-pulse space-y-2">
@@ -1769,8 +1769,8 @@ function AnalyticsTab() {
                 <tr><td colSpan={5} className="px-4 py-8 text-center text-ink-500">No completed orders in this period.</td></tr>
               ) : (spenders.data ?? []).map((s, i) => (
                 <tr key={s.email} className="hover:bg-ink-50/50 dark:hover:bg-ink-800/50">
-                  <td className="px-4 py-3 text-ink-400 font-mono text-sm w-10">
-                    {i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : <span className="ml-1">{i + 1}</span>}
+                  <td className="px-4 py-3 text-ink-500 font-mono text-sm w-10">
+                    <span className="ml-1 tabular-nums">{i + 1}</span>
                   </td>
                   <td className="px-4 py-3 font-medium">{s.name}</td>
                   <td className="px-4 py-3 text-ink-500 text-xs">{s.email}</td>
@@ -1783,7 +1783,7 @@ function AnalyticsTab() {
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-ink-400 mt-2">Only completed service orders are counted. Wallet top-ups are not included.</p>
+        <p className="text-xs text-ink-500 mt-2">Only completed service orders are counted. Wallet top-ups are not included.</p>
       </div>
     </div>
   );
@@ -1942,7 +1942,7 @@ function ProxyAdminTab() {
       {subTab === 'overview' && (
         <div className="space-y-4">
           <div className="flex justify-end items-center gap-3">
-            <p className="text-xs text-ink-400">Import proxy list from Decodo dashboard (JSON or CSV):</p>
+            <p className="text-xs text-ink-500">Import proxy list from Decodo dashboard (JSON or CSV):</p>
             <label className={`btn-outline text-sm flex items-center gap-2 cursor-pointer ${syncListings.isPending ? 'opacity-50 pointer-events-none' : ''}`}>
               <RotateCcw className={`h-4 w-4 ${syncListings.isPending ? 'animate-spin' : ''}`} />
               {syncListings.isPending ? 'Importing…' : 'Import Proxy Listings'}
@@ -2197,16 +2197,16 @@ type ApiKeyEntry = {
 };
 
 const SERVICE_GROUPS = [
-  { id: 'fivesim',     label: '5sim',         icon: '📱', color: 'bg-violet-50 border-violet-200 dark:bg-violet-900/20 dark:border-violet-800' },
-  { id: 'smsactivate', label: 'SMS Activate', icon: '💬', color: 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800' },
-  { id: 'smsman',      label: 'SMS Man',      icon: '📨', color: 'bg-cyan-50 border-cyan-200 dark:bg-cyan-900/20 dark:border-cyan-800' },
-  { id: 'smspool',     label: 'SMSPool',      icon: '🌊', color: 'bg-teal-50 border-teal-200 dark:bg-teal-900/20 dark:border-teal-800' },
-  { id: 'pvadeals',   label: 'PVADeals',     icon: '🏷️', color: 'bg-indigo-50 border-indigo-200 dark:bg-indigo-900/20 dark:border-indigo-800' },
-  { id: 'flutterwave', label: 'Flutterwave',  icon: '💳', color: 'bg-orange-50 border-orange-200 dark:bg-orange-900/20 dark:border-orange-800' },
+  { id: 'fivesim',     label: '5sim',         icon: '', color: 'bg-violet-50 border-violet-200 dark:bg-violet-900/20 dark:border-violet-800' },
+  { id: 'smsactivate', label: 'SMS Activate', icon: '', color: 'bg-blue-50 border-blue-200 dark:bg-blue-900/20 dark:border-blue-800' },
+  { id: 'smsman',      label: 'SMS Man',      icon: '', color: 'bg-cyan-50 border-cyan-200 dark:bg-cyan-900/20 dark:border-cyan-800' },
+  { id: 'smspool',     label: 'SMSPool',      icon: '', color: 'bg-teal-50 border-teal-200 dark:bg-teal-900/20 dark:border-teal-800' },
+  { id: 'pvadeals',   label: 'PVADeals',     icon: '', color: 'bg-indigo-50 border-indigo-200 dark:bg-indigo-900/20 dark:border-indigo-800' },
+  { id: 'flutterwave', label: 'Flutterwave',  icon: '', color: 'bg-orange-50 border-orange-200 dark:bg-orange-900/20 dark:border-orange-800' },
   { id: 'nowpayments', label: 'NOWPayments',  icon: '₿',  color: 'bg-yellow-50 border-yellow-200 dark:bg-yellow-900/20 dark:border-yellow-800' },
-  { id: 'reloadly',    label: 'Reloadly',     icon: '🎁', color: 'bg-pink-50 border-pink-200 dark:bg-pink-900/20 dark:border-pink-800' },
-  { id: 'decodo',       label: 'Decodo Proxy',  icon: '🔒', color: 'bg-slate-50 border-slate-200 dark:bg-slate-900/20 dark:border-slate-700' },
-  { id: 'textverified', label: 'TextVerified',  icon: '✅', color: 'bg-emerald-50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800' },
+  { id: 'reloadly',    label: 'Reloadly',     icon: '', color: 'bg-pink-50 border-pink-200 dark:bg-pink-900/20 dark:border-pink-800' },
+  { id: 'decodo',       label: 'Decodo Proxy',  icon: '', color: 'bg-slate-50 border-slate-200 dark:bg-slate-900/20 dark:border-slate-700' },
+  { id: 'textverified', label: 'TextVerified',  icon: '', color: 'bg-emerald-50 border-emerald-200 dark:bg-emerald-900/20 dark:border-emerald-800' },
 ];
 
 function ApiKeysTab() {
@@ -2280,18 +2280,18 @@ function ApiKeysTab() {
       </div>
 
       {isLoading ? (
-        <div className="text-sm text-ink-400 py-8 text-center">Loading…</div>
+        <div className="text-sm text-ink-500 py-8 text-center">Loading…</div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2">
           {SERVICE_GROUPS.map(group => {
             const entries = byGroup(group.id);
             if (!entries.length) return null;
             return (
-              <div key={group.id} className={`rounded-xl border p-4 space-y-3 ${group.color}`}>
+              <div key={group.id} className={`rounded-lg border p-4 space-y-3 ${group.color}`}>
                 <div className="flex items-center gap-2">
                   <span className="text-xl">{group.icon}</span>
                   <span className="font-semibold text-sm dark:text-white">{group.label}</span>
-                  <span className="ml-auto text-xs text-ink-400">
+                  <span className="ml-auto text-xs text-ink-500">
                     {entries.filter(e => e.has_value).length}/{entries.length} set
                   </span>
                 </div>
@@ -2309,7 +2309,7 @@ function ApiKeysTab() {
                           </div>
                           {entry.has_value && !editing && (
                             <button onClick={() => removeKey(entry)} disabled={removing[id]}
-                              className="p-1 text-ink-400 hover:text-red-500 transition shrink-0">
+                              className="p-1 text-ink-500 hover:text-red-500 transition shrink-0">
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
                           )}
@@ -2322,7 +2322,7 @@ function ApiKeysTab() {
                             </code>
                             {entry.is_secret && (
                               <button onClick={() => setShowVal(v => ({ ...v, [id]: !v[id] }))}
-                                className="text-ink-400 hover:text-ink-600 shrink-0">
+                                className="text-ink-500 hover:text-ink-600 shrink-0">
                                 {shown ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                               </button>
                             )}
@@ -2347,13 +2347,13 @@ function ApiKeysTab() {
                             </button>
                             {editing && (
                               <button onClick={() => setEditVal(v => { const n = { ...v }; delete n[id]; return n; })}
-                                className="text-xs text-ink-400 hover:text-ink-600 shrink-0">Cancel</button>
+                                className="text-xs text-ink-500 hover:text-ink-600 shrink-0">Cancel</button>
                             )}
                           </div>
                         )}
 
                         {entry.updated_at && (
-                          <p className="text-[10px] text-ink-400">Updated {formatDate(entry.updated_at)}</p>
+                          <p className="text-[10px] text-ink-500">Updated {formatDate(entry.updated_at)}</p>
                         )}
                       </div>
                     );
@@ -2366,9 +2366,9 @@ function ApiKeysTab() {
       )}
 
       {/* Add credentials for a new / future service provider */}
-      <div className="rounded-xl border border-dashed border-ink-300 dark:border-ink-600 p-5 space-y-4">
+      <div className="rounded-lg border border-dashed border-ink-300 dark:border-ink-600 p-5 space-y-4">
         <div className="flex items-center gap-2">
-          <Plus className="h-4 w-4 text-ink-400" />
+          <Plus className="h-4 w-4 text-ink-500" />
           <span className="font-semibold text-sm dark:text-white">Add new service / future provider</span>
         </div>
         <p className="text-xs text-ink-500 leading-relaxed">

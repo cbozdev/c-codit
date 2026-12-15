@@ -13,7 +13,7 @@ class ServiceOrder extends Model
 
     protected $fillable = [
         'public_id', 'user_id', 'service_id', 'transaction_id',
-        'status', 'amount_minor', 'currency',
+        'status', 'amount_minor', 'cost_minor', 'currency',
         'provider_order_id', 'request', 'provider_response', 'delivery',
         'idempotency_key', 'failure_reason',
         'provisioned_at', 'refunded_at',

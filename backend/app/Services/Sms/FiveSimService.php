@@ -174,11 +174,11 @@ class FiveSimService implements SmsNumberProvider
 
         if ($res->status() === 401) {
             Log::error('5sim.purchase.auth_failed');
-            throw new RuntimeException('5sim authentication failed — check FIVESIM_API_KEY.');
+            throw new RuntimeException('5sim authentication failed, check FIVESIM_API_KEY.');
         }
 
         if (!$res->successful()) {
-            throw new RuntimeException('5sim API error: HTTP ' . $res->status() . ' — ' . substr($res->body(), 0, 200));
+            throw new RuntimeException('5sim API error: HTTP ' . $res->status() . ': ' . substr($res->body(), 0, 200));
         }
 
         $body = $res->json();

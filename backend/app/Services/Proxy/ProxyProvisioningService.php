@@ -805,6 +805,11 @@ class ProxyProvisioningService
 
         if (! empty($creds['username'])) $sub->username = $creds['username'];
         if (! empty($creds['password'])) $sub->setPassword($creds['password']);
+        // Decodo residential moved to the single backconnect port 7000; old proxies were
+        // issued 10000/10001, so a refresh also moves them to the working port.
+        if ($sub->provider === 'decodo' && str_starts_with((string) $sub->proxy_type, 'residential')) {
+            $sub->port = 7000;
+        }
         $sub->save();
 
         ProxyUsageLog::create([

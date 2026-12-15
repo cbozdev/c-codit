@@ -38,7 +38,7 @@ export default function VerifyEmailPage() {
   return (
     <div className="min-h-screen grid place-items-center bg-aurora p-6">
       <div className="card-pad max-w-md w-full text-center">
-        <Logo className="mx-auto" />
+        <Link to="/" aria-label="C-codit home" className="inline-block"><Logo className="mx-auto" /></Link>
         {state === 'pending' && (
           <>
             <Loader2 className="h-10 w-10 mx-auto mt-6 animate-spin text-brand-500" />

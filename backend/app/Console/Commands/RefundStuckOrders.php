@@ -42,7 +42,7 @@ class RefundStuckOrders extends Command
         );
 
         if ($this->option('dry-run')) {
-            $this->warn('Dry run — no changes made.');
+            $this->warn('Dry run, no changes made.');
             return 0;
         }
 
@@ -73,11 +73,11 @@ class RefundStuckOrders extends Command
                     $wallets->refundSuspense(
                         $holdTx,
                         'svcrefund:'.$order->public_id,
-                        'Provider failed — order stuck in provisioning',
+                        'Provider failed, order stuck in provisioning',
                     );
                     $order->update([
                         'status'         => 'refunded',
-                        'failure_reason' => 'Order stuck in provisioning — auto-refunded',
+                        'failure_reason' => 'Order stuck in provisioning, auto-refunded',
                         'refunded_at'    => now(),
                     ]);
                 });

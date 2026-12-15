@@ -164,7 +164,7 @@ class AdminController extends Controller
                 $dir = strtoupper((string) $request->input('direction'));
                 Mail::raw(
                     "Admin wallet adjustment alert:\n\nAdmin: {$admin->name} ({$admin->email})\nUser: {$user->name} ({$user->email})\nDirection: {$dir}\nAmount: {$amount->currency} {$amount->amountMinor}\nReason: {$request->input('reason')}\nTime: " . now()->toDateTimeString(),
-                    fn ($m) => $m->to($adminEmail)->subject("[C-codit Alert] Large wallet {$dir} — {$amount->currency} " . number_format($amount->amountMinor / 100, 2))
+                    fn ($m) => $m->to($adminEmail)->subject("[C-codit Alert] Large wallet {$dir}: {$amount->currency} " . number_format($amount->amountMinor / 100, 2))
                 );
             } catch (\Throwable) {}
         }
@@ -994,22 +994,28 @@ class AdminController extends Controller
         ]);
     }
 
-    /** GET /admin/flutterwave-data-debug — shows raw Flutterwave data plan catalog */
+    /**
+     * GET /admin/flutterwave-data-debug
+     * What Flutterwave's bill catalog offers this merchant account: billers per
+     * category and how many items each has. Never returns any part of the API key.
+     */
     public function flutterwaveDataDebug()
     {
+        $bills = app(\App\Services\FlutterwaveBillsService::class);
         $key = (string) config('services.flutterwave.secret_key');
-        $res = Http::withToken($key)
-            ->acceptJson()
-            ->get('https://api.flutterwave.com/v3/bill-categories', ['country' => 'NG', 'type' => 'data_bundle']);
-
-        $mode = str_contains(strtolower($key), 'test') ? 'TEST' : 'LIVE';
-
-        return ApiResponse::ok([
-            'key_mode'     => $mode,
-            'key_prefix'   => substr($key, 0, 15) . '...',
-            'http_status'  => $res->status(),
-            'items_count'  => count($res->json('data') ?? []),
-            'first_10'     => array_slice($res->json('data') ?? [], 0, 10),
-        ]);
+        $out = ['key_mode' => str_contains(strtolower($key), 'test') ? 'TEST' : 'LIVE', 'categories' => []];
+        foreach (['AIRTIME', 'MOBILEDATA', 'CABLEBILLS', 'UTILITYBILLS'] as $cat) {
+            try {
+                \Illuminate\Support\Facades\Cache::forget("flw:billers:{$cat}");
+                $billers = $bills->billers($cat);
+                $out['categories'][$cat] = array_map(function ($b) use ($bills) {
+                    try { $n = count($bills->items($b['biller_code'])); } catch (\Throwable $e) { $n = 'error: '.$e->getMessage(); }
+                    return ['biller_code' => $b['biller_code'], 'name' => $b['name'], 'items' => $n];
+                }, array_slice($billers, 0, 40));
+            } catch (\Throwable $e) {
+                $out['categories'][$cat] = 'error: '.$e->getMessage();
+            }
+        }
+        return ApiResponse::ok($out);
     }
 }

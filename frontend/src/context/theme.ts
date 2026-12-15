@@ -1,30 +1,18 @@
 import { create } from 'zustand';
 
+// C-codit uses one bright theme everywhere. The store is kept so existing
+// imports keep working; there is no theme switch in the UI.
 type ThemeState = {
   dark: boolean;
   toggle: () => void;
   setDark: (v: boolean) => void;
 };
 
-const saved = localStorage.getItem('ccodit_theme');
-const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-const initial = saved ? saved === 'dark' : prefersDark;
+document.documentElement.classList.remove('dark');
+try { localStorage.removeItem('ccodit_theme'); } catch { /* storage blocked */ }
 
-if (initial) document.documentElement.classList.add('dark');
-
-export const useTheme = create<ThemeState>((set) => ({
-  dark: initial,
-  toggle: () => set((s) => {
-    const next = !s.dark;
-    if (next) document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
-    localStorage.setItem('ccodit_theme', next ? 'dark' : 'light');
-    return { dark: next };
-  }),
-  setDark: (v) => set(() => {
-    if (v) document.documentElement.classList.add('dark');
-    else document.documentElement.classList.remove('dark');
-    localStorage.setItem('ccodit_theme', v ? 'dark' : 'light');
-    return { dark: v };
-  }),
+export const useTheme = create<ThemeState>(() => ({
+  dark: false,
+  toggle: () => {},
+  setDark: () => {},
 }));

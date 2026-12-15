@@ -4,19 +4,33 @@
     <meta charset="UTF-8" />
     <link rel="icon" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#0c4e35" />
-    <meta name="description" content="C-codit — virtual numbers, eSIM, gift cards & utility bills with a built-in wallet." />
+    <meta name="theme-color" content="#faf9f6" />
+    <meta name="description" content="Fund one wallet by card or crypto and buy virtual phone numbers, proxies and airtime. Free account, automatic refunds on failed orders." />
+    <link rel="canonical" href="https://c-codit.com/" />
+    <link rel="apple-touch-icon" href="/pwa-192x192.png" />
     <!-- Security headers via meta -->
     <meta http-equiv="X-Content-Type-Options" content="nosniff" />
     <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
-    <!-- Open Graph -->
-    <meta property="og:title" content="C-codit — digital services, one wallet" />
-    <meta property="og:description" content="Virtual numbers, gift cards, utility bills and eSIM — all from one wallet." />
+    <!-- Social sharing -->
+    <meta property="og:site_name" content="C-codit" />
     <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://c-codit.com/" />
+    <meta property="og:title" content="C-codit: virtual numbers, proxies and airtime from one wallet" />
+    <meta property="og:description" content="Fund one wallet by card or crypto and pay for the digital services you use every day. Free account, automatic refunds." />
+    <meta property="og:image" content="https://c-codit.com/og-image.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="C-codit: virtual numbers, proxies and airtime from one wallet" />
+    <meta name="twitter:description" content="Fund one wallet by card or crypto and pay for the digital services you use every day." />
+    <meta name="twitter:image" content="https://c-codit.com/og-image.png" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"Organization","name":"C-codit","url":"https://c-codit.com","logo":"https://c-codit.com/pwa-512x512.png","email":"support@c-codit.com","contactPoint":{"@type":"ContactPoint","contactType":"customer support","email":"support@c-codit.com"}}
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <title>C-codit — digital services, one wallet</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <title>C-codit: virtual numbers, proxies and airtime from one wallet</title>
   </head>
   <body class="bg-ink-50 text-ink-900 antialiased">
     <div id="root"></div>
@@ -24,6 +38,8 @@
     <!--Start of Tawk.to Script-->
     <script type="text/javascript">
     var Tawk_API=Tawk_API||{}, Tawk_LoadStart=new Date();
+    // Keep the chat bubble above the app's bottom tab bar on phones.
+    Tawk_API.customStyle = { visibility: { mobile: { position: 'br', xOffset: 12, yOffset: 76 }, desktop: { position: 'br', xOffset: 20, yOffset: 20 } } };
     (function(){
     var s1=document.createElement("script"),s0=document.getElementsByTagName("script")[0];
     s1.async=true;

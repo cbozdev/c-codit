@@ -128,6 +128,22 @@ class NowPaymentsService implements PaymentGateway
 
         $paymentStatus = $body['payment_status'] ?? 'waiting';
 
+        // The payment id can come from an incoming IPN, so it must be proved to belong to THIS
+        // top-up: NowPayments has to report our own order_id (and invoice, when it gives one).
+        // Without this, a forged IPN could point an unpaid top-up at somebody else's paid one.
+        $belongsHere = (string) ($body['order_id'] ?? '') === (string) $payment->provider_reference;
+        $invoiceId   = (string) (($payment->metadata['invoice_id'] ?? '') ?: '');
+        if ($belongsHere && $invoiceId !== '' && isset($body['invoice_id']) && (string) $body['invoice_id'] !== $invoiceId) {
+            $belongsHere = false;
+        }
+        if (! $belongsHere) {
+            Log::channel('payments')->warning('nowpayments.verify.order_mismatch', [
+                'payment'    => $payment->public_id ?? $payment->id,
+                'payment_id' => $paymentId,
+            ]);
+            return ['status' => 'pending'];
+        }
+
         return [
             'status'              => $this->mapStatus($paymentStatus),
             'provider_payment_id' => (string) ($body['payment_id'] ?? $paymentId),

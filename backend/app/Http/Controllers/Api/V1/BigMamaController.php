@@ -105,7 +105,7 @@ class BigMamaController extends Controller
             }
         } catch (\Throwable $e) {
             $this->wallets->refundSuspense($holdTx, 'bigmama_refund:' . $idempKey, $e->getMessage());
-            return ApiResponse::fail('Lease failed: ' . $e->getMessage(), null, 422);
+            return ApiResponse::fail($e instanceof \RuntimeException ? $e->getMessage() : 'The proxy could not be leased. Your wallet was not charged.', null, 422);
         }
 
         $sub = DB::transaction(function () use (
@@ -205,14 +205,26 @@ class BigMamaController extends Controller
         try {
             $this->bigMama->refundLease($leaseId);
         } catch (\Throwable $e) {
+            // Only refund the wallet when BigMama has actually refunded the lease to us.
             Log::warning('bigmama.refund.provider_failed', ['lease' => $leaseId, 'error' => $e->getMessage()]);
-            // Continue — mark cancelled locally and refund wallet
+            return ApiResponse::fail('The provider did not accept a refund for this lease, so no refund was made. Contact support if the proxy is not working.', null, 409);
         }
 
-        $amountMinor = (int) ($sub->config['amount_minor'] ?? 0);
+        // BigMama refunds only the current one-day lease, so a multi-day purchase gets back the
+        // current day plus the days not reached yet, never the days already used.
+        $paidMinor   = (int) ($sub->config['amount_minor'] ?? 0);
+        $paidDays    = max(1, (int) ($sub->duration_days ?: 1));
+        $daysLeft    = $sub->expires_at ? (int) ceil(max(0, now()->diffInMinutes($sub->expires_at, false)) / 1440) : 1;
+        $daysLeft    = min($paidDays, max(1, $daysLeft));
+        $amountMinor = intdiv($paidMinor * $daysLeft, $paidDays);
 
-        DB::transaction(function () use ($sub, $request, $amountMinor) {
-            $sub->update(['status' => 'cancelled']);
+        $done = DB::transaction(function () use ($sub, $request, $amountMinor) {
+            // Lock the row so two refund clicks at once cannot both pass.
+            $locked = ProxySubscription::whereKey($sub->id)->lockForUpdate()->first();
+            if (! $locked || $locked->status !== 'active') {
+                return false;
+            }
+            $locked->update(['status' => 'cancelled']);
 
             if ($amountMinor > 0) {
                 $wallet = $this->wallets->getOrCreate($request->user(), 'USD');
@@ -238,7 +250,12 @@ class BigMamaController extends Controller
                 'subscription_id' => $sub->public_id,
                 'amount_minor'    => $amountMinor,
             ]);
+            return true;
         });
+
+        if (! $done) {
+            return ApiResponse::fail('This lease is not active.', null, 422);
+        }
 
         return ApiResponse::ok(null, 'Lease cancelled and wallet refunded.');
     }

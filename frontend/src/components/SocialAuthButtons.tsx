@@ -46,7 +46,7 @@ function GoogleButton({ loading, redirectTo }: { loading: boolean; redirectTo: s
       type="button"
       disabled={loading}
       onClick={() => login()}
-      className="flex w-full items-center justify-center gap-3 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-medium text-ink-800 shadow-sm transition hover:bg-ink-50 disabled:opacity-50"
+      className="flex w-full items-center justify-center gap-3 rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-medium text-ink-800 shadow-sm transition hover:bg-ink-50 disabled:opacity-50"
     >
       <svg width="18" height="18" viewBox="0 0 48 48" fill="none">
         <path d="M43.611 20.083H42V20H24v8h11.303c-1.649 4.657-6.08 8-11.303 8-6.627 0-12-5.373-12-12s5.373-12 12-12c3.059 0 5.842 1.154 7.961 3.039l5.657-5.657C34.046 6.053 29.268 4 24 4 12.955 4 4 12.955 4 24s8.955 20 20 20 20-8.955 20-20c0-1.341-.138-2.65-.389-3.917z" fill="#FFC107"/>
@@ -117,7 +117,7 @@ export function SocialAuthButtons({ redirectTo = '/dashboard' }: Props) {
     <div className="space-y-3">
       <div className="relative flex items-center">
         <div className="flex-1 border-t border-ink-200" />
-        <span className="px-3 text-xs text-ink-400">or continue with</span>
+        <span className="px-3 text-xs text-ink-500">or continue with</span>
         <div className="flex-1 border-t border-ink-200" />
       </div>
 
@@ -128,7 +128,7 @@ export function SocialAuthButtons({ redirectTo = '/dashboard' }: Props) {
           type="button"
           disabled={loading}
           onClick={loginWithApple}
-          className="flex w-full items-center justify-center gap-3 rounded-xl border border-ink-200 bg-white px-4 py-2.5 text-sm font-medium text-ink-800 shadow-sm transition hover:bg-ink-50 disabled:opacity-50"
+          className="flex w-full items-center justify-center gap-3 rounded-lg border border-ink-200 bg-white px-4 py-2.5 text-sm font-medium text-ink-800 shadow-sm transition hover:bg-ink-50 disabled:opacity-50"
         >
           <svg width="17" height="17" viewBox="0 0 814 1000" fill="currentColor">
             <path d="M788.1 340.9c-5.8 4.5-108.2 62.2-108.2 190.5 0 148.4 130.3 200.9 134.2 202.2-.6 3.2-20.7 71.9-68.7 141.9-42.8 61.6-87.5 123.1-155.5 123.1s-85.5-39.5-164-39.5c-76 0-103.7 40.8-165.9 40.8s-105-37.6-166.9-112.3C141 399 177.4 157.6 304.9 79.2c41.5-26.2 91.7-38.8 142.8-38.8 52 0 98.3 18.3 138.5 18.3 39.6 0 90.5-20.7 145.4-20.7 26.4.1 102.4 4 154.6 73.9zm-195.1-153.5c24.5-30.5 42.6-73.7 42.6-117 0-5.8-.5-11.7-1.5-16.9-40.6 1.5-88.4 27.2-117.1 61.7-21.9 25.7-41.2 66.1-41.2 108.5 0 6.5 1 13 1.5 15 2.5.5 6.5 1 10.5 1 36.5 0 81.3-24.2 105.2-52.3z"/>

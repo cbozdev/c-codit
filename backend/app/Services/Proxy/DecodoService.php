@@ -172,18 +172,7 @@ class DecodoService
         [$host, $port] = $this->resolveEndpoint($proxyType, $protocol, $sessionType);
         $resolvedIp = $this->resolveIp($host);
 
-        // Port 10001 handles stickiness natively — don't add session-xxx to the username.
-        // Including session-xxx on port 10001 conflicts with state targeting.
-        $isResidentialSticky = str_starts_with($proxyType, 'residential')
-            && in_array($sessionType, ['sticky', 'static'], true);
-
-        $gatewayUsername = $this->buildGatewayUsername(
-            $username,
-            $country,
-            $state,
-            $isResidentialSticky ? 'rotating' : $sessionType,
-            $sessionId,
-        );
+        $gatewayUsername = $this->buildGatewayUsername($username, $country, $state, $sessionType, $sessionId);
 
         Log::info('decodo.gateway_credential_provisioned', [
             'proxy_type'      => $proxyType,
@@ -423,12 +412,12 @@ class DecodoService
             if (str_contains($msg, 'Connection refused') || str_contains($msg, 'timed out') || str_contains($msg, 'cURL error 7') || str_contains($msg, 'cURL error 28')) {
                 return [
                     'success' => false,
-                    'error'   => 'Server cannot reach the proxy host (outbound port restricted by hosting). Your proxy credentials are valid — test them directly from your device.',
+                    'error'   => 'Server cannot reach the proxy host (outbound port restricted by hosting). Your proxy credentials are valid, test them directly from your device.',
                 ];
             }
         }
 
-        return ['success' => false, 'error' => 'Proxy test failed — credentials may be invalid or proxy is offline.'];
+        return ['success' => false, 'error' => 'Proxy test failed, credentials may be invalid or proxy is offline.'];
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
@@ -457,16 +446,13 @@ class DecodoService
             default                                    => 'gate.decodo.com',
         };
 
-        // Residential sticky sessions use port 10001 (endpoint:port stickiness).
-        // Session-ID-based stickiness on port 10000 is not supported with state targeting.
-        $isResidentialSticky = str_starts_with($proxyType, 'residential')
-            && in_array($sessionType, ['sticky', 'static'], true);
-
-        $port = match (true) {
-            $protocol === 'socks5' => 7000,
-            $isResidentialSticky   => 10001,
-            default                => 10000,
-        };
+        // Residential: one backconnect port for HTTP(S) and SOCKS5 (help.decodo.com, Advanced
+        // Parameters). Stickiness comes from session-ID + sessionduration in the username,
+        // not from the port: a shared sticky port gave every sticky customer the same IP,
+        // which changed every 10 minutes.
+        $port = str_starts_with($proxyType, 'residential')
+            ? 7000
+            : ($protocol === 'socks5' ? 7000 : 10000);
 
         // Always store the hostname — Decodo rotates gateway IPs so a
         // DNS-resolved IP becomes stale within hours.
@@ -489,11 +475,15 @@ class DecodoService
         }
 
         if ($state && $country === 'us') {
-            $parts[] = "state-{$state}";
+            // Decodo wants "state-us_california", not "state-ca".
+            $name    = ProxyEmpireService::US_STATES[strtolower($state)] ?? strtolower($state);
+            $parts[] = 'state-us_' . str_replace('+', '_', $name);
         }
 
         if (in_array($sessionType, ['sticky', 'static'], true)) {
+            // Keep the same IP for up to 24 h (Decodo maximum); default would be 10 minutes.
             $parts[] = "session-{$sessionId}";
+            $parts[] = 'sessionduration-1440';
         }
 
         return implode('-', $parts);

@@ -2,399 +2,375 @@
 
 namespace App\Services;
 
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use RuntimeException;
 
 /**
- * Flutterwave Bills Payment API v3.
- * Docs: https://developer.flutterwave.com/reference/endpoints/bills
+ * Flutterwave bill payments (airtime, data, electricity, cable TV), Nigeria.
  *
- * Correct endpoint: POST /v3/bills
- * Correct biller codes from Flutterwave docs.
+ * Billers and their items are read from Flutterwave's live catalog and cached,
+ * instead of hard-coding biller codes (the old hard-coded codes pointed some
+ * electricity payments at TV billers). Endpoints used:
+ *   GET  /v3/bills/{category}/billers?country=NG    AIRTIME | MOBILEDATA | CABLEBILLS | UTILITYBILLS
+ *   GET  /v3/billers/{biller_code}/items
+ *   GET  /v3/bill-items/{item_code}/validate?code={biller_code}&customer=...
+ *   POST /v3/billers/{biller_code}/items/{item_code}/payment
+ *   GET  /v3/bills/{reference}
  */
 class FlutterwaveBillsService
 {
     private string $baseUrl = 'https://api.flutterwave.com/v3';
     private string $secretKey;
+    private const CATALOG_TTL = 21600; // 6 hours
+
+    /** Name fragments used to find each network / provider / disco in the catalog. */
+    private const NETWORKS = [
+        'MTN'     => ['mtn'],
+        'Airtel'  => ['airtel'],
+        'Glo'     => ['glo'],
+        '9mobile' => ['9mobile', 'etisalat', 't2'],
+    ];
+    private const TV = [
+        'DSTV'      => ['dstv'],
+        'GOtv'      => ['gotv'],
+        'Showmax'   => ['showmax'],
+        'StarTimes' => ['startimes', 'star times'],
+    ];
+    private const DISCOS = [
+        'EKEDC'  => ['eko'],
+        'IKEDC'  => ['ikeja'],
+        'AEDC'   => ['abuja'],
+        'PHEDC'  => ['port harcourt', 'phed'],
+        'EEDC'   => ['enugu'],
+        'BEDC'   => ['benin'],
+        'KEDCO'  => ['kano'],
+        'IBEDC'  => ['ibadan'],
+        'JED'    => ['jos'],
+        'KAEDCO' => ['kaduna'],
+        'YEDC'   => ['yola'],
+    ];
 
     public function __construct()
     {
         $this->secretKey = (string) config('services.flutterwave.secret_key');
     }
 
-    private function post(string $path, array $data): array
+    // ─── HTTP ────────────────────────────────────────────────────────────────
+
+    private function client()
     {
-        Log::channel('payments')->info('flutterwave_bills.request', [
-            'path' => $path,
-            'data' => $data,
-        ]);
-
-        $res = Http::withToken($this->secretKey)
-            ->acceptJson()
-            ->post($this->baseUrl . $path, $data);
-
-        Log::channel('payments')->info('flutterwave_bills.response', [
-            'status' => $res->status(),
-            'body'   => $res->json(),
-        ]);
-
-        if ($res->failed()) {
-            $msg = $res->json('message') ?? $res->json('error') ?? 'HTTP ' . $res->status();
-            Log::error('flutterwave_bills.http_error', [
-                'path'   => $path,
-                'status' => $res->status(),
-                'body'   => $res->json(),
-                'sent'   => $data,
-            ]);
-            throw new RuntimeException('Flutterwave Bills API error: ' . $msg);
-        }
-
-        $body = $res->json();
-        if (($body['status'] ?? '') !== 'success') {
-            Log::error('flutterwave_bills.api_failure', [
-                'path'   => $path,
-                'status' => $res->status(),
-                'body'   => $body,
-                'sent'   => $data,
-            ]);
-            throw new RuntimeException('Flutterwave Bills failed: ' . ($body['message'] ?? 'Unknown error'));
-        }
-
-        return $body['data'] ?? [];
+        return Http::withToken($this->secretKey)->acceptJson()->timeout(45)->connectTimeout(10);
     }
 
     private function get(string $path, array $query = []): array
     {
-        $res = Http::withToken($this->secretKey)
-            ->acceptJson()
-            ->get($this->baseUrl . $path, $query);
-
-        if ($res->failed()) {
-            throw new RuntimeException('Flutterwave Bills API error: ' . ($res->json('message') ?? 'HTTP ' . $res->status()));
+        $res = $this->client()->get($this->baseUrl.$path, $query);
+        if ($res->failed() || ($res->json('status') ?? '') !== 'success') {
+            Log::channel('payments')->warning('flutterwave_bills.get_failed', [
+                'path' => $path, 'status' => $res->status(), 'message' => $res->json('message'),
+            ]);
+            throw new RuntimeException($res->json('message') ?: 'Flutterwave returned HTTP '.$res->status());
         }
         return $res->json('data') ?? [];
     }
 
-    /**
-     * Validate a customer before billing.
-     * Returns customer name / account details.
-     */
-    public function validateCustomer(string $itemCode, string $customerId): array
+    // ─── Catalog ─────────────────────────────────────────────────────────────
+
+    /** @return array<int, array{biller_code:string,name:string}> */
+    public function billers(string $category): array
     {
-        return $this->get("/bill-items/{$itemCode}/validate", ['customer' => $customerId]);
+        return Cache::remember("flw:billers:{$category}", self::CATALOG_TTL, function () use ($category) {
+            $rows = $this->get("/bills/{$category}/billers", ['country' => 'NG']);
+            return array_values(array_map(fn ($b) => [
+                'biller_code' => (string) ($b['biller_code'] ?? ''),
+                'name'        => (string) ($b['name'] ?? $b['short_name'] ?? ''),
+                'short_name'  => (string) ($b['short_name'] ?? ''),
+            ], array_filter($rows, fn ($b) => ! empty($b['biller_code']))));
+        });
     }
 
-    /**
-     * Buy airtime.
-     *
-     * Flutterwave Nigeria airtime biller codes (from bill-categories catalog):
-     *   MTN=BIL099, Airtel=BIL102, Glo=BIL103, 9mobile=BIL104
-     *
-     * Phone number: local (08012345678) or international (+2348012345678) both accepted.
-     * Minimum: ₦50 (enforced upstream in ServicePurchaseService).
-     */
-    public function buyAirtime(string $phone, string $network, float $amount, string $txRef): array
+    /** @return array<int, array<string,mixed>> */
+    public function items(string $billerCode): array
     {
-        $billerCodes = [
-            'MTN'     => 'BIL099',
-            'Airtel'  => 'BIL102',
-            'Glo'     => 'BIL103',
-            '9mobile' => 'BIL104',
+        return Cache::remember("flw:items:{$billerCode}", self::CATALOG_TTL, function () use ($billerCode) {
+            return array_values(array_filter(
+                $this->get("/billers/{$billerCode}/items"),
+                fn ($i) => ! empty($i['item_code']),
+            ));
+        });
+    }
+
+    /** Billers in a category whose name contains any of the given fragments. */
+    private function findBillers(string $category, array $needles): array
+    {
+        return array_values(array_filter($this->billers($category), function ($b) use ($needles) {
+            $hay = strtolower($b['name'].' '.$b['short_name']);
+            foreach ($needles as $n) {
+                if (str_contains($hay, $n)) return true;
+            }
+            return false;
+        }));
+    }
+
+    private function planRow(array $item): array
+    {
+        return [
+            'item_code'   => (string) $item['item_code'],
+            'biller_code' => (string) $item['biller_code'],
+            'name'        => (string) ($item['short_name'] ?? $item['name'] ?? $item['item_code']),
+            'amount'      => (int) round((float) ($item['amount'] ?? 0)),
+            'fee'         => (int) round((float) ($item['fee'] ?? 0)),
         ];
-
-        // Normalise phone to Nigerian local format (08xxxxxxxxx)
-        $phone = $this->normaliseNigerianPhone($phone);
-
-        return $this->post('/bills', [
-            'country'     => 'NG',
-            'customer'    => $phone,
-            'amount'      => (int) $amount,
-            'recurrence'  => 'ONCE',
-            'type'        => 'AIRTIME',
-            'reference'   => $txRef,
-            'biller_code' => $billerCodes[$network] ?? 'BIL099',
-        ]);
     }
 
-    /**
-     * Fetch available data bundle plans for a network from Flutterwave's catalog.
-     * Returns array of {item_code, biller_code, name, amount} sorted by amount.
-     *
-     * 9mobile was formerly "Etisalat" — Flutterwave's catalog still uses both names,
-     * so we match on either keyword.
-     */
+    /** Fixed-price plans for the given billers, sorted by price. */
+    private function plansFor(array $billers): array
+    {
+        $plans = [];
+        foreach ($billers as $b) {
+            try {
+                foreach ($this->items($b['biller_code']) as $item) {
+                    if ((float) ($item['amount'] ?? 0) <= 0) continue; // variable-amount items are not plans
+                    $plans[] = $this->planRow($item);
+                }
+            } catch (\Throwable $e) {
+                Log::channel('payments')->warning('flutterwave_bills.items_failed', ['biller' => $b['biller_code'], 'error' => $e->getMessage()]);
+            }
+        }
+        usort($plans, fn ($a, $b) => $a['amount'] <=> $b['amount']);
+        return $plans;
+    }
+
     public function getDataPlans(string $network): array
     {
-        // Primary search keyword per network (matched against item short_name/name)
-        $keywords = [
-            'MTN'     => ['mtn'],
-            'Airtel'  => ['airtel'],
-            'Glo'     => ['glo'],
-            '9mobile' => ['9mobile', 'etisalat'],   // legacy brand still in catalog
-        ];
-        $keywords = $keywords[$network] ?? [strtolower($network)];
-
-        // Flutterwave's /bill-categories?type=data_bundle returns ALL 290+ bill categories,
-        // not just data bundles — the type filter is broken on their end. We whitelist
-        // only known data billers (electricity, school fees, church offerings etc. pollute
-        // the catalog under other biller codes):
-        //   BIL108 = MTN data — NOT yet enabled on this merchant account (contact Flutterwave)
-        //   BIL109 = Glo data — NOT yet enabled on this merchant account (contact Flutterwave)
-        //   BIL110 = Airtel data (confirmed working)
-        //   BIL111 = 9mobile data (confirmed working)
-        $validDataBillers = ['BIL110', 'BIL111'];
-
         try {
-            $res = Http::withToken($this->secretKey)
-                ->acceptJson()
-                ->get($this->baseUrl . '/bill-categories', [
-                    'country' => 'NG',
-                    'type'    => 'data_bundle',
-                ]);
-
-            Log::channel('payments')->info('flutterwave_bills.data_plans_raw', [
-                'network'      => $network,
-                'keywords'     => $keywords,
-                'status'       => $res->status(),
-                'sample_items' => array_slice($res->json('data') ?? [], 0, 5),
-                'total_items'  => count($res->json('data') ?? []),
-            ]);
-
-            if ($res->failed()) return [];
-
-            $items = $res->json('data') ?? [];
-            $plans = [];
-            foreach ($items as $item) {
-                if (empty($item['item_code'])) continue;
-
-                // Skip any item not from a whitelisted data biller (removes electricity,
-                // school fees, SME/corporate broadband plans, etc. that pollute the catalog)
-                if (! in_array($item['biller_code'] ?? '', $validDataBillers, true)) continue;
-
-                $name = strtolower($item['short_name'] ?? $item['name'] ?? '');
-
-                // Must match network keyword
-                $matched = false;
-                foreach ($keywords as $kw) {
-                    if (str_contains($name, $kw)) { $matched = true; break; }
-                }
-                if (! $matched) continue;
-
-                $plans[] = [
-                    'item_code'   => $item['item_code'],
-                    'biller_code' => $item['biller_code'],
-                    'name'        => $item['short_name'] ?? $item['name'] ?? $item['item_code'],
-                    'amount'      => (int) ($item['amount'] ?? 0),
-                ];
-            }
-            usort($plans, fn ($a, $b) => $a['amount'] <=> $b['amount']);
-            return $plans;
+            return $this->plansFor($this->findBillers('MOBILEDATA', self::NETWORKS[$network] ?? [strtolower($network)]));
         } catch (\Throwable $e) {
-            Log::channel('payments')->error('flutterwave_bills.data_plans_exception', ['error' => $e->getMessage()]);
+            Log::channel('payments')->error('flutterwave_bills.data_plans_failed', ['network' => $network, 'error' => $e->getMessage()]);
             return [];
         }
     }
 
-    /**
-     * Buy data bundle using item_code + biller_code from getDataPlans().
-     * Both item_code and biller_code must come from the fetched plan list.
-     */
-    public function buyData(string $phone, string $network, string $itemCode, string $billerCode, float $amount, string $txRef): array
-    {
-        if (empty($itemCode)) {
-            throw new \RuntimeException('Data purchase requires a plan selection. Please pick a plan and try again.');
-        }
-
-        // Resolve biller code by network — from catalog analysis:
-        //   BIL108 = MTN, BIL109 = Glo, BIL110 = Airtel, BIL111 = 9mobile
-        $billerCodes = [
-            'mtn'      => 'BIL108',
-            'glo'      => 'BIL109',
-            'airtel'   => 'BIL110',
-            '9mobile'  => 'BIL111',
-            'etisalat' => 'BIL111',
-        ];
-        $resolvedBillerCode = $billerCodes[strtolower($network)] ?? $billerCode;
-
-        $phone = $this->normaliseNigerianPhone($phone);
-
-        return $this->post('/bills', [
-            'country'     => 'NG',
-            'customer'    => $phone,
-            'amount'      => (int) $amount,
-            'recurrence'  => 'ONCE',
-            'type'        => 'DATA_BUNDLE',
-            'reference'   => $txRef,
-            'biller_code' => $resolvedBillerCode,
-            'item_code'   => $itemCode,
-        ]);
-    }
-
-    /**
-     * Pay electricity bill (prepaid or postpaid).
-     */
-    public function payElectricity(string $meterNumber, string $disco, string $meterType, float $amount, string $txRef): array
-    {
-        // Prepaid biller codes
-        $prepaidCodes = [
-            'EKEDC'  => 'BIL136',
-            'IKEDC'  => 'BIL137',
-            'AEDC'   => 'BIL138',
-            'PHEDC'  => 'BIL139',
-            'EEDC'   => 'BIL140',
-            'BEDC'   => 'BIL141',
-            'KEDCO'  => 'BIL142',
-        ];
-        // Postpaid biller codes
-        $postpaidCodes = [
-            'EKEDC'  => 'BIL119',
-            'IKEDC'  => 'BIL120',
-            'AEDC'   => 'BIL121',
-            'PHEDC'  => 'BIL122',
-            'EEDC'   => 'BIL123',
-            'BEDC'   => 'BIL124',
-            'KEDCO'  => 'BIL125',
-        ];
-
-        $billerCode = $meterType === 'postpaid'
-            ? ($postpaidCodes[$disco] ?? 'BIL119')
-            : ($prepaidCodes[$disco]  ?? 'BIL136');
-
-        return $this->post('/bills', [
-            'country'     => 'NG',
-            'customer'    => $meterNumber,
-            'amount'      => (int) $amount,
-            'recurrence'  => 'ONCE',
-            'type'        => 'POWER',
-            'reference'   => $txRef,
-            'biller_code' => $billerCode,
-        ]);
-    }
-
-    /**
-     * Validate electricity meter — returns customer name.
-     */
-    public function validateMeter(string $meterNumber, string $disco, string $meterType = 'prepaid'): array
-    {
-        $prepaidCodes = [
-            'EKEDC' => 'BIL136', 'IKEDC' => 'BIL137', 'AEDC' => 'BIL138',
-            'PHEDC' => 'BIL139', 'EEDC'  => 'BIL140', 'BEDC' => 'BIL141', 'KEDCO' => 'BIL142',
-        ];
-        $postpaidCodes = [
-            'EKEDC' => 'BIL119', 'IKEDC' => 'BIL120', 'AEDC' => 'BIL121',
-            'PHEDC' => 'BIL122', 'EEDC'  => 'BIL123', 'BEDC' => 'BIL124', 'KEDCO' => 'BIL125',
-        ];
-        $itemCode = $meterType === 'postpaid'
-            ? ($postpaidCodes[$disco] ?? 'BIL119')
-            : ($prepaidCodes[$disco]  ?? 'BIL136');
-
-        return $this->validateCustomer($itemCode, $meterNumber);
-    }
-
-    /**
-     * Fetch available TV subscription plans for a provider from Flutterwave's catalog.
-     * Returns array of {item_code, biller_code, name, amount} sorted by amount.
-     */
     public function getTVPlans(string $provider): array
     {
-        $keywords = [
-            'DSTV'      => 'dstv',
-            'GOtv'      => 'gotv',
-            'Showmax'   => 'showmax',
-            'StarTimes' => 'startimes',
-        ];
-        $keyword = $keywords[$provider] ?? strtolower($provider);
-
         try {
-            $res = Http::withToken($this->secretKey)
-                ->acceptJson()
-                ->get($this->baseUrl . '/bill-categories', [
-                    'country' => 'NG',
-                    'type'    => 'cable_tv',
-                ]);
-
-            Log::channel('payments')->info('flutterwave_bills.tv_plans_raw', [
-                'provider'     => $provider,
-                'keyword'      => $keyword,
-                'status'       => $res->status(),
-                'sample_items' => array_slice($res->json('data') ?? [], 0, 5),
-                'total_items'  => count($res->json('data') ?? []),
-            ]);
-
-            if ($res->failed()) return [];
-
-            $items = $res->json('data') ?? [];
-            $plans = [];
-            foreach ($items as $item) {
-                if (empty($item['item_code'])) continue;
-                $name = strtolower($item['short_name'] ?? $item['name'] ?? '');
-                if (! str_contains($name, $keyword)) {
-                    continue;
-                }
-                $plans[] = [
-                    'item_code'   => $item['item_code'],
-                    'biller_code' => $item['biller_code'] ?? '',
-                    'name'        => $item['short_name'] ?? $item['name'] ?? $item['item_code'],
-                    'amount'      => (int) ($item['amount'] ?? 0),
-                ];
-            }
-            usort($plans, fn ($a, $b) => $a['amount'] <=> $b['amount']);
-            return $plans;
+            return $this->plansFor($this->findBillers('CABLEBILLS', self::TV[$provider] ?? [strtolower($provider)]));
         } catch (\Throwable $e) {
-            Log::channel('payments')->error('flutterwave_bills.tv_plans_exception', ['error' => $e->getMessage()]);
+            Log::channel('payments')->error('flutterwave_bills.tv_plans_failed', ['provider' => $provider, 'error' => $e->getMessage()]);
             return [];
         }
     }
 
-    /**
-     * Validate a TV smartcard number for the given plan's biller.
-     * Returns customer name / account details.
-     */
-    public function validateSmartcard(string $smartcardNumber, string $itemCode): array
+    /** The open-amount airtime item for a network. */
+    private function airtimeItem(string $network): array
     {
-        return $this->validateCustomer($itemCode, $smartcardNumber);
+        foreach ($this->findBillers('AIRTIME', self::NETWORKS[$network] ?? [strtolower($network)]) as $b) {
+            $items = $this->items($b['biller_code']);
+            foreach ($items as $i) {
+                if (! empty($i['is_airtime'])) return $i;
+            }
+            if ($items) return $items[0];
+        }
+        throw new RuntimeException("Airtime for {$network} is not available right now.");
+    }
+
+    /** The prepaid or postpaid item for a distribution company. */
+    private function electricityItem(string $disco, string $meterType): array
+    {
+        $needles = self::DISCOS[$disco] ?? [strtolower($disco)];
+        $want = $meterType === 'postpaid' ? 'postpaid' : 'prepaid';
+        $fallback = null;
+        foreach ($this->findBillers('UTILITYBILLS', $needles) as $b) {
+            foreach ($this->items($b['biller_code']) as $i) {
+                $hay = strtolower(($i['name'] ?? '').' '.($i['short_name'] ?? '').' '.($i['biller_name'] ?? ''));
+                if (str_contains($hay, $want)) return $i;
+                $other = $want === 'prepaid' ? 'postpaid' : 'prepaid';
+                if (! str_contains($hay, $other)) $fallback ??= $i;
+            }
+        }
+        if ($fallback) return $fallback;
+        throw new RuntimeException("{$disco} {$want} meters are not available right now.");
+    }
+
+    /** Look up a plan's biller from the cached catalog when the client did not send it. */
+    private function billerForItem(string $itemCode, string $category): string
+    {
+        foreach ($this->billers($category) as $b) {
+            foreach ($this->items($b['biller_code']) as $i) {
+                if ($i['item_code'] === $itemCode) return $b['biller_code'];
+            }
+        }
+        throw new RuntimeException('That plan is no longer offered. Please pick another.');
+    }
+
+    // ─── Validation ──────────────────────────────────────────────────────────
+
+    public function validateCustomer(string $itemCode, string $billerCode, string $customerId): array
+    {
+        return $this->get("/bill-items/{$itemCode}/validate", ['code' => $billerCode, 'customer' => $customerId]);
+    }
+
+    public function validateMeter(string $meterNumber, string $disco, string $meterType = 'prepaid'): array
+    {
+        $item = $this->electricityItem($disco, $meterType);
+        return $this->validateCustomer($item['item_code'], $item['biller_code'], $meterNumber);
+    }
+
+    public function validateSmartcard(string $smartcardNumber, string $itemCode, ?string $billerCode = null): array
+    {
+        $billerCode = $billerCode ?: $this->billerForItem($itemCode, 'CABLEBILLS');
+        return $this->validateCustomer($itemCode, $billerCode, $smartcardNumber);
+    }
+
+    // ─── Payments ────────────────────────────────────────────────────────────
+
+    /**
+     * Pay a bill. If the call fails in a way that leaves the outcome unknown
+     * (timeout, 5xx), the payment status is checked before giving up, so a bill
+     * that actually went through is never refunded to the customer.
+     */
+    private function pay(string $billerCode, string $itemCode, string $customer, float $amount, string $reference, bool $waitForToken = false): array
+    {
+        $body = ['country' => 'NG', 'customer_id' => $customer, 'amount' => (int) round($amount), 'reference' => $reference];
+        Log::channel('payments')->info('flutterwave_bills.pay', ['biller' => $billerCode, 'item' => $itemCode, 'amount' => $body['amount'], 'reference' => $reference]);
+
+        try {
+            $res = $this->client()->post("{$this->baseUrl}/billers/{$billerCode}/items/{$itemCode}/payment", $body);
+        } catch (ConnectionException $e) {
+            return $this->resolveUnknown($reference, $e->getMessage());
+        }
+
+        $json = $res->json() ?? [];
+        Log::channel('payments')->info('flutterwave_bills.pay_response', ['reference' => $reference, 'http' => $res->status(), 'status' => $json['status'] ?? null, 'message' => $json['message'] ?? null]);
+
+        if ($res->serverError()) {
+            return $this->resolveUnknown($reference, 'HTTP '.$res->status());
+        }
+        if ($res->failed() || ($json['status'] ?? '') !== 'success') {
+            throw new RuntimeException($json['message'] ?? 'The biller declined this payment.');
+        }
+
+        $data = $json['data'] ?? [];
+        // Electricity tokens often arrive a moment after the payment; ask once or twice.
+        // Only electricity has a token: airtime, data and TV must not wait.
+        if ($waitForToken && empty($data['recharge_token'])) {
+            $data = array_merge($data, $this->tokenFromStatus($reference) ?? []);
+        }
+        return $data;
     }
 
     /**
-     * Pay TV subscription.
-     * Requires a plan selected via getTVPlans() — item_code, biller_code, and amount
-     * must all come from the fetched plan so the right subscription is purchased.
+     * The payment call timed out or got a 5xx, so it may or may not have gone through.
+     * Never report "not paid" from this alone: a record can show up later.
      */
+    private function resolveUnknown(string $reference, string $why): array
+    {
+        sleep(3);
+        $status = $this->status($reference);
+        if ($status !== null) {
+            if ($this->isFailedRecord($status)) {
+                throw new RuntimeException('The biller declined this payment.');
+            }
+            Log::channel('payments')->warning('flutterwave_bills.recovered_after_error', ['reference' => $reference, 'error' => $why]);
+            return $status;
+        }
+        Log::channel('payments')->warning('flutterwave_bills.unconfirmed', ['reference' => $reference, 'error' => $why]);
+        throw new BillPaymentUnconfirmedException('Your payment is being confirmed with the biller. This can take a few minutes.');
+    }
+
+    /**
+     * Flutterwave's bill status has no documented status field: a record means the
+     * payment exists. If a status field is present and says it failed, respect it.
+     */
+    public function isFailedRecord(array $record): bool
+    {
+        $st = strtolower((string) ($record['status'] ?? $record['tx_status'] ?? ''));
+        return in_array($st, ['failed', 'error', 'cancelled', 'reversed'], true);
+    }
+
+    /** Payment record from Flutterwave, or null if none exists for this reference. */
+    public function status(string $reference): ?array
+    {
+        try {
+            $res = $this->client()->get("{$this->baseUrl}/bills/{$reference}", ['verbose' => 1]);
+            if ($res->successful() && ($res->json('status') ?? '') === 'success' && $res->json('data')) {
+                return $res->json('data');
+            }
+        } catch (\Throwable $e) {
+            Log::channel('payments')->warning('flutterwave_bills.status_failed', ['reference' => $reference, 'error' => $e->getMessage()]);
+        }
+        return null;
+    }
+
+    private function tokenFromStatus(string $reference): ?array
+    {
+        foreach ([2, 4] as $wait) {
+            sleep($wait);
+            $s = $this->status($reference);
+            $token = $s['extra']['token'] ?? $s['recharge_token'] ?? (is_string($s['extra'] ?? null) ? $s['extra'] : null);
+            if ($token) {
+                return ['recharge_token' => $token, 'units' => $s['extra']['units'] ?? $s['units'] ?? null];
+            }
+        }
+        return null;
+    }
+
+    public function buyAirtime(string $phone, string $network, float $amount, string $txRef): array
+    {
+        $item = $this->airtimeItem($network);
+        return $this->pay($item['biller_code'], $item['item_code'], $this->normaliseNigerianPhone($phone), $amount, $txRef);
+    }
+
+    public function buyData(string $phone, string $network, string $itemCode, string $billerCode, float $amount, string $txRef): array
+    {
+        if ($itemCode === '') {
+            throw new RuntimeException('Please pick a data plan and try again.');
+        }
+        $billerCode = $billerCode ?: $this->billerForItem($itemCode, 'MOBILEDATA');
+        return $this->pay($billerCode, $itemCode, $this->normaliseNigerianPhone($phone), $amount, $txRef);
+    }
+
+    public function payElectricity(string $meterNumber, string $disco, string $meterType, float $amount, string $txRef): array
+    {
+        $item = $this->electricityItem($disco, $meterType);
+        return $this->pay($item['biller_code'], $item['item_code'], $meterNumber, $amount, $txRef, waitForToken: true);
+    }
+
     public function payTV(string $smartcardNumber, string $provider, string $itemCode, string $billerCode, float $amount, string $txRef): array
     {
-        if (empty($billerCode) || empty($itemCode)) {
-            throw new \RuntimeException('TV subscription requires a plan selection. Please pick a plan and try again.');
+        if ($itemCode === '') {
+            throw new RuntimeException('Please pick a TV plan and try again.');
         }
-
-        return $this->post('/bills', [
-            'country'     => 'NG',
-            'customer'    => $smartcardNumber,
-            'amount'      => (int) $amount,
-            'recurrence'  => 'ONCE',
-            'type'        => 'CABLE',
-            'reference'   => $txRef,
-            'biller_code' => $billerCode,
-            'item_code'   => $itemCode,
-        ]);
+        $billerCode = $billerCode ?: $this->billerForItem($itemCode, 'CABLEBILLS');
+        return $this->pay($billerCode, $itemCode, $smartcardNumber, $amount, $txRef);
     }
 
-    // ─── Helpers ──────────────────────────────────────────────────────────────
-
     /**
-     * Normalise a Nigerian phone number to local 11-digit format (0XXXXXXXXXX).
-     * Accepts: 08012345678 · 8012345678 · +2348012345678 · 2348012345678
+     * The catalog price of a fixed-price plan, so the customer is charged what the
+     * biller charges and not an amount sent from the browser.
      */
+    public function planAmount(string $itemCode, string $billerCode): ?int
+    {
+        foreach ($this->items($billerCode) as $i) {
+            if ($i['item_code'] === $itemCode) {
+                $amt = (int) round((float) ($i['amount'] ?? 0));
+                return $amt > 0 ? $amt : null;
+            }
+        }
+        return null;
+    }
+
+    // ─── Helpers ─────────────────────────────────────────────────────────────
+
+    /** 08012345678 · 8012345678 · +2348012345678 · 2348012345678 → 08012345678 */
     private function normaliseNigerianPhone(string $phone): string
     {
-        $phone = preg_replace('/\D/', '', $phone); // strip non-digits
-
-        if (str_starts_with($phone, '234') && strlen($phone) === 13) {
-            return '0' . substr($phone, 3); // +234XXXXXXXXXX → 0XXXXXXXXXX
-        }
-        if (strlen($phone) === 10 && ! str_starts_with($phone, '0')) {
-            return '0' . $phone;            // 8012345678 → 08012345678
-        }
-        return $phone; // already 0XXXXXXXXXX or unrecognised — pass through
+        $phone = preg_replace('/\D/', '', $phone);
+        if (str_starts_with($phone, '234') && strlen($phone) === 13) return '0'.substr($phone, 3);
+        if (strlen($phone) === 10 && ! str_starts_with($phone, '0')) return '0'.$phone;
+        return $phone;
     }
 }

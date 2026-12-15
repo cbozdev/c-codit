@@ -8,9 +8,9 @@ import { extractFieldErrors } from '@/lib/api';
 import { Eye, EyeOff, CheckCircle2, XCircle, ShieldCheck, Zap, RefreshCw } from 'lucide-react';
 
 const PERKS = [
-  { icon: Zap,         text: 'Free to create — no card required.' },
-  { icon: RefreshCw,   text: 'Auto-refund on every failed delivery.' },
-  { icon: ShieldCheck, text: '2FA & full audit log on your account.' },
+  { icon: Zap,         text: 'Free to open. No card needed to sign up.' },
+  { icon: RefreshCw,   text: 'Failed orders are refunded automatically.' },
+  { icon: ShieldCheck, text: 'Two-factor sign-in and security alerts.' },
 ];
 
 function PasswordStrength({ password }: { password: string }) {
@@ -93,54 +93,48 @@ export default function RegisterPage() {
   }
 
   return (
-    <div className="min-h-screen grid lg:grid-cols-2 bg-ink-50 dark:bg-ink-950">
+    <div className="min-h-screen grid lg:grid-cols-2 bg-paper">
 
       {/* ── Left panel ── */}
-      <div className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-ink-950 via-ink-900 to-brand-950 relative overflow-hidden">
-        <div className="absolute -top-20 -right-10 h-64 w-64 rounded-full bg-violet-500/10 blur-3xl pointer-events-none" />
-        <div className="absolute bottom-20 left-0 h-48 w-48 rounded-full bg-brand-500/10 blur-2xl pointer-events-none" />
+      <div className="hidden lg:flex flex-col justify-between p-12 relative overflow-hidden bg-iris-600">
 
-        <div className="relative"><Logo /></div>
+        <div className="relative"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo dark /></Link></div>
 
         <div className="relative space-y-8">
           <div>
-            <h1 className="text-4xl font-semibold tracking-tight text-white leading-tight">
+            <h1 className="font-display text-5xl font-bold text-white leading-[1.02]">
               Open your wallet<br />in 30 seconds.
             </h1>
-            <p className="mt-3 text-ink-400 text-lg">No paperwork, no minimums. Top up by card or crypto.</p>
+            <p className="mt-3 text-iris-100 text-lg">No paperwork, no minimums. Top up by card or crypto.</p>
           </div>
 
           <div className="space-y-4">
             {PERKS.map(({ icon: Icon, text }) => (
               <div key={text} className="flex items-center gap-3">
-                <div className="h-8 w-8 rounded-lg bg-brand-500/20 flex items-center justify-center shrink-0">
-                  <Icon className="h-4 w-4 text-brand-400" />
+                <div className="h-8 w-8 rounded-xl bg-white/15 flex items-center justify-center shrink-0">
+                  <Icon className="h-4 w-4 text-brand-300" />
                 </div>
-                <p className="text-sm text-ink-300">{text}</p>
+                <p className="text-sm font-medium text-white">{text}</p>
               </div>
             ))}
           </div>
 
-          {/* Social proof */}
-          <div className="flex items-center gap-3 rounded-xl bg-white/5 border border-white/10 px-4 py-3">
-            <div className="flex -space-x-2">
-              {['#6d28d9','#0891b2','#059669','#d97706'].map((c) => (
-                <div key={c} className="h-7 w-7 rounded-full border-2 border-ink-900" style={{ background: c }} />
-              ))}
-            </div>
-            <p className="text-xs text-ink-400">Thousands of users trust C-codit every day.</p>
+          {/* Payment partners */}
+          <div className="flex items-center gap-3 rounded-lg bg-white/10 border border-white/15 px-4 py-3">
+            <ShieldCheck className="h-5 w-5 text-white shrink-0" />
+            <p className="text-xs text-iris-100">Card payments by Flutterwave. Crypto payments by NOWPayments. We never see your card details.</p>
           </div>
         </div>
 
-        <p className="relative text-xs text-ink-600">© {new Date().getFullYear()} C-codit · All rights reserved.</p>
+        <p className="relative text-xs text-iris-200">© {new Date().getFullYear()} C-codit · All rights reserved.</p>
       </div>
 
       {/* ── Right panel ── */}
       <div className="flex items-center justify-center p-6 sm:p-10 bg-white dark:bg-ink-900 overflow-y-auto">
         <div className="w-full max-w-sm py-4">
-          <div className="lg:hidden mb-8"><Logo /></div>
+          <div className="lg:hidden mb-8"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo /></Link></div>
 
-          <h2 className="text-2xl font-semibold tracking-tight text-ink-900 dark:text-white">Create account</h2>
+          <h2 className="font-display text-3xl font-semibold text-ink-950 dark:text-white">Create account</h2>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">It's free. You only pay for what you use.</p>
 
           <form onSubmit={onSubmit} className="mt-7 space-y-4" noValidate>
@@ -217,7 +211,7 @@ export default function RegisterPage() {
             <button type="submit" disabled={loading} className="btn-brand w-full py-3 text-base font-semibold">
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
-                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                  <span className="h-4 w-4 animate-spin rounded-full border-2 border-black/20 border-t-black" />
                   Creating account…
                 </span>
               ) : 'Create account'}

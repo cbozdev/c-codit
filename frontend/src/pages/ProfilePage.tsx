@@ -153,16 +153,16 @@ export default function ProfilePage() {
               <input className="input" value={name} onChange={(e) => setName(e.target.value)} placeholder="Your name" />
             </div>
             <div>
-              <label className="label">Phone number <span className="text-ink-400 font-normal">(optional)</span></label>
+              <label className="label">Phone number <span className="text-ink-500 font-normal">(optional)</span></label>
               <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400" />
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
                 <input className="input pl-9" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="+234..." type="tel" />
               </div>
             </div>
             <div>
-              <label className="label">Country <span className="text-ink-400 font-normal">(optional)</span></label>
+              <label className="label">Country <span className="text-ink-500 font-normal">(optional)</span></label>
               <div className="relative">
-                <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400" />
+                <Globe className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500" />
                 <input className="input pl-9" value={country} onChange={(e) => setCountry(e.target.value)} placeholder="e.g. Nigeria" />
               </div>
             </div>
@@ -181,8 +181,8 @@ export default function ProfilePage() {
           <div className="space-y-3 text-sm">
             <Row label="Name"         value={user.name} />
             <Row label="Email"        value={user.email} />
-            <Row label="Phone"        value={user.phone ?? <span className="text-ink-400 italic">Not set</span>} />
-            <Row label="Country"      value={user.country ?? <span className="text-ink-400 italic">Not set</span>} />
+            <Row label="Phone"        value={user.phone ?? <span className="text-ink-500 italic">Not set</span>} />
+            <Row label="Country"      value={user.country ?? <span className="text-ink-500 italic">Not set</span>} />
             <Row label="Role"         value={<span className="badge-muted capitalize">{user.roles?.[0] ?? 'user'}</span>} />
             <Row label="Member since" value={new Date(user.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })} />
           </div>
@@ -229,7 +229,7 @@ export default function ProfilePage() {
               <label className="label">New password</label>
               <div className="relative">
                 <input type={showPw ? 'text' : 'password'} value={newPw} onChange={(e) => setNewPw(e.target.value)} className="input pr-10" placeholder="New password" />
-                <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-ink-400">
+                <button type="button" onClick={() => setShowPw((s) => !s)} className="absolute right-2 top-1/2 -translate-y-1/2 p-1.5 text-ink-500">
                   {showPw ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
@@ -237,7 +237,7 @@ export default function ProfilePage() {
                 <ul className="mt-2 space-y-1">
                   {checks.map((c) => (
                     <li key={c.label} className={`flex items-center gap-1.5 text-xs ${c.ok ? 'text-brand-700' : 'text-ink-500'}`}>
-                      {c.ok ? <CheckCircle2 className="h-3.5 w-3.5 text-brand-500" /> : <XCircle className="h-3.5 w-3.5 text-ink-300" />}
+                      {c.ok ? <CheckCircle2 className="h-3.5 w-3.5 text-brand-500" /> : <XCircle className="h-3.5 w-3.5 text-ink-700" />}
                       {c.label}
                     </li>
                   ))}
@@ -288,7 +288,7 @@ export default function ProfilePage() {
             if (api?.toggle) api.toggle();
             else window.open('mailto:support@c-codit.com', '_blank');
           }} className="btn-outline text-sm">
-            💬 Live chat
+            Live chat
           </button>
         </div>
       </div>
@@ -320,10 +320,10 @@ export default function ProfilePage() {
         )}
 
         {show2faSetup && twoFaSetup && (
-          <div className="space-y-4 p-4 bg-ink-50 dark:bg-ink-800 rounded-xl">
+          <div className="space-y-4 p-4 bg-ink-50 dark:bg-ink-800 rounded-lg">
             <p className="text-sm font-medium dark:text-white">1. Scan this QR code with your authenticator app</p>
             <div className="flex justify-center">
-              <div className="p-3 bg-white rounded-xl">
+              <div className="p-3 bg-white rounded-lg">
                 <QRCodeSVG value={twoFaSetup.uri} size={180} />
               </div>
             </div>
@@ -334,7 +334,7 @@ export default function ProfilePage() {
                   {twoFaSetup.secret}
                 </code>
                 <button onClick={() => { navigator.clipboard.writeText(twoFaSetup.secret); toast.success('Copied!'); }}
-                  className="p-2 text-ink-400 hover:text-ink-600 transition">
+                  className="p-2 text-ink-500 hover:text-ink-600 transition">
                   <Copy className="h-4 w-4" />
                 </button>
               </div>
@@ -353,7 +353,7 @@ export default function ProfilePage() {
               </div>
             </div>
             <button onClick={() => { setShow2faSetup(false); setTwoFaCode(''); }}
-              className="text-sm text-ink-400 hover:text-ink-600">Cancel</button>
+              className="text-sm text-ink-500 hover:text-ink-600">Cancel</button>
           </div>
         )}
 
@@ -373,7 +373,7 @@ export default function ProfilePage() {
                   {disableTwoFa.isPending ? '…' : 'Disable'}
                 </button>
                 <button onClick={() => { setShowDisable2fa(false); setDisablePw(''); }}
-                  className="text-sm text-ink-400 hover:text-ink-600">Cancel</button>
+                  className="text-sm text-ink-500 hover:text-ink-600">Cancel</button>
               </div>
             )}
           </div>
@@ -409,7 +409,7 @@ export default function ProfilePage() {
             Delete my account
           </button>
         ) : (
-          <div className="space-y-3 p-4 bg-rose-50 dark:bg-rose-900/20 rounded-xl">
+          <div className="space-y-3 p-4 bg-rose-50 dark:bg-rose-900/20 rounded-lg">
             <p className="text-sm font-medium text-rose-700 dark:text-rose-400">
               Type <strong>DELETE</strong> and enter your password to confirm.
             </p>

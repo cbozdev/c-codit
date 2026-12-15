@@ -1,56 +1,81 @@
-import { useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/auth';
-import { useTheme } from '@/context/theme';
+import { apiCall } from '@/lib/api';
+import { openLiveChat } from '@/lib/support';
+import type { Wallet as WalletT } from '@/types/api';
 import { Logo } from './Logo';
 import NotificationBell from './NotificationBell';
+import LiveUpdates from './LiveUpdates';
+import CommandPalette, { openCommandPalette } from './CommandPalette';
+import { MoneyCounter } from './motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
-  LayoutDashboard, Wallet, ListOrdered, Layers,
-  User as UserIcon, LogOut, Shield, Sun, Moon, Menu, X, Globe, Phone, Users,
+  LayoutDashboard, Wallet, ListOrdered, LayoutGrid, Smartphone, CalendarClock,
+  Globe, Gift, User as UserIcon, LogOut, Shield, Menu, X, Plus,
+  LifeBuoy, Search,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 
-const NAV = [
-  { to: '/dashboard',    label: 'Dashboard',    icon: LayoutDashboard, tourId: 'nav-dashboard' },
-  { to: '/wallet',       label: 'Wallet',       icon: Wallet,          tourId: 'nav-wallet' },
-  { to: '/transactions', label: 'Transactions', icon: ListOrdered,     tourId: 'nav-transactions' },
-  { to: '/services',     label: 'Services',     icon: Layers,          tourId: 'nav-services' },
-  { to: '/str-numbers',  label: 'STR Numbers',  icon: Phone,           tourId: 'nav-str' },
-  { to: '/ltr-numbers',  label: 'LTR Numbers',  icon: Phone,           tourId: 'nav-ltr' },
-  { to: '/proxy',        label: 'Proxies',      icon: Globe,           tourId: 'nav-proxy' },
-  { to: '/referral',     label: 'Referral',     icon: Users,           tourId: undefined },
-  { to: '/profile',      label: 'Profile',      icon: UserIcon,        tourId: undefined },
+type Item = { to: string; label: string; icon: React.ComponentType<{ className?: string }>; tourId?: string; end?: boolean };
+
+const GROUPS: { title: string; items: Item[] }[] = [
+  {
+    title: 'Overview',
+    items: [
+      { to: '/dashboard',    label: 'Dashboard',    icon: LayoutDashboard, tourId: 'nav-dashboard' },
+      { to: '/wallet',       label: 'Wallet',       icon: Wallet,          tourId: 'nav-wallet', end: true },
+      { to: '/transactions', label: 'Transactions', icon: ListOrdered,     tourId: 'nav-transactions' },
+    ],
+  },
+  {
+    title: 'Services',
+    items: [
+      { to: '/services',    label: 'All services',       icon: LayoutGrid,    tourId: 'nav-services' },
+      { to: '/str-numbers', label: 'Short-term numbers', icon: Smartphone,    tourId: 'nav-str' },
+      { to: '/ltr-numbers', label: 'Long-term numbers',  icon: CalendarClock, tourId: 'nav-ltr' },
+      { to: '/proxy',       label: 'Proxies',            icon: Globe,         tourId: 'nav-proxy' },
+    ],
+  },
+  {
+    title: 'Account',
+    items: [
+      { to: '/referral', label: 'Refer & earn', icon: Gift },
+      { to: '/profile',  label: 'Profile & security', icon: UserIcon },
+    ],
+  },
+];
+
+const MOBILE_TABS: Item[] = [
+  { to: '/dashboard',    label: 'Home',     icon: LayoutDashboard, tourId: 'nav-dashboard' },
+  { to: '/services',     label: 'Services', icon: LayoutGrid,      tourId: 'nav-services' },
+  { to: '/wallet',       label: 'Wallet',   icon: Wallet,          tourId: 'nav-wallet', end: true },
+  { to: '/transactions', label: 'Activity', icon: ListOrdered,     tourId: 'nav-transactions' },
 ];
 
 function Avatar({ name }: { name?: string }) {
-  const initials = (name ?? 'U')
-    .split(' ')
-    .map((w) => w[0])
-    .slice(0, 2)
-    .join('')
-    .toUpperCase();
+  const initials = (name ?? 'U').split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
   return (
-    <div className="h-7 w-7 rounded-full bg-gradient-to-br from-brand-500 to-violet-600 flex items-center justify-center text-white text-xs font-semibold shrink-0">
+    <div className="h-9 w-9 rounded-full bg-brand-300 flex items-center justify-center text-ink-950 text-xs font-bold shrink-0">
       {initials}
     </div>
   );
 }
 
-function NavItem({ to, label, icon: Icon, onClick, tourId }: {
-  to: string; label: string;
-  icon: React.ComponentType<{ className?: string }>; onClick?: () => void; tourId?: string;
-}) {
+function NavItem({ item, onClick }: { item: Item; onClick?: () => void }) {
+  const { to, label, icon: Icon, tourId, end } = item;
   return (
-    <NavLink to={to} onClick={onClick} data-tour={tourId}
+    <NavLink to={to} end={end} onClick={onClick} data-tour={tourId}
       className={({ isActive }) => clsx(
-        'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all',
+        'group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
         isActive
-          ? 'bg-brand-50 dark:bg-brand-900/30 text-brand-700 dark:text-brand-400'
-          : 'text-ink-600 hover:bg-ink-100 dark:text-ink-400 dark:hover:bg-ink-800 hover:text-ink-900 dark:hover:text-ink-100',
+          ? 'bg-iris-50 text-iris-700 font-semibold'
+          : 'text-ink-600 hover:bg-ink-50 hover:text-ink-950',
       )}>
       {({ isActive }) => (
         <>
-          <Icon className={clsx('h-4 w-4 shrink-0', isActive ? 'text-brand-600' : '')} />
+                    <Icon className={clsx('h-[18px] w-[18px] shrink-0 transition-colors', isActive ? 'text-iris-600' : 'text-ink-400 group-hover:text-ink-700')} />
           {label}
         </>
       )}
@@ -58,12 +83,33 @@ function NavItem({ to, label, icon: Icon, onClick, tourId }: {
   );
 }
 
+function BalanceCard({ onNav }: { onNav?: () => void }) {
+  const wallet = useQuery({ queryKey: ['wallet'], queryFn: () => apiCall<WalletT>({ url: '/wallet' }) });
+  return (
+    <div className="relative mx-3 mt-4 overflow-hidden rounded-3xl bg-iris-600 p-4 text-white">
+      <div className="relative text-[11px] font-semibold uppercase tracking-[0.14em] text-iris-200">Wallet balance</div>
+      <div className="relative mt-1 font-display text-2xl font-semibold tracking-tight">
+        {wallet.isLoading
+          ? <span className="inline-block h-6 w-24 animate-pulse rounded bg-white/20" />
+          : <MoneyCounter minor={wallet.data?.balance_minor ?? 0} currency={wallet.data?.currency ?? 'USD'} />}
+      </div>
+      <Link to="/wallet" onClick={onNav}
+        className="relative mt-3 flex items-center justify-center gap-1.5 rounded-full bg-brand-300 py-2 text-sm font-semibold text-ink-950 transition hover:bg-brand-200">
+        <Plus className="h-4 w-4" /> Add funds
+      </Link>
+    </div>
+  );
+}
+
 export default function AppShell() {
   const navigate = useNavigate();
+  const loc = useLocation();
   const { user, logout } = useAuth();
-  const { dark, toggle } = useTheme();
   const isAdmin = user?.roles?.includes('admin');
   const [mobileOpen, setMobileOpen] = useState(false);
+  const reduceMotion = useReducedMotion();
+
+  useEffect(() => { setMobileOpen(false); }, [loc.pathname]);
 
   async function onLogout() {
     await logout();
@@ -72,131 +118,122 @@ export default function AppShell() {
 
   const closeMobile = () => setMobileOpen(false);
 
-  const SidebarContent = ({ onNav }: { onNav?: () => void }) => (
+  const SidebarBody = ({ onNav }: { onNav?: () => void }) => (
     <>
-      <nav className="flex-1 px-3 py-4 space-y-0.5">
-        {NAV.map((item) => <NavItem key={item.to} {...item} onClick={onNav} tourId={item.tourId} />)}
-        {isAdmin && (
-          <NavLink to="/admin" onClick={onNav}
-            className={({ isActive }) => clsx(
-              'flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all',
-              isActive
-                ? 'bg-amber-50 dark:bg-amber-900/20 text-amber-700 dark:text-amber-400'
-                : 'text-ink-600 hover:bg-ink-100 dark:text-ink-400 dark:hover:bg-ink-800',
-            )}>
-            <Shield className="h-4 w-4 shrink-0" /> Admin
-          </NavLink>
-        )}
+      <BalanceCard onNav={onNav} />
+      <button onClick={() => { onNav?.(); openCommandPalette(); }}
+        className="mx-3 mt-3 flex items-center gap-2 rounded-xl border-2 border-ink-100 bg-white px-3 py-2 text-sm text-ink-500 transition hover:border-ink-200 hover:text-ink-800">
+        <Search className="h-4 w-4" /> Search or jump to
+        <kbd className="kbd ml-auto">{navigator.platform.toLowerCase().includes('mac') ? '⌘K' : 'Ctrl K'}</kbd>
+      </button>
+      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6" aria-label="App">
+        {GROUPS.map((g) => (
+          <div key={g.title}>
+            <div className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-400">{g.title}</div>
+            <div className="space-y-0.5">
+              {g.items.map((item) => <NavItem key={item.to} item={item} onClick={onNav} />)}
+              {g.title === 'Account' && isAdmin && (
+                <NavLink to="/admin" onClick={onNav}
+                  className={({ isActive }) => clsx(
+                    'flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors',
+                    isActive ? 'bg-sun-300/40 text-sun-600 font-semibold' : 'text-ink-600 hover:bg-ink-50 hover:text-ink-950',
+                  )}>
+                  <Shield className="h-4 w-4 shrink-0 text-amber-500" /> Admin
+                </NavLink>
+              )}
+            </div>
+          </div>
+        ))}
       </nav>
 
-      {/* User footer */}
-      <div className="border-t border-ink-100 dark:border-ink-800 p-3 space-y-0.5">
-        {/* User info */}
-        <div className="flex items-center gap-2.5 px-3 py-2 rounded-xl mb-1">
-          <Avatar name={user?.name} />
-          <div className="min-w-0 flex-1">
-            <p className="text-xs font-semibold text-ink-800 dark:text-ink-100 truncate">{user?.name}</p>
-            <p className="text-[10px] text-ink-400 dark:text-ink-500 truncate">{user?.email}</p>
-          </div>
+      <div className="border-t border-ink-100 p-3 space-y-0.5">
+        <button onClick={openLiveChat}
+          className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-600 transition hover:bg-ink-50 hover:text-ink-950">
+          <LifeBuoy className="h-[18px] w-[18px] text-ink-400" /> Help & support
+        </button>
+        <div className="mt-2 flex items-center gap-2.5 rounded-2xl bg-ink-50 px-2.5 py-2">
+          <Link to="/profile" onClick={onNav} className="flex min-w-0 flex-1 items-center gap-2.5">
+            <Avatar name={user?.name} />
+            <div className="min-w-0">
+              <p className="truncate text-sm font-semibold text-ink-950">{user?.name}</p>
+              <p className="truncate text-xs text-ink-500">{user?.email}</p>
+            </div>
+          </Link>
+          <button onClick={onLogout} title="Sign out" aria-label="Sign out"
+            className="rounded-lg p-2 text-ink-500 transition hover:bg-rose-50 hover:text-rose-600">
+            <LogOut className="h-4 w-4" />
+          </button>
         </div>
-        <button onClick={toggle}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-ink-600 dark:text-ink-400 hover:bg-ink-100 dark:hover:bg-ink-800 transition">
-          {dark ? <><Sun className="h-4 w-4" /> Light mode</> : <><Moon className="h-4 w-4" /> Dark mode</>}
-        </button>
-        <button onClick={onLogout}
-          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-900/20 transition">
-          <LogOut className="h-4 w-4" /> Sign out
-        </button>
       </div>
     </>
   );
 
   return (
-    <div className="min-h-screen flex bg-ink-50 dark:bg-ink-950">
+    <div className="min-h-screen flex bg-paper">
+      <LiveUpdates />
+      <CommandPalette />
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex w-64 flex-col border-r border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 sticky top-0 h-screen">
-        <div className="px-5 py-5 border-b border-ink-100 dark:border-ink-800 flex items-center justify-between">
-          <Logo />
+      <aside className="hidden lg:flex w-[17rem] shrink-0 flex-col border-r border-ink-100 bg-white sticky top-0 h-screen">
+        <div className="h-16 px-5 border-b border-ink-100 flex items-center justify-between">
+          <Link to="/dashboard" aria-label="Dashboard"><Logo /></Link>
           <NotificationBell />
         </div>
-        <SidebarContent />
+        <SidebarBody />
       </aside>
 
-      {/* Mobile drawer overlay */}
+      {/* Mobile drawer */}
       {mobileOpen && (
-        <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-ink-950/60 backdrop-blur-sm" onClick={closeMobile} />
-          <aside className="absolute left-0 top-0 bottom-0 w-72 flex flex-col bg-white dark:bg-ink-900 shadow-xl z-50">
-            <div className="px-5 py-4 border-b border-ink-100 dark:border-ink-800 flex items-center justify-between">
+        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+          <div className="absolute inset-0 bg-ink-950/40 backdrop-blur-sm" onClick={closeMobile} />
+          <aside className="absolute right-0 top-0 bottom-0 w-80 max-w-[85vw] flex flex-col bg-white shadow-2xl">
+            <div className="h-16 px-5 border-b border-ink-100 flex items-center justify-between">
               <Logo />
-              <button onClick={closeMobile} className="btn-ghost p-1.5">
-                <X className="h-5 w-5" />
-              </button>
+              <button onClick={closeMobile} className="btn-ghost p-2" aria-label="Close menu"><X className="h-5 w-5" /></button>
             </div>
-            <SidebarContent onNav={closeMobile} />
+            <SidebarBody onNav={closeMobile} />
           </aside>
         </div>
       )}
 
-      {/* Main */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Mobile topbar */}
-        <header className="lg:hidden flex items-center justify-between px-4 py-3 border-b border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 sticky top-0 z-30">
-          <div className="flex items-center gap-3">
-            <button onClick={() => setMobileOpen(true)} className="btn-ghost p-2">
-              <Menu className="h-5 w-5" />
-            </button>
-            <Logo />
-          </div>
+        {/* Mobile top bar */}
+        <header className="lg:hidden h-14 flex items-center justify-between px-4 border-b border-ink-100 bg-white/95 backdrop-blur sticky top-0 z-30">
+          <Link to="/dashboard" aria-label="Dashboard"><Logo /></Link>
           <div className="flex items-center gap-1">
+            <button onClick={openCommandPalette} className="btn-ghost p-2" aria-label="Search"><Search className="h-4 w-4" /></button>
             <NotificationBell />
-            {isAdmin && (
-              <NavLink to="/admin"
-                className={({ isActive }) => clsx(
-                  'p-2 rounded-lg transition',
-                  isActive ? 'text-amber-600' : 'text-ink-400 hover:text-ink-700',
-                )}>
-                <Shield className="h-5 w-5" />
-              </NavLink>
-            )}
-            <button onClick={toggle} className="btn-ghost p-2">
-              {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-            </button>
           </div>
         </header>
 
-        <main className="flex-1 px-4 sm:px-6 lg:px-10 py-6 sm:py-8">
-          <Outlet />
+        <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-10 py-6 sm:py-8 pb-24 lg:pb-10">
+          <motion.div key={loc.pathname}
+            initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
+            <Outlet />
+          </motion.div>
         </main>
 
-        {/* Mobile bottom nav */}
-        <nav className="lg:hidden flex items-center justify-around border-t border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 py-1 sticky bottom-0 z-30">
-          {NAV.slice(0, isAdmin ? 4 : 5).map(({ to, label, icon: Icon, tourId }) => (
-            <NavLink key={to} to={to} data-tour-mobile={tourId}
+        {/* Mobile bottom tabs */}
+        <nav className="lg:hidden fixed bottom-0 inset-x-0 z-30 grid grid-cols-5 border-t border-ink-100 bg-white/95 backdrop-blur pb-[env(safe-area-inset-bottom)]" aria-label="Tabs">
+          {MOBILE_TABS.map(({ to, label, icon: Icon, tourId, end }) => (
+            <NavLink key={to} to={to} end={end} data-tour-mobile={tourId}
               className={({ isActive }) => clsx(
-                'flex flex-col items-center gap-0.5 px-2 py-1.5 text-[10px] font-medium rounded-lg transition',
-                isActive ? 'text-brand-600 dark:text-brand-400' : 'text-ink-400 dark:text-ink-500',
+                'flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium transition-colors',
+                isActive ? 'text-iris-600' : 'text-ink-400',
               )}>
-              {({ isActive }) => (
-                <>
-                  <Icon className={clsx('h-5 w-5', isActive && 'scale-110 transition-transform')} />
-                  {label}
-                </>
-              )}
+              <Icon className="h-5 w-5" />
+              {label}
             </NavLink>
           ))}
-          {isAdmin && (
-            <NavLink to="/admin"
-              className={({ isActive }) => clsx(
-                'flex flex-col items-center gap-0.5 px-2 py-1.5 text-[10px] font-medium rounded-lg',
-                isActive ? 'text-amber-600' : 'text-ink-400 dark:text-ink-500',
-              )}>
-              <Shield className="h-5 w-5" />
-              Admin
-            </NavLink>
-          )}
+          <button onClick={() => setMobileOpen(true)}
+            className="flex flex-col items-center gap-1 py-2.5 text-[11px] font-medium text-ink-400" aria-label="Open menu">
+            <Menu className="h-5 w-5" />
+            More
+          </button>
         </nav>
       </div>
     </div>
   );
 }
+

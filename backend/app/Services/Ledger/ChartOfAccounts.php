@@ -18,7 +18,7 @@ class ChartOfAccounts
     public const REVENUE_MARKUP     = 'revenue.markup';
     public const EXPENSE_PROVIDER   = 'expense.provider_cost';
     public const PENDING_ORDERS     = 'liability.pending_orders';
-    public const REFUND_POOL        = 'liability.refund_pool';  // kept for reference; do NOT use as cash source — liability balance blocks debits
+    public const REFUND_POOL        = 'liability.refund_pool';  // kept for reference; do NOT use as cash source, liability balance blocks debits
     public const REFUND_EXPENSE     = 'expense.refund';         // use this when issuing refunds
     public const SUSPENSE           = 'suspense.clearing';
 

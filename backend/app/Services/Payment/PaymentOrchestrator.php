@@ -110,7 +110,39 @@ class PaymentOrchestrator
                 // 3. Authoritative re-verification against the provider API.
                 $verified = $gateway->verifyPayment($payment->provider_reference);
 
-                if ($verified['status'] === 'success') {
+                // Never credit more than the provider says was actually paid. The customer is
+                // charged in the currency they chose (often NGN) while the payment row holds the
+                // USD wallet amount, so compare with what was actually requested at checkout.
+                $paidMinor    = $verified['amount_minor'] ?? null;
+                $paidCurrency = strtoupper((string) ($verified['currency'] ?? ''));
+                $req          = (array) ($payment->request_payload ?? []);
+                $chargedMinor = isset($req['amount']) ? (int) round(((float) $req['amount']) * 100) : (int) $payment->amount_minor;
+                $chargedCcy   = strtoupper((string) ($req['currency'] ?? $payment->currency));
+                $amountMismatch = $verified['status'] === 'success'
+                    && (
+                        ($paidCurrency !== '' && $paidCurrency !== $chargedCcy)
+                        || ($paidMinor !== null && (int) $paidMinor < $chargedMinor)
+                    );
+
+                if ($amountMismatch) {
+                    Log::channel('payments')->error('payment.amount_mismatch', [
+                        'payment_id'        => $payment->public_id,
+                        'expected_minor'    => $chargedMinor,
+                        'expected_currency' => $chargedCcy,
+                        'paid_minor'        => $paidMinor,
+                        'paid_currency'     => $paidCurrency,
+                    ]);
+                    Audit::log('payment.amount_mismatch', $payment, [
+                        'expected_minor' => $chargedMinor,
+                        'paid_minor'     => $paidMinor,
+                        'paid_currency'  => $paidCurrency,
+                    ], actorType: 'webhook');
+                    // Leave it pending so an admin can review and credit manually.
+                    $payment->update([
+                        'status'          => PaymentStatus::PENDING->value,
+                        'webhook_payload' => $event->payload,
+                    ]);
+                } elseif ($verified['status'] === 'success') {
                     $payment->update([
                         'status'              => PaymentStatus::SUCCESS->value,
                         'provider_payment_id' => $verified['provider_payment_id'] ?? $payment->provider_payment_id,

@@ -7,6 +7,9 @@ import { Toaster } from 'react-hot-toast';
 import App from './App';
 import './index.css';
 
+// Older versions cached API responses (including wallet data) on the device. Remove that cache.
+if ('caches' in window) { caches.delete('api-cache').catch(() => {}); }
+
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {

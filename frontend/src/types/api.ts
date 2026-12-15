@@ -55,6 +55,8 @@ export type Service = {
   description: string | null;
   is_active: boolean;
   currency: string;
+  /** Naira bills only: naira bought by one wallet dollar, after markup. */
+  ngn_per_usd?: number;
 };
 
 export type ServiceOrder = {

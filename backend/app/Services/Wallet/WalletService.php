@@ -169,7 +169,7 @@ class WalletService
     public function settleSuspense(Transaction $holdTx, string $idempotencyKey): Transaction
     {
         return DB::transaction(function () use ($holdTx, $idempotencyKey) {
-            $holdTx->refresh();
+            $holdTx = Transaction::whereKey($holdTx->getKey())->lockForUpdate()->firstOrFail();
             if ($holdTx->status !== TransactionStatus::PROCESSING) return $holdTx;
 
             Wallet::whereKey($holdTx->wallet_id)->lockForUpdate()->firstOrFail();
@@ -206,7 +206,8 @@ class WalletService
     public function refundSuspense(Transaction $holdTx, string $idempotencyKey, ?string $reason = null): Transaction
     {
         return DB::transaction(function () use ($holdTx, $idempotencyKey, $reason) {
-            $holdTx->refresh();
+            // Lock the hold row so two refunds with different keys can't both pass the status check.
+            $holdTx = Transaction::whereKey($holdTx->getKey())->lockForUpdate()->firstOrFail();
             if ($holdTx->status === TransactionStatus::REFUNDED) return $holdTx;
             if (! in_array($holdTx->status, [TransactionStatus::PROCESSING, TransactionStatus::FAILED], true)) {
                 throw new RuntimeException('Only processing/failed transactions can be refunded.');
@@ -220,12 +221,12 @@ class WalletService
 
             $journalId = $this->ledger->post(
                 legs: [
-                    new JournalLeg($suspense->id,   LedgerDirection::DEBIT,  $amount, 'Refund — suspense'),
-                    new JournalLeg($walletAcct->id, LedgerDirection::CREDIT, $amount, 'Refund — wallet'),
+                    new JournalLeg($suspense->id,   LedgerDirection::DEBIT,  $amount, 'Refund, suspense'),
+                    new JournalLeg($walletAcct->id, LedgerDirection::CREDIT, $amount, 'Refund, wallet'),
                 ],
                 idempotencyKey: 'wallet_refund:'.$idempotencyKey,
                 reference: $holdTx,
-                memo: 'Service failed — wallet refund',
+                memo: 'Service failed, wallet refund',
             );
 
             $locked->increment('balance_minor', $amount->amountMinor);

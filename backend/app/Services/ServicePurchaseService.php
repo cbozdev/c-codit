@@ -349,6 +349,17 @@ class ServicePurchaseService
     ): ServiceOrder {
         $amountNgn = (float) ($request['amount'] ?? 100);
 
+        // Fixed-price plans (data, TV) are charged at the catalog price, never at an amount sent by the browser.
+        if (! empty($request['plan_code']) && in_array($service->code, ['utility_data_ng', 'utility_dstv', 'utility_startimes'], true)) {
+            $billerCode = (string) ($request['biller_code'] ?? '');
+            $planAmount = $billerCode !== '' ? $this->flutterwaveBills->planAmount((string) $request['plan_code'], $billerCode) : null;
+            if ($planAmount === null) {
+                throw new \InvalidArgumentException('That plan is no longer offered. Please pick another.');
+            }
+            $amountNgn = (float) $planAmount;
+            $request['amount'] = $planAmount;
+        }
+
         if ($amountNgn < 50) {
             throw new \InvalidArgumentException('Minimum bill amount is ₦50.');
         }
@@ -362,13 +373,17 @@ class ServicePurchaseService
         // NGN kobo ÷ rate = USD cents  (e.g., 10,000 kobo ÷ 1600 = 6.25 cents ≈ $0.06 for ₦100)
         $usdNgnRate  = max(1.0, (float) config('services.platform.ngn_usd_rate', 1600));
         $usdMinor    = max(1, (int) round($amountMinor / $usdNgnRate));
-        $finalAmount = Money::minor($usdMinor, 'USD');
+        $costAmount  = Money::minor($usdMinor, 'USD');
+        // Bills are sold at face value (no markup), as before. To add a margin later,
+        // use $this->applyMarkup($costAmount, $service) here and in ServiceResource::ngn_per_usd.
+        $finalAmount = $costAmount;
 
         $order = ServiceOrder::create([
             'user_id'         => $user->id,
             'service_id'      => $service->id,
             'status'          => 'pending',
             'amount_minor'    => $finalAmount->amountMinor,
+            'cost_minor'      => $costAmount->amountMinor,
             'currency'        => 'USD',
             'request'         => $request,
             'idempotency_key' => $idempotencyKey,
@@ -419,11 +434,26 @@ class ServicePurchaseService
                 ),
                 default => throw new RuntimeException("Unknown utility service: {$service->code}"),
             };
+        } catch (\App\Services\BillPaymentUnconfirmedException $e) {
+            // Unknown outcome: keep the money on hold; bills:reconcile settles or refunds it.
+            $order->update([
+                'provider_order_id' => $txRef,
+                'delivery'          => ['reference' => $txRef, 'message' => $e->getMessage()],
+            ]);
+            Audit::log('service.utility_bill_unconfirmed', $order);
+            return $order->fresh();
         } catch (\Throwable $e) {
             $this->refundOrder($order, $holdTx, $e->getMessage());
             throw $e;
         }
 
+        $this->completeBillOrder($order, $holdTx, $result, $txRef);
+        return $order->fresh();
+    }
+
+    /** Settle the held funds and mark a bill order delivered. Also used by bills:reconcile. */
+    public function completeBillOrder(ServiceOrder $order, $holdTx, array $result, string $txRef): void
+    {
         DB::transaction(function () use ($order, $holdTx, $result, $txRef) {
             $this->wallets->settleSuspense($holdTx, 'svcsettle:'.$order->public_id);
             $order->update([
@@ -431,7 +461,8 @@ class ServicePurchaseService
                 'provider_order_id' => $txRef,
                 'provider_response' => $result,
                 'delivery'          => [
-                    'token'         => $result['token'] ?? null,
+                    'token'         => $result['recharge_token'] ?? $result['token']
+                        ?? (is_array($result['extra'] ?? null) ? ($result['extra']['token'] ?? null) : null),
                     'units'         => $result['units'] ?? null,
                     'reference'     => $txRef,
                     'message'       => $result['message'] ?? 'Payment successful',
@@ -439,9 +470,7 @@ class ServicePurchaseService
                 'provisioned_at' => now(),
             ]);
         });
-
         Audit::log('service.utility_bill_paid', $order);
-        return $order->fresh();
     }
 
     // ─── Gift Cards ───────────────────────────────────────────────────────────
@@ -674,7 +703,7 @@ class ServicePurchaseService
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
-    private function refundOrder($order, $holdTx, string $reason): void
+    public function refundOrder($order, $holdTx, string $reason): void
     {
         Log::channel('payments')->error('service.provider_failed', [
             'service' => $order->service_id,
@@ -752,7 +781,7 @@ class ServicePurchaseService
                 amount: $reward,
                 cashAccountCode: \App\Services\Ledger\ChartOfAccounts::REFUND_EXPENSE,
                 idempotencyKey: 'referral:' . $user->id,
-                description: "Referral bonus — {$user->name} completed their first order",
+                description: "Referral bonus: {$user->name} completed their first order",
             );
             UserNotify::send($referrer, 'referral_bonus', 'Referral bonus earned!', "\${reward->format()} added to your wallet because {$user->name} completed their first order.", ['amount' => '1.00']);
         } catch (\Throwable $e) {

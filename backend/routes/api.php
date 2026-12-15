@@ -8,6 +8,7 @@ use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Controllers\Api\V1\NotificationController;
 use App\Http\Controllers\Api\V1\ProxyAdminController;
 use App\Http\Controllers\Api\V1\ProxyController;
+use App\Http\Controllers\Api\V1\PublicStatusController;
 use App\Http\Controllers\Api\V1\ServiceController;
 use App\Http\Controllers\Api\V1\SocialAuthController;
 use App\Http\Controllers\Api\V1\TwoFactorController;
@@ -17,55 +18,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/health', HealthController::class);
 Route::get('/v1/settings', [AdminController::class, 'getSettings']); // public app settings
-
-// TEMP DEBUG — PvaDeals catalog + purchase-ltr test
-Route::get('/v1/debug-pvadeals', function (\Illuminate\Http\Request $req) {
-    if ($req->query('s') !== 'ccodit2026') abort(404);
-
-    $pva     = app(\App\Services\Sms\PvaDealsService::class);
-    $service = $req->query('svc', 'whatsapp');
-    $dur     = (int) $req->query('dur', 3);
-    $cc      = $req->query('cc', 'US');
-
-    // Clear cache if requested
-    if ($req->query('clear')) {
-        \Illuminate\Support\Facades\Cache::forget('pvadeals.catalog.v2');
-    }
-
-    $catalog  = $pva->getPublicCatalog();
-    $price    = $pva->getLtrPrice($service, $dur, $cc);
-    $ltrEntry = collect($catalog)->firstWhere('slug', $service);
-
-    return response()->json([
-        'catalog_count'  => count($catalog),
-        'matched_entry'  => $ltrEntry,
-        'ltr_price'      => $price ? $price->amountMinor : null,
-        'has_price'      => $price !== null,
-        'service_query'  => $service,
-        'duration_query' => $dur,
-        'country_query'  => $cc,
-    ]);
-});
-
-// TEMP DEBUG — remove after biller_code investigation
-Route::get('/v1/debug-flw-data', function (\Illuminate\Http\Request $req) {
-    if ($req->query('s') !== 'ccodit2026') abort(404);
-    $key = config('services.flutterwave.secret_key');
-    $res = \Illuminate\Support\Facades\Http::withToken($key)->acceptJson()
-        ->get('https://api.flutterwave.com/v3/bill-categories', ['country' => 'NG', 'type' => 'data_bundle']);
-    $items = $res->json('data') ?? [];
-    // Group all items by biller_code, show count + 3 sample names per biller
-    $grouped = [];
-    foreach ($items as $i) {
-        $bc = $i['biller_code'] ?? 'NULL';
-        $name = $i['short_name'] ?? $i['name'] ?? '';
-        if (! isset($grouped[$bc])) $grouped[$bc] = ['count' => 0, 'samples' => []];
-        $grouped[$bc]['count']++;
-        if (count($grouped[$bc]['samples']) < 5) $grouped[$bc]['samples'][] = $name;
-    }
-    ksort($grouped);
-    return response()->json(['total' => count($items), 'by_biller' => $grouped]);
-});
+Route::get('/v1/status/services', PublicStatusController::class)->middleware('throttle:api'); // public: live service categories
 
 Route::prefix('v1')->group(function () {
 

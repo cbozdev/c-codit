@@ -118,7 +118,7 @@ class AuthController extends Controller
                     if ($user) {
                         Mail::raw(
                             "Hi {$user->name},\n\nYour account has been temporarily locked due to too many failed login attempts. It will unlock in 15 minutes.\n\nIf this wasn't you, please reset your password immediately.\n\nC-codit Security",
-                            fn ($m) => $m->to($user->email)->subject('Account temporarily locked — C-codit')
+                            fn ($m) => $m->to($user->email)->subject('Account temporarily locked: C-codit')
                         );
                         UserNotify::send($user, 'security', 'Account temporarily locked', 'Too many failed login attempts. Locked for 15 minutes.');
                     }

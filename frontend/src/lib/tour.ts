@@ -35,21 +35,21 @@ export function startTour() {
   const allSteps: (DriveStep | null)[] = [
     {
       popover: {
-        title: '👋 Welcome to C-Codit',
+        title: 'Welcome to C-Codit',
         description: "Let's take a quick tour so you know your way around. Click <strong>Next →</strong> to continue.",
         side: 'over',
         align: 'center',
       },
     },
-    navStep('nav-wallet',       '💳 Wallet',       'Fund your account here using a card (Flutterwave) or crypto. Your balance pays for all services.'),
-    navStep('nav-services',     '🛍️ Services',      'Buy virtual numbers (STR & LTR), eSIM cards, gift cards, utility bills, and social media boosts.'),
-    navStep('nav-ltr',          '📱 LTR Numbers',   'Manage your long-term rental numbers — check expiry, toggle auto-renew, and reuse numbers.'),
-    navStep('nav-proxy',        '🌐 Proxies',       'Purchase residential, datacenter, ISP, or mobile proxies and manage them here.'),
-    navStep('nav-transactions', '📋 Transactions',  'Full history of every top-up, purchase, and refund on your account.'),
+    navStep('nav-wallet',       'Wallet',       'Fund your account here using a card (Flutterwave) or crypto. Your balance pays for all services.'),
+    navStep('nav-services',     'Services',      'Buy virtual numbers (STR & LTR), eSIM cards, gift cards, utility bills, and social media boosts.'),
+    navStep('nav-ltr',          'LTR Numbers',   'Manage your long-term rental numbers, check expiry, toggle auto-renew, and reuse numbers.'),
+    navStep('nav-proxy',        'Proxies',       'Purchase residential, datacenter, ISP, or mobile proxies and manage them here.'),
+    navStep('nav-transactions', 'Transactions',  'Full history of every top-up, purchase, and refund on your account.'),
     walletCard ? {
       element: walletCard,
       popover: {
-        title: '💰 Your Balance',
+        title: 'Your Balance',
         description: 'Your available balance is shown here. Click <strong>Add funds</strong> to top up instantly.',
         side: isMobile ? 'bottom' : 'bottom',
         align: 'start',
@@ -58,15 +58,15 @@ export function startTour() {
     quickActions ? {
       element: quickActions,
       popover: {
-        title: '⚡ Quick Actions',
-        description: 'Jump straight to any service from here — virtual numbers, gift cards, utility bills and more.',
+        title: 'Quick Actions',
+        description: 'Jump straight to any service from here, virtual numbers, gift cards, utility bills and more.',
         side: 'top',
         align: 'start',
       },
     } : null,
     {
       popover: {
-        title: "✅ You're all set!",
+        title: "You're all set!",
         description: "That's the full tour. Fund your wallet and start using C-Codit's services.<br/><br/>Need help? Reach out to support anytime.",
         side: 'over',
         align: 'center',

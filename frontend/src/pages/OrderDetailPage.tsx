@@ -35,7 +35,8 @@ export default function OrderDetailPage() {
     const smsCode  = delivery?.sms_code as string | null;
     const status   = order.data?.status;
 
-    if (status !== 'completed' || smsCode) return;
+    // Only phone-number orders receive SMS codes; airtime and other orders never do.
+    if (status !== 'completed' || smsCode || !delivery?.phone_number) return;
 
     const interval = setInterval(async () => {
       try {
@@ -67,6 +68,7 @@ export default function OrderDetailPage() {
   const delivery = o?.delivery as Record<string, unknown> | null;
   const phoneNumber  = delivery?.phone_number as string | null;
   const smsCode      = delivery?.sms_code as string | null;
+  const smsText      = delivery?.sms_text as string | null;
   const provisionedAt = o?.provisioned_at ? new Date(o.provisioned_at).getTime() : null;
 
   // Timer based on server provisioned_at timestamp — survives navigation
@@ -152,7 +154,7 @@ export default function OrderDetailPage() {
   if (!o) {
     return (
       <div className="card-pad max-w-2xl text-center">
-        <XCircle className="h-12 w-12 text-rose-400 mx-auto mb-3" />
+        <XCircle className="h-12 w-12 text-rose-600 mx-auto mb-3" />
         <p className="font-medium dark:text-white">Order not found</p>
         <button onClick={() => navigate('/services')} className="btn-outline mt-4">Back to services</button>
       </div>
@@ -185,15 +187,15 @@ export default function OrderDetailPage() {
       {/* Virtual number card */}
       {isVirtualNumber && phoneNumber && (
         <div className={clsx(
-          'rounded-2xl p-6 border-2',
+          'rounded-3xl p-6 border-2',
           isRefunded
-            ? 'bg-ink-900 border-ink-700'
-            : 'bg-gradient-to-br from-ink-950 to-ink-900 border-brand-500/30',
+            ? 'bg-ink-50 border-ink-200'
+            : 'bg-white border-iris-200',
         )}>
           {/* Country mismatch warning */}
           {countryMismatch && !isRefunded && (
-            <div className="flex items-start gap-2 mb-4 p-3 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 text-xs">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-400" />
+            <div className="flex items-start gap-2 mb-4 p-3 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-700 text-xs">
+              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5 text-amber-700" />
               <span>
                 You selected <span className="font-semibold capitalize">{country}</span> but received a{' '}
                 <span className="font-semibold capitalize">{receivedFlag ?? 'different country'}</span> number.
@@ -203,17 +205,17 @@ export default function OrderDetailPage() {
           )}
           {/* Phone number */}
           <div className="flex items-center gap-3 mb-4">
-            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-500/20">
-              <Phone className="h-5 w-5 text-brand-400" />
+            <div className="flex h-10 w-10 items-center justify-center rounded-full bg-iris-100">
+              <Phone className="h-5 w-5 text-iris-600" />
             </div>
             <div>
-              <div className="text-xs text-ink-400 uppercase tracking-wide">Your number</div>
-              <div className="text-2xl font-mono font-semibold text-white tracking-wide">{phoneNumber}</div>
+              <div className="text-xs text-ink-500 uppercase tracking-wide">Your number</div>
+              <div className="text-2xl font-mono font-semibold text-ink-950 tracking-wide">{phoneNumber}</div>
             </div>
             <button onClick={copyPhone}
               className={clsx(
-                'ml-auto p-2.5 rounded-xl transition',
-                copied ? 'bg-brand-500 text-white' : 'bg-ink-800 text-ink-300 hover:bg-ink-700',
+                'ml-auto p-2.5 rounded-lg transition',
+                copied ? 'bg-brand-300 text-ink-950' : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
               )}>
               {copied ? <CheckCircle2 className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
             </button>
@@ -223,16 +225,16 @@ export default function OrderDetailPage() {
           {!smsCode && !isRefunded && !isLtrPvadeals && (
             <div className={clsx(
               'flex items-center gap-2 text-sm rounded-lg px-3 py-2 mb-4',
-              isExpired   ? 'bg-rose-500/20 text-rose-300'
-              : urgentTime ? 'bg-amber-500/20 text-amber-300'
-              : 'bg-ink-800 text-ink-300',
+              isExpired   ? 'bg-rose-50 text-rose-600'
+              : urgentTime ? 'bg-amber-500/20 text-amber-700'
+              : 'bg-ink-50 text-ink-700',
             )}>
               <Clock className={clsx('h-4 w-4 shrink-0', (urgentTime || isExpired) && 'animate-pulse')} />
               {isExpired ? (
-                <span>⏰ Time expired — cancel for a full refund</span>
+                <span>Time expired, cancel for a full refund</span>
               ) : (
                 <span>
-                  {urgentTime ? '⚠ Expiring soon — ' : 'Time remaining: '}
+                  {urgentTime ? 'Expiring soon, ' : 'Time remaining: '}
                   <span className="font-mono font-semibold">
                     {String(mins).padStart(2, '0')}:{String(secs).padStart(2, '0')}
                   </span>
@@ -243,43 +245,51 @@ export default function OrderDetailPage() {
 
           {/* LTR expiry notice */}
           {isLtrPvadeals && !isRefunded && (
-            <div className="flex items-center gap-2 text-sm rounded-lg px-3 py-2 mb-4 bg-ink-800 text-ink-300">
+            <div className="flex items-center gap-2 text-sm rounded-lg px-3 py-2 mb-4 bg-ink-50 text-ink-700">
               <Clock className="h-4 w-4 shrink-0" />
-              <span>LTR rental — expires {ltrExpiresAt ? formatDate(ltrExpiresAt) : 'at end of rental period'}</span>
+              <span>LTR rental, expires {ltrExpiresAt ? formatDate(ltrExpiresAt) : 'at end of rental period'}</span>
             </div>
           )}
 
           {/* SMS Code box */}
           <div className={clsx(
-            'rounded-xl border-2 p-4',
+            'rounded-lg border-2 p-4',
             smsCode
-              ? 'border-brand-500 bg-brand-500/10'
-              : 'border-dashed border-ink-700',
+              ? 'border-brand-400 bg-brand-100'
+              : 'border-dashed border-ink-200',
           )}>
             {smsCode ? (
               <div>
-                <div className="flex items-center gap-2 text-brand-400 text-xs uppercase tracking-wide mb-2">
+                <div className="flex items-center gap-2 text-brand-800 text-xs uppercase tracking-wide mb-2">
                   <CheckCircle2 className="h-3.5 w-3.5" /> Verification code received
                 </div>
                 <div className="flex items-center justify-between gap-4">
-                  <div className="text-4xl font-mono font-bold text-white tracking-[0.2em]">{smsCode}</div>
+                  <div className="text-4xl font-mono font-bold text-ink-950 tracking-[0.2em]">{smsCode}</div>
                   <button onClick={copyCode}
                     className={clsx(
-                      'p-2.5 rounded-xl transition',
-                      codeCopied ? 'bg-brand-500 text-white' : 'bg-ink-800 text-ink-300 hover:bg-ink-700',
+                      'p-2.5 rounded-lg transition',
+                      codeCopied ? 'bg-brand-300 text-ink-950' : 'bg-ink-100 text-ink-700 hover:bg-ink-200',
                     )}>
                     {codeCopied ? <CheckCircle2 className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
                   </button>
                 </div>
+                {smsText && <p className="mt-2 text-xs text-ink-600 break-words">{smsText}</p>}
+              </div>
+            ) : smsText ? (
+              <div>
+                <div className="flex items-center gap-2 text-ink-700 text-xs uppercase tracking-wide mb-2">
+                  <CheckCircle2 className="h-3.5 w-3.5" /> Message received
+                </div>
+                <p className="text-sm text-ink-900 break-words">{smsText}</p>
               </div>
             ) : isRefunded ? (
               <div className="text-center py-2">
-                <XCircle className="h-8 w-8 text-rose-400 mx-auto mb-2" />
-                <p className="text-ink-300 text-sm">Number cancelled — wallet refunded</p>
+                <XCircle className="h-8 w-8 text-rose-600 mx-auto mb-2" />
+                <p className="text-ink-700 text-sm">Number cancelled, wallet refunded</p>
               </div>
             ) : (
               <div className="text-center py-3">
-                <div className="flex items-center justify-center gap-2 text-ink-400 mb-2">
+                <div className="flex items-center justify-center gap-2 text-ink-500 mb-2">
                   <RefreshCw className="h-4 w-4 animate-spin" />
                   <span className="text-sm">Waiting for SMS code…</span>
                 </div>
@@ -291,7 +301,7 @@ export default function OrderDetailPage() {
           </div>
 
           {/* Actions */}
-          {!smsCode && !isRefunded && (
+          {!smsCode && !smsText && !isRefunded && (
             <div className="flex items-center gap-3 mt-4">
               <button
                 onClick={async () => {
@@ -305,13 +315,13 @@ export default function OrderDetailPage() {
                       qc.invalidateQueries({ queryKey: ['order', id] });
                       qc.invalidateQueries({ queryKey: ['orders'] });
                     } else {
-                      toast('No code yet. Keep waiting…', { icon: '⏳' });
+                      toast('No code yet. Keep waiting…', { icon: '' });
                     }
                   } catch (e) {
                     toast.error((e as Error).message ?? 'Could not check for code.');
                   }
                 }}
-                className={clsx('btn-outline text-sm border-ink-700 text-ink-300 hover:bg-ink-800', isLtrPvadeals ? 'w-full' : 'flex-1')}
+                className={clsx('btn-outline text-sm border-ink-700 text-ink-700 hover:bg-ink-100', isLtrPvadeals ? 'w-full' : 'flex-1')}
               >
                 <RefreshCw className="h-4 w-4" />
                 Check for code
@@ -324,7 +334,7 @@ export default function OrderDetailPage() {
                     }
                   }}
                   disabled={cancel.isPending}
-                  className="btn flex-1 text-sm border border-rose-800 bg-rose-950/40 text-rose-400 hover:bg-rose-950/80"
+                  className="btn flex-1 text-sm border border-rose-800 bg-rose-950/40 text-rose-600 hover:bg-rose-950/80"
                 >
                   <XCircle className="h-4 w-4" />
                   {cancel.isPending ? 'Cancelling…' : 'Cancel & refund'}
@@ -334,12 +344,12 @@ export default function OrderDetailPage() {
           )}
 
           {!smsCode && !isRefunded && (
-            <div className="mt-4 flex items-start gap-2 text-xs text-ink-400">
+            <div className="mt-4 flex items-start gap-2 text-xs text-ink-500">
               <Shield className="h-3.5 w-3.5 mt-0.5 shrink-0 text-brand-500" />
               {isLtrPvadeals && !ltrAllowFlag ? (
                 <span>
                   Enter this number on the platform you're verifying. Codes appear here automatically.
-                  LTR numbers cannot be cancelled — they are active until expiry.
+                  LTR numbers cannot be cancelled, they are active until expiry.
                 </span>
               ) : (
                 <span>

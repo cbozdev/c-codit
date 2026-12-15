@@ -1,0 +1,15 @@
+User-agent: *
+Allow: /
+Disallow: /dashboard
+Disallow: /wallet
+Disallow: /transactions
+Disallow: /services
+Disallow: /orders
+Disallow: /proxy
+Disallow: /str-numbers
+Disallow: /ltr-numbers
+Disallow: /referral
+Disallow: /profile
+Disallow: /admin
+
+Sitemap: https://c-codit.com/sitemap.xml

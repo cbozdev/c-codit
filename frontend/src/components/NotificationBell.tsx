@@ -89,7 +89,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white dark:bg-ink-900 rounded-2xl shadow-2xl border border-ink-100 dark:border-ink-800 z-50 overflow-hidden">
+        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white dark:bg-ink-900 rounded-lg shadow-2xl border border-ink-100 dark:border-ink-800 z-50 overflow-hidden">
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-ink-100 dark:border-ink-800">
             <span className="font-semibold text-sm dark:text-white">Notifications</span>
@@ -102,7 +102,7 @@ export default function NotificationBell() {
                   <CheckCheck className="h-3.5 w-3.5" /> Mark all read
                 </button>
               )}
-              <button onClick={() => setOpen(false)} className="p-1 text-ink-400 hover:text-ink-600 rounded-lg transition">
+              <button onClick={() => setOpen(false)} className="p-1 text-ink-500 hover:text-ink-600 rounded-lg transition">
                 <X className="h-4 w-4" />
               </button>
             </div>
@@ -111,14 +111,14 @@ export default function NotificationBell() {
           {/* List */}
           <div className="max-h-96 overflow-y-auto divide-y divide-ink-50 dark:divide-ink-800">
             {items.length === 0 ? (
-              <div className="flex flex-col items-center justify-center py-12 text-ink-400">
+              <div className="flex flex-col items-center justify-center py-12 text-ink-500">
                 <Zap className="h-8 w-8 mb-2 opacity-40" />
                 <p className="text-sm">No notifications yet</p>
               </div>
             ) : (
               items.map(n => {
                 const Icon  = TYPE_ICON[n.type] ?? Bell;
-                const color = TYPE_COLOR[n.type] ?? 'text-ink-400';
+                const color = TYPE_COLOR[n.type] ?? 'text-ink-500';
                 return (
                   <button
                     key={n.id}
@@ -136,7 +136,7 @@ export default function NotificationBell() {
                         {n.title}
                       </p>
                       {n.body && <p className="text-xs text-ink-500 mt-0.5 line-clamp-2">{n.body}</p>}
-                      <p className="text-[10px] text-ink-400 mt-1">{timeAgo(n.created_at)}</p>
+                      <p className="text-[10px] text-ink-500 mt-1">{timeAgo(n.created_at)}</p>
                     </div>
                     {!n.read && <div className="mt-1.5 h-2 w-2 rounded-full bg-blue-500 shrink-0" />}
                   </button>

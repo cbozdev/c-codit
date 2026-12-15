@@ -85,7 +85,7 @@ function Stars({ count }: { count: number }) {
       {Array.from({ length: 5 }).map((_, i) => (
         <Star
           key={i}
-          className={clsx('h-3 w-3', i < count ? 'text-amber-400 fill-amber-400' : 'text-ink-200 dark:text-ink-700')}
+          className={clsx('h-3 w-3', i < count ? 'text-amber-700 fill-amber-400' : 'text-ink-800 dark:text-ink-700')}
         />
       ))}
     </span>
@@ -107,7 +107,7 @@ export default function BigMamaPage() {
       </div>
 
       {/* Tabs */}
-      <div className="flex gap-1 p-1 bg-ink-100 dark:bg-ink-800 rounded-xl w-fit">
+      <div className="flex gap-1 p-1 bg-ink-100 dark:bg-ink-800 rounded-lg w-fit">
         {(['marketplace', 'leases'] as const).map((t) => (
           <button
             key={t}
@@ -156,10 +156,10 @@ function MarketplaceTab() {
       {/* Filters */}
       <div className="card-pad dark:bg-ink-900">
         <div className="flex items-center gap-2 mb-3">
-          <Filter className="h-4 w-4 text-ink-400" />
+          <Filter className="h-4 w-4 text-ink-500" />
           <span className="text-sm font-medium dark:text-white">Filters</span>
           {data && (
-            <span className="ml-auto text-xs text-ink-400">
+            <span className="ml-auto text-xs text-ink-500">
               {data.total} agents available
             </span>
           )}
@@ -187,7 +187,7 @@ function MarketplaceTab() {
                 <option value="wifi">WiFi (Residential)</option>
                 <option value="cell">Cell (Mobile)</option>
               </select>
-              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400 pointer-events-none" />
+              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500 pointer-events-none" />
             </div>
           </div>
           <div>
@@ -212,7 +212,7 @@ function MarketplaceTab() {
                   <option key={s} value={String(s)}>{s}+ stars</option>
                 ))}
               </select>
-              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-400 pointer-events-none" />
+              <ChevronDown className="absolute right-2 top-1/2 -translate-y-1/2 h-4 w-4 text-ink-500 pointer-events-none" />
             </div>
           </div>
         </div>
@@ -242,7 +242,7 @@ function MarketplaceTab() {
               >
                 ← Prev
               </button>
-              <span className="text-ink-400">Showing {agents.length} of {data?.total ?? 0}</span>
+              <span className="text-ink-500">Showing {agents.length} of {data?.total ?? 0}</span>
               <button
                 onClick={() => data?.cursor ? setCursor(parseInt(data.cursor)) : null}
                 disabled={!data?.cursor}
@@ -267,11 +267,11 @@ function MarketplaceTab() {
 
 function AgentCard({ agent, onLease }: { agent: Agent; onLease: () => void }) {
   const loc  = agent.loc;
-  const flag = FLAG[loc.cc] ?? '🌐';
+  const flag = FLAG[loc.cc] ?? '';
   const isCell = agent.conn === 'cell';
 
   return (
-    <div className="rounded-xl border border-ink-100 dark:border-ink-700 p-4 flex flex-col gap-3 hover:border-brand-300 dark:hover:border-brand-700 transition">
+    <div className="rounded-lg border border-ink-100 dark:border-ink-700 p-4 flex flex-col gap-3 hover:border-brand-300 dark:hover:border-brand-700 transition">
       {/* Header */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0">
@@ -282,7 +282,7 @@ function AgentCard({ agent, onLease }: { agent: Agent; onLease: () => void }) {
               ? <Smartphone className="h-3.5 w-3.5 text-purple-500 shrink-0" />
               : <Wifi className="h-3.5 w-3.5 text-blue-500 shrink-0" />}
           </div>
-          <p className="text-xs text-ink-400 mt-0.5 truncate">{loc.isp}</p>
+          <p className="text-xs text-ink-500 mt-0.5 truncate">{loc.isp}</p>
         </div>
         <Stars count={agent.stars} />
       </div>
@@ -298,23 +298,23 @@ function AgentCard({ agent, onLease }: { agent: Agent; onLease: () => void }) {
           <span className="text-amber-500">Shared ({agent.leases.count} leases)</span>
         )}
         {agent.blacklists?.listIDs?.length > 0 && (
-          <span className="text-rose-400">⚠ Blacklisted</span>
+          <span className="text-rose-600">Blacklisted</span>
         )}
       </div>
 
       {/* Price + action */}
       <div className="flex items-center justify-between mt-auto pt-1 border-t border-ink-100 dark:border-ink-700">
         <div>
-          <div className="text-xs text-ink-400">Shared / Exclusive</div>
+          <div className="text-xs text-ink-500">Shared / Exclusive</div>
           <div className="text-sm font-semibold dark:text-white">
-            ${centsToUsd(agent.priceShrC)}<span className="text-ink-400 font-normal">/day</span>
+            ${centsToUsd(agent.priceShrC)}<span className="text-ink-500 font-normal">/day</span>
             {' '}&middot;{' '}
             ${centsToUsd(agent.priceExcC)}/day
           </div>
         </div>
         <button
           onClick={onLease}
-          className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-brand-600 text-white hover:bg-brand-700 transition"
+          className="flex items-center gap-1.5 text-xs font-medium px-3 py-1.5 rounded-lg bg-brand-600 text-black hover:bg-brand-700 transition"
         >
           <ShoppingCart className="h-3.5 w-3.5" />
           Lease
@@ -352,16 +352,16 @@ function LeaseModal({ agent, onClose }: { agent: Agent; onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50">
-      <div className="bg-white dark:bg-ink-900 rounded-2xl shadow-xl p-6 max-w-sm w-full">
+      <div className="bg-white dark:bg-ink-900 rounded-lg shadow-xl p-6 max-w-sm w-full">
         <h3 className="font-semibold text-lg dark:text-white flex items-center gap-2">
           <Globe className="h-5 w-5 text-brand-600" />
           Lease proxy
         </h3>
 
-        <div className="mt-4 rounded-xl bg-ink-50 dark:bg-ink-800 p-3 text-sm space-y-1">
+        <div className="mt-4 rounded-lg bg-ink-50 dark:bg-ink-800 p-3 text-sm space-y-1">
           <div className="flex justify-between">
             <span className="text-ink-500">Location</span>
-            <span className="dark:text-white font-medium">{FLAG[agent.loc.cc] ?? '🌐'} {agent.loc.city || agent.loc.cc}</span>
+            <span className="dark:text-white font-medium">{FLAG[agent.loc.cc] ?? ''} {agent.loc.city || agent.loc.cc}</span>
           </div>
           <div className="flex justify-between">
             <span className="text-ink-500">ISP</span>
@@ -389,7 +389,7 @@ function LeaseModal({ agent, onClose }: { agent: Agent; onClose: () => void }) {
                   className={clsx(
                     'px-3 py-1.5 rounded-lg text-sm font-medium border transition',
                     days === d
-                      ? 'bg-brand-600 border-brand-600 text-white'
+                      ? 'bg-brand-600 border-brand-600 text-ink-950'
                       : 'border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-400 hover:border-brand-400',
                   )}
                 >
@@ -403,7 +403,7 @@ function LeaseModal({ agent, onClose }: { agent: Agent; onClose: () => void }) {
           <label className="flex items-center justify-between cursor-pointer">
             <div>
               <p className="text-sm font-medium dark:text-white">Exclusive access</p>
-              <p className="text-xs text-ink-400">Only you use this IP (costs more)</p>
+              <p className="text-xs text-ink-500">Only you use this IP (costs more)</p>
             </div>
             <button
               type="button"
@@ -421,12 +421,12 @@ function LeaseModal({ agent, onClose }: { agent: Agent; onClose: () => void }) {
           </label>
 
           {/* Price summary */}
-          <div className="rounded-xl bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-900 p-3 text-sm">
+          <div className="rounded-lg bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-900 p-3 text-sm">
             <div className="flex justify-between text-ink-500">
               <span>${centsToUsd(userChargePerDay)}/day × {days} day{days > 1 ? 's' : ''}</span>
               <span className="font-semibold text-brand-700 dark:text-brand-300">${centsToUsd(totalCents)}</span>
             </div>
-            <p className="text-xs text-ink-400 mt-1">Charged from your wallet balance.</p>
+            <p className="text-xs text-ink-500 mt-1">Charged from your wallet balance.</p>
           </div>
         </div>
 
@@ -482,7 +482,7 @@ function LeaseRow({ lease }: { lease: BigMamaLease }) {
   const qc                      = useQueryClient();
   const [showPw, setShowPw]     = useState(false);
   const [copied, setCopied]     = useState(false);
-  const flag                    = FLAG[lease.location_country] ?? '🌐';
+  const flag                    = FLAG[lease.location_country] ?? '';
   const isActive                = lease.status === 'active';
 
   const refundMut = useMutation({
@@ -542,11 +542,11 @@ function LeaseRow({ lease }: { lease: BigMamaLease }) {
               </span>
             )}
           </div>
-          {lease.isp && <p className="text-xs text-ink-400 mt-0.5">{lease.isp}</p>}
-          {lease.agent_ip && <p className="text-xs font-mono text-ink-400">{lease.agent_ip}</p>}
+          {lease.isp && <p className="text-xs text-ink-500 mt-0.5">{lease.isp}</p>}
+          {lease.agent_ip && <p className="text-xs font-mono text-ink-500">{lease.agent_ip}</p>}
         </div>
         {lease.expires_at && (
-          <div className="text-right text-xs text-ink-400 shrink-0">
+          <div className="text-right text-xs text-ink-500 shrink-0">
             <Clock className="h-3 w-3 inline mr-1" />
             Expires {formatDate(lease.expires_at)}
           </div>
@@ -555,22 +555,22 @@ function LeaseRow({ lease }: { lease: BigMamaLease }) {
 
       {/* SOCKS5 credentials */}
       {isActive && (
-        <div className="rounded-xl bg-ink-50 dark:bg-ink-800 p-3 text-xs font-mono space-y-1.5">
+        <div className="rounded-lg bg-ink-50 dark:bg-ink-800 p-3 text-xs font-mono space-y-1.5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-ink-400">Host:Port</span>
+            <span className="text-ink-500">Host:Port</span>
             <span className="dark:text-white">{lease.host}:{lease.port}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-ink-400">Username</span>
+            <span className="text-ink-500">Username</span>
             <span className="dark:text-white truncate max-w-[200px]">{lease.username}</span>
           </div>
           <div className="flex items-center justify-between gap-2">
-            <span className="text-ink-400">Password</span>
+            <span className="text-ink-500">Password</span>
             <div className="flex items-center gap-1">
               <span className="dark:text-white">
                 {showPw ? lease.password : '••••••••••'}
               </span>
-              <button onClick={() => setShowPw((v) => !v)} className="text-ink-400 hover:text-ink-700 p-0.5">
+              <button onClick={() => setShowPw((v) => !v)} className="text-ink-500 hover:text-ink-700 p-0.5">
                 {showPw ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
               </button>
             </div>

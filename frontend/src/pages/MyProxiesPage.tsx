@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiCall } from '@/lib/api';
+import { formatMoney } from '@/lib/format';
 import { formatDate } from '@/lib/format';
 import type {
   ProxySubscription, ProxyTrialStatus, Wallet,
@@ -144,18 +145,18 @@ function IpWhitelistModal({ currentIps, onClose }: { currentIps: string[]; onClo
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/60 backdrop-blur-sm">
-      <div className="bg-white dark:bg-ink-900 rounded-2xl shadow-2xl w-full max-w-sm">
+      <div className="bg-white dark:bg-ink-900 rounded-lg shadow-2xl w-full max-w-sm">
         <div className="flex items-center justify-between p-5 border-b border-ink-100 dark:border-ink-800">
           <div>
             <h2 className="font-semibold dark:text-white">Your IPs</h2>
             <p className="text-xs text-ink-500 mt-0.5">Up to 5 IPs for authentication</p>
           </div>
-          <button onClick={onClose} className="btn-ghost p-1.5 text-ink-400"><X className="h-4 w-4" /></button>
+          <button onClick={onClose} className="btn-ghost p-1.5 text-ink-500"><X className="h-4 w-4" /></button>
         </div>
         <div className="p-5 space-y-2.5">
           {ips.map((ip, i) => (
             <div key={i} className="flex items-center gap-2">
-              <span className="text-xs text-ink-400 w-4 text-right shrink-0">{i + 1}</span>
+              <span className="text-xs text-ink-500 w-4 text-right shrink-0">{i + 1}</span>
               <input
                 className="input flex-1 font-mono text-sm"
                 placeholder="e.g. 98.97.77.172"
@@ -164,7 +165,7 @@ function IpWhitelistModal({ currentIps, onClose }: { currentIps: string[]; onClo
               />
             </div>
           ))}
-          <p className="text-xs text-ink-400 pt-1">Access is limited to these IPs. You can update them at any time.</p>
+          <p className="text-xs text-ink-500 pt-1">Access is limited to these IPs. You can update them at any time.</p>
         </div>
         <div className="flex gap-3 p-5 pt-0">
           <button onClick={onClose} className="btn-outline flex-1">Cancel</button>
@@ -221,13 +222,13 @@ function CredentialsModal({ sub, onClose }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/60 backdrop-blur-sm" onClick={onClose}>
-      <div className="bg-white dark:bg-ink-900 rounded-2xl shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
+      <div className="bg-white dark:bg-ink-900 rounded-lg shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto" onClick={e => e.stopPropagation()}>
         <div className="flex items-center justify-between p-5 border-b border-ink-100 dark:border-ink-800">
           <div>
             <h2 className="font-semibold dark:text-white">{sub.location_country} Proxy Credentials</h2>
             <p className="text-xs text-ink-500 mt-0.5">Residential · {sub.location_city ?? ''}</p>
           </div>
-          <button onClick={onClose} className="btn-ghost p-1.5 text-ink-400"><X className="h-4 w-4" /></button>
+          <button onClick={onClose} className="btn-ghost p-1.5 text-ink-500"><X className="h-4 w-4" /></button>
         </div>
 
         {/* Protocol tabs */}
@@ -236,7 +237,7 @@ function CredentialsModal({ sub, onClose }: {
             className={clsx('flex-1 py-2.5 text-xs font-semibold transition',
               proto === 'socks5'
                 ? 'border-b-2 border-brand-500 text-brand-600 dark:text-brand-400'
-                : 'text-ink-400 hover:text-ink-700 dark:hover:text-ink-200')}>
+                : 'text-ink-500 hover:text-ink-700 dark:hover:text-ink-200')}>
             SOCKS5
           </button>
           {showHttpTab && (
@@ -244,19 +245,19 @@ function CredentialsModal({ sub, onClose }: {
               className={clsx('flex-1 py-2.5 text-xs font-semibold transition',
                 proto === 'http'
                   ? 'border-b-2 border-brand-500 text-brand-600 dark:text-brand-400'
-                  : 'text-ink-400 hover:text-ink-700 dark:hover:text-ink-200')}>
+                  : 'text-ink-500 hover:text-ink-700 dark:hover:text-ink-200')}>
               HTTP / HTTPS
             </button>
           )}
         </div>
 
         <div className="p-5 space-y-4">
-          {isLoading && <p className="text-sm text-ink-400">Loading…</p>}
+          {isLoading && <p className="text-sm text-ink-500">Loading…</p>}
 
           {/* ── SOCKS5 tab ── */}
           {proto === 'socks5' && (
             <>
-              <div className="rounded-xl bg-ink-50 dark:bg-ink-800 p-3 text-xs text-ink-500 space-y-0.5">
+              <div className="rounded-lg bg-ink-50 dark:bg-ink-800 p-3 text-xs text-ink-500 space-y-0.5">
                 <p className="font-semibold text-ink-700 dark:text-ink-200 mb-1">Works with: mobile apps, curl, FoxyProxy, Proxy SwitchyOmega</p>
                 <p>Set protocol to <strong>SOCKS5</strong>, enter host, port, username and password below.</p>
               </div>
@@ -293,7 +294,7 @@ function CredentialsModal({ sub, onClose }: {
           {/* ── HTTP / HTTPS tab ── */}
           {proto === 'http' && showHttpTab && (
             <>
-              <div className="rounded-xl bg-ink-50 dark:bg-ink-800 p-3 text-xs text-ink-500 space-y-0.5">
+              <div className="rounded-lg bg-ink-50 dark:bg-ink-800 p-3 text-xs text-ink-500 space-y-0.5">
                 <p className="font-semibold text-ink-700 dark:text-ink-200 mb-1">Works with: Chrome extensions, Firefox, Windows system proxy, any HTTP-aware app</p>
                 <p>Set protocol to <strong>HTTP</strong> (handles both HTTP and HTTPS traffic). Use the same username &amp; password as SOCKS5.</p>
               </div>
@@ -324,16 +325,16 @@ function CredentialsModal({ sub, onClose }: {
                   {pw && <button onClick={() => copyText(httpUrl, 'URL copied')} className="btn-ghost p-2"><Copy className="h-4 w-4" /></button>}
                 </div>
               </div>
-              <div className="rounded-xl bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 p-3 text-xs text-brand-700 dark:text-brand-300 space-y-1">
+              <div className="rounded-lg bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-800 p-3 text-xs text-brand-700 dark:text-brand-300 space-y-1">
                 <p className="font-semibold">Chrome Extension Setup (Proxy SwitchyOmega / FoxyProxy):</p>
                 <p>1. Add new profile → select <strong>HTTP</strong> (not SOCKS5)</p>
                 <p>2. Server: <strong>{httpHost}</strong> · Port: <strong>{httpPort}</strong></p>
                 <p>3. Enable auth → Username + Password from above</p>
-                <p>4. Save and activate — routes both HTTP and HTTPS through the proxy</p>
+                <p>4. Save and activate, routes both HTTP and HTTPS through the proxy</p>
               </div>
-              <div className="rounded-xl bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 p-3 text-xs text-amber-700 dark:text-amber-300">
+              <div className="rounded-lg bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-700 p-3 text-xs text-amber-700 dark:text-amber-300">
                 <p className="font-semibold mb-1">Tip: Proxy SwitchyOmega also supports SOCKS5 natively</p>
-                <p>If you use Proxy SwitchyOmega, you can skip this gateway — switch to the <strong>SOCKS5 tab</strong> and connect directly to BigMama for better performance.</p>
+                <p>If you use Proxy SwitchyOmega, you can skip this gateway, switch to the <strong>SOCKS5 tab</strong> and connect directly to BigMama for better performance.</p>
               </div>
             </>
           )}
@@ -447,13 +448,13 @@ function OneByOneModal({ walletMinor, ips, onClose }: {
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-ink-950/60 backdrop-blur-sm overflow-y-auto">
-      <div className="bg-white dark:bg-ink-900 rounded-2xl shadow-2xl w-full max-w-lg my-auto">
+      <div className="bg-white dark:bg-ink-900 rounded-lg shadow-2xl w-full max-w-lg my-auto">
         <div className="p-5 border-b border-ink-100 dark:border-ink-800 flex items-center justify-between">
           <div>
-            <h2 className="font-semibold dark:text-white">Quick Order — Select Location</h2>
+            <h2 className="font-semibold dark:text-white">Quick Order, Select Location</h2>
             <p className="text-xs text-ink-500 mt-0.5">1 sticky residential proxy · fixed IP per session</p>
           </div>
-          <button onClick={onClose} className="btn-ghost p-1.5 text-ink-400"><X className="h-4 w-4" /></button>
+          <button onClick={onClose} className="btn-ghost p-1.5 text-ink-500"><X className="h-4 w-4" /></button>
         </div>
 
         <div className="p-5 space-y-5">
@@ -505,7 +506,7 @@ function OneByOneModal({ walletMinor, ips, onClose }: {
             </p>
             <input type="range" min={0} max={4} step={1} value={durationIdx}
               onChange={(e) => setDurationIdx(Number(e.target.value))} className="w-full accent-brand-500" />
-            <div className="flex justify-between text-[10px] text-ink-400 mt-1">
+            <div className="flex justify-between text-[10px] text-ink-500 mt-1">
               {DURATIONS.map(({ days: d, label }, i) => (
                 <span key={d} className={clsx(durationIdx === i && 'text-brand-600 font-semibold')}>
                   {label}<br />{fmt(calcPrice(connection, protocol, d, speedUpgrade))}
@@ -514,7 +515,7 @@ function OneByOneModal({ walletMinor, ips, onClose }: {
             </div>
           </div>
 
-          <label className="flex items-center justify-between rounded-xl border border-ink-200 dark:border-ink-700 p-3 cursor-pointer hover:border-brand-400 transition">
+          <label className="flex items-center justify-between rounded-lg border border-ink-200 dark:border-ink-700 p-3 cursor-pointer hover:border-brand-400 transition">
             <div>
               <p className="text-sm font-medium dark:text-white">Double the speed limit</p>
               <p className="text-xs text-ink-500">Upgrade to high speed (+50%)</p>
@@ -533,7 +534,7 @@ function OneByOneModal({ walletMinor, ips, onClose }: {
               value={accessIp} onChange={(e) => setAccessIp(e.target.value.trim())} />
           </div>
 
-          <div className="rounded-xl bg-ink-50 dark:bg-ink-800 p-3 space-y-1.5 text-sm">
+          <div className="rounded-lg bg-ink-50 dark:bg-ink-800 p-3 space-y-1.5 text-sm">
             <div className="flex justify-between text-ink-500">
               <span>1 proxy · {DURATIONS[durationIdx]?.label} · {country}{state ? `-${state}` : ''}</span>
               <span>{connection === 'cell' ? 'Cellular' : 'WiFi'} · {protocol.toUpperCase()}</span>
@@ -541,7 +542,7 @@ function OneByOneModal({ walletMinor, ips, onClose }: {
             <div className="flex justify-between font-bold dark:text-white border-t border-ink-200 dark:border-ink-700 pt-1.5">
               <span>Total</span><span>{fmt(priceMinor)}</span>
             </div>
-            <div className="flex justify-between text-xs text-ink-400">
+            <div className="flex justify-between text-xs text-ink-500">
               <span>Wallet</span>
               <span className={insufficient ? 'text-rose-600 font-medium' : ''}>{fmt(walletMinor)}</span>
             </div>
@@ -552,7 +553,7 @@ function OneByOneModal({ walletMinor, ips, onClose }: {
               Insufficient balance. Please top up your wallet.
             </p>
           )}
-          <p className="text-[11px] text-ink-400">Refund within 1 hour if the proxy doesn't work.</p>
+          <p className="text-[11px] text-ink-500">Refund within 1 hour if the proxy doesn't work.</p>
         </div>
 
         <div className="flex gap-3 p-5 pt-0">
@@ -608,7 +609,7 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
               {sub.ip && (
                 <div className="font-mono text-xs font-semibold dark:text-ink-200">{sub.ip}</div>
               )}
-              <div className="font-mono text-[10px] text-ink-400">{sub.host}:{sub.port}</div>
+              <div className="font-mono text-[10px] text-ink-500">{sub.host}:{sub.port}</div>
             </div>
           </div>
         </td>
@@ -657,7 +658,7 @@ function ActiveProxyRow({ sub, onViewCreds }: { sub: ProxySubscription; onViewCr
               <span className={clsx('absolute top-0.5 h-3 w-3 rounded-full bg-white shadow transition-transform',
                 sub.auto_renew ? 'translate-x-4' : 'translate-x-0.5')} />
             </div>
-            <span className={clsx('text-[10px]', sub.auto_renew ? 'text-emerald-600' : 'text-ink-400')}>
+            <span className={clsx('text-[10px]', sub.auto_renew ? 'text-emerald-600' : 'text-ink-500')}>
               AR: {sub.auto_renew ? 'ON' : 'OFF'}
             </span>
           </button>
@@ -779,12 +780,12 @@ function StarDots({ stars }: { stars?: number }) {
 
 // dev field: android, windows, ios, macos, etc.
 function DevIcon({ dev }: { dev?: string }) {
-  if (!dev) return <span className="text-ink-300">—</span>;
+  if (!dev) return <span className="text-ink-700">—</span>;
   const t = dev.toLowerCase();
-  if (t.includes('win'))                           return <span title="Windows" className="text-[11px] text-ink-400">⊞</span>;
-  if (t.includes('android'))                       return <Smartphone className="h-3.5 w-3.5 text-ink-400" />;
-  if (t.includes('ios') || t.includes('apple') || t.includes('mac')) return <span title="Apple" className="text-[11px] text-ink-400">⌘</span>;
-  return <span className="text-ink-400 text-[10px]">{dev.slice(0, 3)}</span>;
+  if (t.includes('win'))                           return <span title="Windows" className="text-[11px] text-ink-500">⊞</span>;
+  if (t.includes('android'))                       return <Smartphone className="h-3.5 w-3.5 text-ink-500" />;
+  if (t.includes('ios') || t.includes('apple') || t.includes('mac')) return <span title="Apple" className="text-[11px] text-ink-500">⌘</span>;
+  return <span className="text-ink-500 text-[10px]">{dev.slice(0, 3)}</span>;
 }
 
 function HealthBar({ value, max = 100, label }: { value: number; max?: number; label: string }) {
@@ -793,7 +794,7 @@ function HealthBar({ value, max = 100, label }: { value: number; max?: number; l
   return (
     <div className="space-y-1">
       <div className="flex justify-between text-[10px]">
-        <span className="text-ink-400">{label}</span>
+        <span className="text-ink-500">{label}</span>
         <span className="font-semibold dark:text-ink-200">{pct}%</span>
       </div>
       <div className="h-1.5 w-full rounded-full bg-ink-100 dark:bg-ink-700 overflow-hidden">
@@ -848,9 +849,9 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
           )}
           {agent.loc?.reg  && <p className="text-xs text-ink-500">{agent.loc.reg}</p>}
           {agent.loc?.city && <p className="text-xs text-ink-500">{agent.loc.city}</p>}
-          {agent.loc?.isp  && <p className="text-[10px] text-ink-400 mt-0.5 truncate max-w-[200px]">{agent.loc.isp}</p>}
+          {agent.loc?.isp  && <p className="text-[10px] text-ink-500 mt-0.5 truncate max-w-[200px]">{agent.loc.isp}</p>}
         </div>
-        <button onClick={onClose} className="text-ink-400 hover:text-ink-700 dark:hover:text-ink-200 p-1 shrink-0">
+        <button onClick={onClose} className="text-ink-500 hover:text-ink-700 dark:hover:text-ink-200 p-1 shrink-0">
           <X className="h-4 w-4" />
         </button>
       </div>
@@ -865,7 +866,7 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
         {agent.stars !== undefined && (
           <div className="space-y-1">
             <div className="flex justify-between text-[10px]">
-              <span className="text-ink-400">Quality</span>
+              <span className="text-ink-500">Quality</span>
               <span className="font-semibold dark:text-ink-200">{agent.stars}/5 stars</span>
             </div>
             <div className="flex gap-1">
@@ -887,7 +888,7 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
               className={clsx('px-3 py-1.5 text-xs font-medium transition',
                 tab === t
                   ? 'border-b-2 border-brand-500 text-brand-600 dark:text-brand-400'
-                  : 'text-ink-400 hover:text-ink-600 dark:hover:text-ink-300')}>
+                  : 'text-ink-500 hover:text-ink-600 dark:hover:text-ink-300')}>
               {t === 'blacklists' ? 'Blacklists' : 'IP Score'}
             </button>
           ))}
@@ -898,7 +899,7 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
             <div>
               <p className="text-ink-500 font-medium mb-2">Blacklist Records:</p>
               {bls.length === 0 ? (
-                <p className="text-emerald-500 font-medium">✓ Clean — no records</p>
+                <p className="text-emerald-500 font-medium">Clean, no records</p>
               ) : (
                 <ul className="space-y-1.5">
                   {bls.map((b) => (
@@ -923,7 +924,7 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
                   <span className="font-bold text-sm dark:text-white w-10 text-right">{scorePct}%</span>
                 </div>
               ) : (
-                <p className="text-ink-400">No score data available.</p>
+                <p className="text-ink-500">No score data available.</p>
               )}
             </div>
           )}
@@ -931,7 +932,7 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
 
         {/* Duration */}
         <div>
-          <p className="text-[10px] text-ink-400 uppercase tracking-wide font-medium mb-2">Duration</p>
+          <p className="text-[10px] text-ink-500 uppercase tracking-wide font-medium mb-2">Duration</p>
           <div className="flex gap-1.5">
             {[1, 3, 7, 14, 30].map((d) => (
               <button key={d} onClick={() => setDays(d)}
@@ -949,32 +950,32 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
       {/* Buy buttons */}
       <div className="p-4 border-t border-ink-100 dark:border-ink-800 space-y-2">
         {walletMinor < sharedTotal && (
-          <p className="text-xs text-rose-500 text-center">Insufficient wallet balance — top up first</p>
+          <p className="text-xs text-rose-500 text-center">Insufficient wallet balance, top up first</p>
         )}
         <div className="flex gap-2">
           {excPrice != null ? (
             <button
               onClick={() => leaseMut.mutate({ priceCents: excPrice, exclusive: true })}
               disabled={leaseMut.isPending || walletMinor < privateTotal}
-              className="flex-1 py-2.5 rounded-xl border-2 border-brand-400 text-brand-600 dark:text-brand-400 text-xs font-bold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition disabled:opacity-40">
+              className="flex-1 py-2.5 rounded-lg border-2 border-brand-400 text-brand-600 dark:text-brand-400 text-xs font-bold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition disabled:opacity-40">
               Private<br />{userPrice(excPrice, days)}
             </button>
           ) : (
-            <div className="flex-1 py-2.5 rounded-xl border-2 border-ink-200 dark:border-ink-700 text-ink-400 text-xs font-bold text-center opacity-50 flex items-center justify-center">
-              Private — N/A
+            <div className="flex-1 py-2.5 rounded-lg border-2 border-ink-200 dark:border-ink-700 text-ink-500 text-xs font-bold text-center opacity-50 flex items-center justify-center">
+              Private, N/A
             </div>
           )}
           <button
             onClick={() => leaseMut.mutate({ priceCents: shrPrice, exclusive: false })}
             disabled={leaseMut.isPending || walletMinor < sharedTotal}
-            className="flex-1 py-2.5 rounded-xl bg-brand-500 hover:bg-brand-600 text-white text-xs font-bold transition disabled:opacity-40">
+            className="flex-1 py-2.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-black text-xs font-bold transition disabled:opacity-40">
             Shared<br />{userPrice(shrPrice, days)}
           </button>
         </div>
         <button
           onClick={() => leaseMut.mutate({ priceCents: shrPrice, exclusive: false })}
           disabled={leaseMut.isPending || walletMinor < sharedTotal}
-          className="w-full py-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold transition disabled:opacity-40">
+          className="w-full py-3 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold transition disabled:opacity-40">
           {leaseMut.isPending ? 'Processing…' : `Buy Shared Proxy · ${userPrice(shrPrice, days)}`}
         </button>
       </div>
@@ -1039,7 +1040,7 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
               onClick={() => { setCc(code); reset(); }}
               className={clsx('flex items-center gap-1 px-3 py-1.5 rounded-full border text-xs font-medium transition whitespace-nowrap',
                 cc === code
-                  ? 'bg-brand-500 border-brand-500 text-white shadow-sm'
+                  ? 'bg-brand-500 border-brand-500 text-ink-950 shadow-sm'
                   : 'border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-400 hover:border-brand-400 bg-white dark:bg-ink-900',
               )}>
               {flag} {name}
@@ -1052,13 +1053,13 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
           More <ChevronRight className={clsx('h-3 w-3 transition-transform', showMore && 'rotate-90')} />
         </button>
         <button onClick={onQuickOrder}
-          className="ml-auto text-xs text-ink-400 hover:text-ink-600 dark:hover:text-ink-300 underline underline-offset-2 transition self-center">
+          className="ml-auto text-xs text-ink-500 hover:text-ink-600 dark:hover:text-ink-300 underline underline-offset-2 transition self-center">
           Quick order
         </button>
       </div>
 
       {/* Main panel */}
-      <div className="rounded-xl border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-900 overflow-hidden">
+      <div className="rounded-lg border border-ink-200 dark:border-ink-700 bg-white dark:bg-ink-900 overflow-hidden">
         <div className="flex">
           {/* Agent table */}
           <div className={clsx('overflow-x-auto transition-all', selected ? 'w-[58%] border-r border-ink-100 dark:border-ink-800' : 'w-full')}>
@@ -1071,14 +1072,14 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
             {isLoading && (
               <div className="p-8 text-center">
                 <div className="h-5 w-5 mx-auto border-2 border-ink-200 border-t-brand-500 rounded-full animate-spin mb-2" />
-                <p className="text-xs text-ink-400">Loading proxies…</p>
+                <p className="text-xs text-ink-500">Loading proxies…</p>
               </div>
             )}
             {!isLoading && !isError && (
               <table className="w-full text-xs">
                 <thead>
                   {/* Column labels */}
-                  <tr className="text-left text-[10px] text-ink-400 uppercase tracking-wide border-b border-ink-50 dark:border-ink-800">
+                  <tr className="text-left text-[10px] text-ink-500 uppercase tracking-wide border-b border-ink-50 dark:border-ink-800">
                     {!selected && <th className="px-3 py-2 font-medium">ZIP</th>}
                     <th className="px-3 py-2 font-medium">Stars</th>
                     <th className="px-3 py-2 font-medium">Leases</th>
@@ -1105,11 +1106,11 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                     <th className="px-2 py-1.5">
                       <select className={filterSelect} value={starsF} onChange={e => { setStarsF(e.target.value); reset(); }}>
                         <option value="">Any</option>
-                        <option value="1">1+ ★</option>
-                        <option value="2">2+ ★</option>
-                        <option value="3">3+ ★</option>
-                        <option value="4">4+ ★</option>
-                        <option value="5">5 ★</option>
+                        <option value="1">1+ </option>
+                        <option value="2">2+ </option>
+                        <option value="3">3+ </option>
+                        <option value="4">4+ </option>
+                        <option value="5">5 </option>
                       </select>
                     </th>
                     <th className="px-2 py-1.5">
@@ -1140,7 +1141,7 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                 <tbody>
                   {agents.length === 0 && (
                     <tr>
-                      <td colSpan={8} className="py-10 text-center text-sm text-ink-400">
+                      <td colSpan={8} className="py-10 text-center text-sm text-ink-500">
                         No agents available for this filter.
                       </td>
                     </tr>
@@ -1157,7 +1158,7 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                       {/* ZIP from loc.zip */}
                       {!selected && (
                         <td className="px-3 py-2.5 text-ink-500 font-mono">
-                          {a.loc?.zip ?? '—'}
+                          {a.loc?.zip && /^[0-9A-Za-z -]{3,10}$/.test(a.loc.zip) ? a.loc.zip : '—'}
                         </td>
                       )}
                       {/* Stars quality dots */}
@@ -1171,8 +1172,8 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                       {/* conn: wifi / cell */}
                       <td className="px-3 py-2.5">
                         {a.conn === 'cell'
-                          ? <Smartphone className="h-3.5 w-3.5 text-ink-400" />
-                          : <Wifi className="h-3.5 w-3.5 text-ink-400" />}
+                          ? <Smartphone className="h-3.5 w-3.5 text-ink-500" />
+                          : <Wifi className="h-3.5 w-3.5 text-ink-500" />}
                       </td>
                       {/* dev: device type */}
                       <td className="px-3 py-2.5"><DevIcon dev={a.dev} /></td>
@@ -1180,7 +1181,7 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                       <td className="px-3 py-2.5">
                         {isNew(a)
                           ? <span className="text-emerald-500 font-medium">Yes</span>
-                          : <span className="text-ink-400">No</span>}
+                          : <span className="text-ink-500">No</span>}
                       </td>
                       {/* Shared price with markup */}
                       <td className="px-3 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
@@ -1194,7 +1195,7 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
 
             {/* Pagination */}
             {!isLoading && !isError && agents.length > 0 && (
-              <div className="flex items-center justify-between px-4 py-2.5 border-t border-ink-50 dark:border-ink-800 text-[11px] text-ink-400">
+              <div className="flex items-center justify-between px-4 py-2.5 border-t border-ink-50 dark:border-ink-800 text-[11px] text-ink-500">
                 <span>{total.toLocaleString()} proxies</span>
                 <div className="flex gap-1.5">
                   <button onClick={() => { setCursor(0); setSelected(null); }} disabled={cursor === 0}
@@ -1282,16 +1283,15 @@ export default function MyProxiesPage() {
   const historyItems = history.data?.items ?? [];
   const ips          = whitelist.data?.ips ?? [];
   const walletMinor  = wallet.data?.balance_minor ?? 0;
-  const walletBal    = wallet.data?.balance ?? '$0.00';
   const trial        = trialStatus.data;
 
   return (
     <div className="max-w-5xl">
 
       {/* Balance warning */}
-      {wallet.data && wallet.data.balance_minor < 5500 && (
-        <div className="mb-4 rounded-xl bg-violet-50 dark:bg-violet-900/20 border border-violet-200 dark:border-violet-700 text-violet-700 dark:text-violet-300 text-sm text-center py-2.5 px-4">
-          Fund your wallet to purchase proxies — current balance: {walletBal}
+      {wallet.data && wallet.data.balance_minor < 100 && (
+        <div className="mb-4 rounded-2xl bg-iris-50 border border-iris-200 text-iris-700 text-sm text-center py-2.5 px-4">
+          Add funds to buy a proxy. Your balance is {formatMoney(wallet.data.balance_minor, wallet.data.currency ?? 'USD')}.
         </div>
       )}
 
@@ -1309,28 +1309,28 @@ export default function MyProxiesPage() {
       <div className="flex items-center justify-between mb-4 flex-wrap gap-2">
         <div className="flex items-center gap-1 text-sm">
           <button onClick={() => setActiveTab('active')}
-            className={clsx('font-medium transition', activeTab === 'active' ? 'text-ink-900 dark:text-white' : 'text-ink-400 hover:text-ink-600 dark:hover:text-ink-300')}>
+            className={clsx('font-medium transition', activeTab === 'active' ? 'text-ink-900 dark:text-white' : 'text-ink-500 hover:text-ink-600 dark:hover:text-ink-300')}>
             Active proxies ({activeItems.length})
           </button>
-          <span className="text-ink-300 mx-1">·</span>
+          <span className="text-ink-700 mx-1">·</span>
           <button onClick={() => setActiveTab('history')}
-            className={clsx('font-medium transition', activeTab === 'history' ? 'text-ink-900 dark:text-white' : 'text-ink-400 hover:text-ink-600 dark:hover:text-ink-300')}>
+            className={clsx('font-medium transition', activeTab === 'history' ? 'text-ink-900 dark:text-white' : 'text-ink-500 hover:text-ink-600 dark:hover:text-ink-300')}>
             History ({historyItems.length})
           </button>
         </div>
         <button onClick={() => setShowIpModal(true)}
           className="flex items-center gap-1 text-sm text-ink-500 hover:text-ink-800 dark:hover:text-ink-200 transition">
-          <Wifi className="h-3.5 w-3.5 text-ink-400 shrink-0" />
+          <Wifi className="h-3.5 w-3.5 text-ink-500 shrink-0" />
           <span>Your IPs:</span>
           <span className="font-mono text-ink-700 dark:text-ink-300">{ips[0] ?? 'None'}</span>
-          {ips.length > 1 && <span className="text-ink-400 text-xs">+{ips.length - 1}</span>}
+          {ips.length > 1 && <span className="text-ink-500 text-xs">+{ips.length - 1}</span>}
           <span className="text-brand-500 font-medium ml-0.5">Update</span>
         </button>
       </div>
 
       {/* Trial banner */}
       {activeTab === 'active' && trial && !trial.claimed && (
-        <div className="mb-4 rounded-xl bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-700 flex items-center justify-between gap-3 px-4 py-3">
+        <div className="mb-4 rounded-lg bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-700 flex items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2 text-sm">
             <Zap className="h-4 w-4 text-brand-500 shrink-0" />
             <span className="font-medium text-brand-700 dark:text-brand-300">Try a free 24h proxy</span>
@@ -1344,10 +1344,10 @@ export default function MyProxiesPage() {
 
       {/* Active proxy table */}
       {activeTab === 'active' && activeItems.length > 0 && (
-        <div className="mb-5 rounded-xl border border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 overflow-x-auto">
+        <div className="mb-5 rounded-lg border border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 overflow-x-auto">
           <table className="w-full">
             <thead>
-              <tr className="text-left text-[10px] text-ink-400 uppercase tracking-wide border-b border-ink-100 dark:border-ink-800">
+              <tr className="text-left text-[10px] text-ink-500 uppercase tracking-wide border-b border-ink-100 dark:border-ink-800">
                 <th className="px-4 py-2.5 font-medium">IP / Host</th>
                 <th className="px-2 py-2.5 font-medium">Protocol</th>
                 <th className="px-2 py-2.5 font-medium">Location</th>
@@ -1367,21 +1367,21 @@ export default function MyProxiesPage() {
       )}
 
       {activeTab === 'active' && active.isLoading && (
-        <p className="text-sm text-ink-400 mb-4">Loading…</p>
+        <p className="text-sm text-ink-500 mb-4">Loading…</p>
       )}
 
       {/* History */}
       {activeTab === 'history' && (
         <div className="space-y-2">
-          {history.isLoading && <p className="text-sm text-ink-400">Loading…</p>}
+          {history.isLoading && <p className="text-sm text-ink-500">Loading…</p>}
           {!history.isLoading && historyItems.length === 0 && (
-            <div className="text-center py-12 text-ink-400">
+            <div className="text-center py-12 text-ink-500">
               <WifiOff className="h-8 w-8 mx-auto mb-2 opacity-40" />
               <p className="text-sm">No proxy history yet.</p>
             </div>
           )}
           {historyItems.map((s) => (
-            <div key={s.id} className="rounded-xl border border-ink-100 dark:border-ink-800 p-4 flex items-center justify-between gap-4 opacity-75">
+            <div key={s.id} className="rounded-lg border border-ink-100 dark:border-ink-800 p-4 flex items-center justify-between gap-4 opacity-75">
               <div>
                 <p className="font-medium text-sm dark:text-white">{s.location_country} · {s.protocol.toUpperCase()}</p>
                 <p className="text-xs text-ink-500 mt-0.5">{s.status} · {formatDate(s.expires_at)}</p>
