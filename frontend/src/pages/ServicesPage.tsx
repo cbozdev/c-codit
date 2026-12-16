@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useNavigate, useParams, Navigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
@@ -103,6 +103,25 @@ function ServiceLogo({ slug, size = 20, tryDomain = false }: { slug: string; siz
 }
 
 // ─── Provider service list (for virtual numbers) ──────────────────────────────
+
+// Apps people actually buy numbers for come first; the rest A–Z, with names
+// that start with a digit or symbol ("011Global", "1Q") moved to the end.
+const POPULAR_APPS = [
+  'whatsapp', 'telegram', 'google', 'gmail', 'facebook', 'instagram', 'tiktok', 'twitter', 'x',
+  'snapchat', 'discord', 'microsoft', 'apple', 'amazon', 'paypal', 'cash app', 'venmo', 'uber',
+  'tinder', 'bumble', 'hinge', 'signal', 'linkedin', 'openai', 'chatgpt', 'yahoo', 'netflix',
+];
+function sortPopularFirst<T extends { name: string }>(items: T[]): T[] {
+  const rank = (n: string) => {
+    const i = POPULAR_APPS.indexOf(n.trim().toLowerCase());
+    return i === -1 ? Number.MAX_SAFE_INTEGER : i;
+  };
+  const startsWithLetter = (n: string) => /^[a-z]/i.test(n.trim());
+  return [...items].sort((a, b) =>
+    rank(a.name) - rank(b.name)
+    || Number(startsWithLetter(b.name)) - Number(startsWithLetter(a.name))
+    || a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
 
 const PROVIDER_SERVICES = [
   { group: 'Messaging & Social', items: [
@@ -844,7 +863,10 @@ function VirtualNumberForm({
     enabled: isPvaDeals,
   });
 
-  const pvaCatalog: PvaCatalogItem[] = pvaQuery.data?.services ?? [];
+  const pvaCatalog: PvaCatalogItem[] = useMemo(
+    () => sortPopularFirst(pvaQuery.data?.services ?? []),
+    [pvaQuery.data],
+  );
   const filteredPva = serviceSearch
     ? pvaCatalog.filter((s) => s.name.toLowerCase().includes(serviceSearch.toLowerCase()))
     : pvaCatalog;
