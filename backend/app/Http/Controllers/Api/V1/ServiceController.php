@@ -211,7 +211,8 @@ class ServiceController extends Controller
         }
 
         try {
-            $result = app(\App\Services\Sms\PvaDealsService::class)->toggleAutoRenew($order->provider_order_id);
+            $want   = ! (bool) ($delivery['auto_renew_enable'] ?? false);
+            $result = app(\App\Services\Sms\PvaDealsService::class)->toggleAutoRenew($order->provider_order_id, $want);
             $order->update([
                 'delivery' => array_merge($delivery, [
                     'auto_renew_enable' => $result['auto_renew_enable'],
@@ -392,7 +393,14 @@ class ServiceController extends Controller
         try {
             $pva     = app(\App\Services\Sms\PvaDealsService::class);
             $catalog = $pva->getPublicCatalog();
-            return ApiResponse::ok(['services' => $catalog]);
+            // All-services rentals with our markup, so the page shows exactly what is charged.
+            $svc    = \App\Models\Service::where('provider', 'pvadeals')->where('category', 'virtual_number')->first();
+            $m      = 1 + ((float) ($svc->markup_percent ?? 15)) / 100;
+            $all    = [];
+            foreach (\App\Services\Sms\PvaDealsService::ALL_SERVICES_PLANS as $cc => $plan) {
+                $all[] = ['code' => $cc, 'days' => $plan['days'], 'price_usd' => round($plan['price'] * $m, 2)];
+            }
+            return ApiResponse::ok(['services' => $catalog, 'all_services' => $all]);
         } catch (\Throwable $e) {
             \Log::warning('pvadeals.catalog.endpoint_error', ['error' => $e->getMessage()]);
             return ApiResponse::ok(['services' => []]);

@@ -21,14 +21,42 @@ Schedule::call(function () {
 })->weeklyOn(0, '03:00')->name('trim-audit-logs')->onOneServer();
 
 // Proxies whose paid period has ended stop showing as "active" (nothing renews them automatically).
+// Decodo customer logins (numeric sub-user id) are switched off at expiry so they stop working,
+// and deleted 14 days later to free the sub-user slot (a renewal inside those 14 days switches it back on).
 Schedule::call(function () {
-    $n = \App\Models\ProxySubscription::where('status', 'active')
+    $decodo = app(\App\Services\Proxy\DecodoService::class);
+
+    $due = \App\Models\ProxySubscription::where('status', 'active')
         ->whereNotNull('expires_at')
         ->where('expires_at', '<', now()->subMinutes(5))
-        ->update(['status' => 'expired']);
-    if ($n > 0) {
-        \Illuminate\Support\Facades\Log::info('proxy.subscriptions_expired', ['count' => $n]);
+        ->limit(500)
+        ->get();
+
+    foreach ($due as $sub) {
+        $sub->update(['status' => 'expired']);
+        if ($sub->provider === 'decodo' && is_numeric((string) $sub->provider_subscription_id)) {
+            $decodo->disableSubUser((string) $sub->provider_subscription_id);
+        }
     }
+    if ($due->count() > 0) {
+        \Illuminate\Support\Facades\Log::info('proxy.subscriptions_expired', ['count' => $due->count()]);
+    }
+
+    \App\Models\ProxySubscription::where('provider', 'decodo')
+        ->where('status', 'expired')
+        ->where('expires_at', '<', now()->subDays(14))
+        ->whereNull('config->decodo_sub_user_deleted')
+        ->limit(100)
+        ->get()
+        ->each(function ($sub) use ($decodo) {
+            if (! is_numeric((string) $sub->provider_subscription_id)) {
+                return;
+            }
+            $decodo->cancelSubscription((string) $sub->provider_subscription_id);
+            $config = $sub->config ?? [];
+            $config['decodo_sub_user_deleted'] = now()->toISOString();
+            $sub->update(['config' => $config]);
+        });
 })->everyTenMinutes()->name('expire-proxy-subscriptions')->onOneServer();
 
 // PVADeals LTR numbers that came back PENDING wait for the number_purchased webhook.

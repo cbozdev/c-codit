@@ -961,14 +961,19 @@ function MessagesTab() {
   const [body, setBody]         = useState('');
   const [audience, setAudience] = useState('all');
   const [result, setResult]     = useState<string | null>(null);
+  const [inApp, setInApp]       = useState(true);
+  const [byEmail, setByEmail]   = useState(false);
 
   const broadcast = useMutation({
-    mutationFn: () => apiCall<{ sent_to: number }>({
+    mutationFn: () => apiCall<{ sent_to: number; in_app: number; failed: number }>({
       method: 'POST', url: '/admin/broadcast',
-      data: { subject, body, audience },
+      data: { subject, body, audience, in_app: inApp, email: byEmail },
     }),
     onSuccess: (data) => {
-      setResult(`Message queued for ${data.sent_to} users.`);
+      const bits = [];
+      if (inApp) bits.push(`in-app to ${data.in_app} users`);
+      if (byEmail) bits.push(`email to ${data.sent_to} users${data.failed ? ` (${data.failed} failed)` : ''}`);
+      setResult(`Sent ${bits.join(' and ')}.`);
       setSubject(''); setBody('');
     },
     onError: (e) => toast.error((e as Error).message),
@@ -978,7 +983,11 @@ function MessagesTab() {
     <div className="space-y-6 max-w-2xl">
       <div className="card-pad space-y-4">
         <h3 className="font-semibold dark:text-white">Broadcast to users</h3>
-        <p className="text-sm text-ink-600 dark:text-ink-400">Send an email to a group of users. To message a single user, go to the Users tab and click Message.</p>
+        <p className="text-sm text-ink-600 dark:text-ink-400">Post an update to users' notification bell, by email, or both. To message a single user, go to the Users tab and click Message.</p>
+        <div className="flex flex-wrap gap-5 text-sm dark:text-ink-200">
+          <label className="inline-flex items-center gap-2"><input type="checkbox" checked={inApp} onChange={(e) => setInApp(e.target.checked)} /> In-app notification</label>
+          <label className="inline-flex items-center gap-2"><input type="checkbox" checked={byEmail} onChange={(e) => setByEmail(e.target.checked)} /> Email</label>
+        </div>
         <div>
           <label className="label">Audience</label>
           <select className="input" value={audience} onChange={(e) => setAudience(e.target.value)}>
@@ -994,14 +1003,14 @@ function MessagesTab() {
         <div>
           <label className="label">Message body</label>
           <textarea className="input h-40 resize-none" placeholder="Write your message…" value={body} onChange={(e) => setBody(e.target.value)} />
-          <p className="text-xs text-ink-500 mt-1">{body.length}/5000 characters</p>
+          <p className="text-xs text-ink-500 mt-1">{body.length}/5000 characters{inApp && body.length > 500 ? ' · the bell shows the first 500' : ''}</p>
         </div>
         {result && (
           <div className="p-3 rounded-lg bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 text-sm text-brand-800 dark:text-brand-300">{result}</div>
         )}
         <button
           onClick={() => { if (confirm(`Send to ${audience}? Cannot be undone.`)) broadcast.mutate(); }}
-          disabled={!subject.trim() || !body.trim() || broadcast.isPending}
+          disabled={!subject.trim() || !body.trim() || (!inApp && !byEmail) || broadcast.isPending}
           className="btn-primary">
           {broadcast.isPending ? 'Sending…' : 'Send broadcast'}
         </button>

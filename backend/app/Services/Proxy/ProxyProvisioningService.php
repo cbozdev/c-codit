@@ -704,6 +704,7 @@ class ProxyProvisioningService
             $sessionType = $this->sessionTypeFromProxyType($sub->proxy_type);
             $result      = $this->getProviderService($sub->provider)->renewSubscription(
                 $sub->provider_subscription_id, $days, $country, $sessionType, $state,
+                (float) ($sub->bandwidth_gb_total ?? 0),
             );
             $this->wallets->settleSuspense($holdTx, 'proxy_renew_settle:'.$sub->public_id.':'.now()->timestamp);
 

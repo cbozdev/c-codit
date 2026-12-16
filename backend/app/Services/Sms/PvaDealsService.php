@@ -9,7 +9,9 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 /**
- * PVADeals virtual number integration (USA + UK, STR + LTR).
+ * PVADeals virtual number integration.
+ *  - 20-minute (STR) numbers: US, UK and every other country PVADeals sells (AU, DE, ZA, ...).
+ *  - Long-term (LTR) numbers: US and UK, plus all-services numbers (US 28 days, UK 30 days).
  * Docs: https://prod-v3.pvadeals.com/v3/api
  *
  * Key facts from the API:
@@ -17,7 +19,7 @@ use Illuminate\Support\Facades\Log;
  *    UK Facebook and US Facebook are separate catalog entries with different _ids.
  *  - /purchase takes {services:[{serviceId}]} — country is implicit in the serviceId.
  *  - /purchase-ltr with serviceId=ALL_SERVICES takes an optional 'country' param:
- *    US → 28 days at $12.99 | GB → 30 days at $9.99
+ *    US → 28 days at $12.99 | GB → 30 days at $6.99 (docs of Dec 12, 2026)
  *
  * Required env vars:
  *   PVADEALS_API_KEY=API-xxxxx...
@@ -52,8 +54,16 @@ class PvaDealsService implements SmsNumberProvider
         $c = strtolower(trim($country));
         if (in_array($c, ['us', 'usa', 'united states', 'united states of america'], true)) return 'US';
         if (in_array($c, ['uk', 'gb', 'england', 'united kingdom', 'great britain'],   true)) return 'GB';
+        // Every other PVADeals country is its two-letter code (AU, DE, ZA, ...).
+        if (preg_match('/^[a-z]{2}$/', $c)) return strtoupper($c);
         return null;
     }
+
+    /** All-services rentals we sell, with PVADeals' prices (USD, before our markup). */
+    public const ALL_SERVICES_PLANS = [
+        'US' => ['days' => 28, 'price' => 12.99],
+        'GB' => ['days' => 30, 'price' => 6.99],
+    ];
 
     /**
      * Map the catalog 'country' field to 'US' or 'GB'. PVADeals also sells
@@ -65,7 +75,39 @@ class PvaDealsService implements SmsNumberProvider
         $c = strtolower(trim($country));
         if (in_array($c, ['us', 'usa', 'united states'], true)) return 'US';
         if (in_array($c, ['gb', 'uk', 'england', 'united kingdom', 'great britain'], true)) return 'GB';
+        // Since Dec 2026 PVADeals sells 20-minute numbers in many more countries, each under its
+        // own two-letter code. Keep them, filed under that code, so they never mix with US/UK.
+        if (preg_match('/^[a-z]{2}$/', $c)) return strtoupper($c);
         return null;
+    }
+
+    /**
+     * POST a purchase with an Idempotency-Key. If the connection drops before we get an answer,
+     * send it once more with the same key: PVADeals then returns the first answer instead of
+     * buying (and charging us for) a second number.
+     */
+    private function postPurchase(string $path, array $payload)
+    {
+        $key = (string) \Illuminate\Support\Str::uuid();
+        try {
+            return $this->client()->withHeaders(['Idempotency-Key' => $key])->asJson()->post($path, $payload);
+        } catch (\Illuminate\Http\Client\ConnectionException $e) {
+            Log::warning('pvadeals.purchase.retry_same_key', ['path' => $path, 'error' => $e->getMessage()]);
+            sleep(2);
+            return $this->client()->withHeaders(['Idempotency-Key' => $key])->asJson()->post($path, $payload);
+        }
+    }
+
+    /** A readable reason when PVADeals refuses, including its "feature paused" answer. */
+    private function failureMessage($res, string $fallback): string
+    {
+        if ($res->status() === 503 && $res->json('code') === 'FEATURE_PAUSED') {
+            return (string) ($res->json('message') ?: 'This is paused by the provider for a short while. Please try again later.');
+        }
+        if ($res->status() === 402) {
+            return 'This number is temporarily unavailable. Please try again later.';
+        }
+        return $fallback;
     }
 
     /**
@@ -76,8 +118,8 @@ class PvaDealsService implements SmsNumberProvider
      */
     private function getCatalog(): array
     {
-        // v3: v2 held non-US countries filed as US
-        $cached = Cache::get('pvadeals.catalog.v3');
+        // v4: also holds the non-US/UK countries (20-minute numbers), each under its own code
+        $cached = Cache::get('pvadeals.catalog.v4');
         if (is_array($cached) && count($cached) > 0) {
             return $cached;
         }
@@ -87,7 +129,7 @@ class PvaDealsService implements SmsNumberProvider
             if (! $res->successful()) {
                 Log::warning('pvadeals.catalog.failed', ['status' => $res->status(), 'body' => substr($res->body(), 0, 200)]);
                 // /services/all allows 2 calls per 5 min; fall back to the last good catalog
-                return Cache::get('pvadeals.catalog.v3.last', []);
+                return Cache::get('pvadeals.catalog.v4.last', []);
             }
 
             $services = $res->json('data.services') ?? [];
@@ -115,15 +157,15 @@ class PvaDealsService implements SmsNumberProvider
             }
 
             if (count($index) > 0) {
-                Cache::put('pvadeals.catalog.v3', $index, 600);
-                Cache::forever('pvadeals.catalog.v3.last', $index);
+                Cache::put('pvadeals.catalog.v4', $index, 600);
+                Cache::forever('pvadeals.catalog.v4.last', $index);
                 Log::info('pvadeals.catalog.loaded', ['count' => count($index)]);
             }
 
             return $index;
         } catch (\Throwable $e) {
             Log::warning('pvadeals.catalog.exception', ['error' => $e->getMessage()]);
-            return Cache::get('pvadeals.catalog.v3.last', []);
+            return Cache::get('pvadeals.catalog.v4.last', []);
         }
     }
 
@@ -161,9 +203,22 @@ class PvaDealsService implements SmsNumberProvider
             $usInfo = $countries['US'] ?? null;
             $gbInfo = $countries['GB'] ?? null;
 
-            if (! $usInfo && ! $gbInfo) continue;
+            if (empty($countries)) continue;
 
-            $info = $usInfo ?? $gbInfo;
+            $info = $usInfo ?? $gbInfo ?? reset($countries);
+
+            // 20-minute numbers in every country this app is sold in: US and UK first, then A-Z.
+            $strCountries = [];
+            foreach ($countries as $cc => $c) {
+                if (($c['price'] ?? 0) > 0) {
+                    $strCountries[] = ['code' => $cc, 'price_usd' => round($c['price'] * $m, 4), 'stock' => (int) ($c['str_stock'] ?? 0)];
+                }
+            }
+            usort($strCountries, function ($a, $b) {
+                $rank = fn ($c) => $c === 'US' ? 0 : ($c === 'GB' ? 1 : 2);
+                return [$rank($a['code']), $a['code']] <=> [$rank($b['code']), $b['code']];
+            });
+            if (empty($strCountries) && ! $usInfo && ! $gbInfo) continue;
 
             $ltrPrices   = [];
             $ukLtrPrices = [];
@@ -183,6 +238,7 @@ class PvaDealsService implements SmsNumberProvider
                 'uk_price_usd'  => $gbInfo && $gbInfo['price'] > 0 ? round($gbInfo['price'] * $m, 4) : null,
                 'ltr_prices'    => $ltrPrices,
                 'uk_ltr_prices' => $ukLtrPrices,
+                'str_countries' => $strCountries,
                 'image_url'     => $info['image_url'] ?? '',
             ];
         }
@@ -210,10 +266,8 @@ class PvaDealsService implements SmsNumberProvider
             || $duration === 28;
 
         if ($isAllSvc) {
-            // Prices from PvaDeals docs: US 28-day = $12.99, UK 30-day = $6.99
-            return $cc === 'GB'
-                ? Money::fromDecimal('6.99', 'USD')
-                : Money::fromDecimal('12.99', 'USD');
+            $plan = self::ALL_SERVICES_PLANS[$cc] ?? null;
+            return $plan ? Money::fromDecimal(sprintf('%.2f', $plan['price']), 'USD') : null;
         }
 
         $svc = $this->findService($service, $cc);
@@ -250,7 +304,7 @@ class PvaDealsService implements SmsNumberProvider
             foreach ($countries as $cc => $info) {
                 if ($info['price'] > 0) {
                     $results[] = [
-                        'country_code' => $cc === 'GB' ? 'GB' : 'US',
+                        'country_code' => $cc,
                         'count'        => $info['str_stock'] ?: 1,
                         'price_usd'    => $info['price'],
                     ];
@@ -265,7 +319,7 @@ class PvaDealsService implements SmsNumberProvider
     {
         $cc = $this->normalizeCountry($country);
         if (! $cc) {
-            throw new ServiceUnavailableException('PVADeals only provides US and UK numbers.');
+            throw new ServiceUnavailableException('This country is not available for this service.');
         }
 
         // Use the country-specific service ID — country is implicit in the serviceId
@@ -285,9 +339,10 @@ class PvaDealsService implements SmsNumberProvider
         ]);
 
         $serviceEntry = ['serviceId' => $svc['id']];
-        if ($areaCode) $serviceEntry['areaCode'] = $areaCode;
+        // Area codes exist only for US numbers; PVADeals answers 422 if one is sent for another country.
+        if ($areaCode && $cc === 'US') $serviceEntry['areaCode'] = $areaCode;
 
-        $res = $this->client()->asJson()->post('/purchase', [
+        $res = $this->postPurchase('/purchase', [
             'services' => [$serviceEntry],
         ]);
 
@@ -297,7 +352,7 @@ class PvaDealsService implements SmsNumberProvider
         ]);
 
         if (! $res->successful() || empty($res->json('success'))) {
-            throw new ServiceUnavailableException('No numbers are available for this service. Please try again later.');
+            throw new ServiceUnavailableException($this->failureMessage($res, 'No numbers are available for this service. Please try again later.'));
         }
 
         $request = $res->json('data.requests.0') ?? null;
@@ -312,7 +367,7 @@ class PvaDealsService implements SmsNumberProvider
                 'order_id' => $request['_id'], 'wanted' => $cc, 'got' => $request['country'] ?? null,
             ]);
             $this->cancel((string) $request['_id']);
-            Cache::forget('pvadeals.catalog.v3');
+            Cache::forget('pvadeals.catalog.v4');
             throw new ServiceUnavailableException('No ' . $cc . ' numbers are available for this service right now. You were not charged.');
         }
 
@@ -336,15 +391,17 @@ class PvaDealsService implements SmsNumberProvider
     public function purchaseLtr(string $service, int $duration, ?string $areaCode = null, string $country = 'US'): array
     {
         $cc = $this->normalizeCountry($country) ?? 'US';
+        if (! in_array($cc, ['US', 'GB'], true)) {
+            throw new ServiceUnavailableException('Long-term numbers are only available in the US and UK.');
+        }
 
         $isAllServices = ($duration === 28)
             || in_array(strtolower(trim($service)), ['all_services', 'all services', 'all'], true);
 
         if ($isAllServices) {
             $payload = ['serviceId' => 'ALL_SERVICES', 'country' => $cc];
-            // duration is set by country server-side, but must match if sent
             if ($cc === 'GB') {
-                $payload['duration'] = 30;
+                $payload['duration'] = self::ALL_SERVICES_PLANS['GB']['days'];
             }
         } else {
             $svc = $this->findService($service, $cc);
@@ -352,7 +409,7 @@ class PvaDealsService implements SmsNumberProvider
                 throw new ServiceUnavailableException('Service not available on PVADeals.');
             }
             $payload = ['duration' => $duration, 'serviceId' => $svc['id']];
-            if ($areaCode) $payload['areaCode'] = $areaCode;
+            if ($areaCode && $cc === 'US') $payload['areaCode'] = $areaCode;
         }
 
         Log::info('pvadeals.ltr.purchase.attempt', [
@@ -362,7 +419,7 @@ class PvaDealsService implements SmsNumberProvider
             'payload'  => $payload,
         ]);
 
-        $res = $this->client()->asJson()->post('/purchase-ltr', $payload);
+        $res = $this->postPurchase('/purchase-ltr', $payload);
 
         Log::info('pvadeals.ltr.purchase.response', [
             'status'  => $res->status(),
@@ -371,9 +428,9 @@ class PvaDealsService implements SmsNumberProvider
         ]);
 
         if (! $res->successful() || empty($res->json('success'))) {
-            throw new ServiceUnavailableException(
-                $res->json('message') ?? 'No LTR numbers available. Please try again later.'
-            );
+            throw new ServiceUnavailableException($this->failureMessage($res,
+                (string) ($res->json('message') ?? 'No LTR numbers available. Please try again later.')
+            ));
         }
 
         // PvaDeals may return data directly or nested under 'data'
@@ -399,7 +456,7 @@ class PvaDealsService implements SmsNumberProvider
             throw new ServiceUnavailableException('Number provisioning failed. Please try again.');
         }
 
-        $actualDuration = $isAllServices ? ($cc === 'GB' ? 30 : 28) : $duration;
+        $actualDuration = $isAllServices ? self::ALL_SERVICES_PLANS[$cc]['days'] : $duration;
 
         // PENDING: ALL_SERVICES numbers may arrive asynchronously.
         // Return without a phone number — number_purchased webhook will deliver it.
@@ -452,13 +509,21 @@ class PvaDealsService implements SmsNumberProvider
         ];
     }
 
-    public function toggleAutoRenew(string $providerOrderId): array
+    /**
+     * Set auto-renew to an explicit state. PVADeals flips the switch when no body is sent,
+     * which can leave it the wrong way round after a double click, so always say on or off.
+     */
+    public function toggleAutoRenew(string $providerOrderId, ?bool $enable = null): array
     {
-        $res  = $this->client()->post("/renew-ltr/{$providerOrderId}");
+        if ($enable === null) {
+            $current = $this->getRequest($providerOrderId);
+            $enable  = ! (bool) ($current['autoRenewEnable'] ?? false);
+        }
+        $res  = $this->client()->asJson()->post("/renew-ltr/{$providerOrderId}", ['autoRenew' => $enable]);
         $body = $res->json();
 
         if (! $res->successful() || empty($body['success'])) {
-            throw new ServiceUnavailableException($body['message'] ?? 'Could not toggle auto-renew.');
+            throw new ServiceUnavailableException($this->failureMessage($res, (string) ($body['message'] ?? 'Could not change auto-renew.')));
         }
 
         $data = $body['data'] ?? [];

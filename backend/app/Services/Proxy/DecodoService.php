@@ -95,44 +95,62 @@ class DecodoService
         $protocol    = $options['protocol'] ?? 'http';
         $duration    = (int) ($options['duration_days'] ?? 30);
 
-        // Sub-users are disabled for residential proxies — Decodo allocates 0 bandwidth
-        // to API-created sub-users by default, causing "no exit node" errors.
-        // Gateway credentials are used instead; revocation on refund is not possible
-        // without a working sub-user setup.
+        // Residential: every customer gets their own Decodo sub-user (own password,
+        // own data cap, can be switched off on refund/expiry). The shared master login
+        // is only used when no API key is configured, never as a silent fallback.
+        if ($this->isResidential($proxyType) && $this->hasApiKey()) {
+            return $this->createViaApi($proxyType, $country, $state, $sessionType, $protocol, $duration, $options);
+        }
+
         return $this->createViaGateway($proxyType, $country, $state, $sessionType, $protocol, $duration, $options);
     }
 
     private function createViaApi(string $proxyType, string $country, string $state, string $sessionType, string $protocol, int $duration, array $options): array
     {
-        // Sub-user username: 6–64 chars, alphanumeric + underscore only
-        $subUsername = 'u' . strtolower(Str::random(11));
+        // Sub-user username: 6–64 chars, letters/digits/underscore only
+        $subUsername = 'cc' . strtolower(Str::random(12));
         $subPassword = $this->generateSecurePassword();
         $sessionId   = Str::random(16);
 
-        $bandwidthGb    = (float) ($options['bandwidth_gb'] ?? 1);
-        $trafficBytes   = (int) ($bandwidthGb * 1024 * 1024 * 1024);
+        // traffic_limit is in GB (not bytes). 0/null = no cap, used for time-based plans.
+        $bandwidthGb = max(0.0, (float) ($options['bandwidth_gb'] ?? 0));
+        $payload = [
+            'username'           => $subUsername,
+            'password'           => $subPassword,
+            'service_type'       => 'residential_proxies',
+            'traffic_limit'      => $bandwidthGb > 0 ? round($bandwidthGb, 3) : null,
+            'auto_disable'       => $bandwidthGb > 0,
+            'traffic_count_from' => now('UTC')->format('Y-m-d H:i:s'),
+        ];
 
         try {
             $res = Http::withHeaders($this->apiHeaders())
-                ->timeout(10)
-                ->post(self::API_BASE . '/v2/sub-users', [
-                    'username'      => $subUsername,
-                    'password'      => $subPassword,
-                    'service_type'  => 'residential_proxies',
-                    'traffic_limit' => $trafficBytes,
-                ]);
+                ->timeout(15)
+                ->post(self::API_BASE . '/v2/sub-users', $payload);
         } catch (\Throwable $e) {
             Log::warning('decodo.sub_user_create_exception', ['error' => $e->getMessage()]);
-            return $this->createViaGateway($proxyType, $country, $state, $sessionType, $protocol, $duration, $options);
+            throw new RuntimeException('Decodo could not create a proxy login right now.');
         }
 
         if (! $res->successful()) {
-            Log::warning('decodo.sub_user_create_failed', ['status' => $res->status(), 'body' => $res->body()]);
-            return $this->createViaGateway($proxyType, $country, $state, $sessionType, $protocol, $duration, $options);
+            Log::warning('decodo.sub_user_create_failed', ['status' => $res->status(), 'body' => substr($res->body(), 0, 500)]);
+            throw new RuntimeException('Decodo could not create a proxy login right now.');
         }
 
-        // Decodo returns the sub-user ID; fall back to username if not present
-        $subUserId = $res->json('id') ?? $res->json('sub_user_id') ?? $subUsername;
+        // POST returns an empty body: look the new sub-user up by username to get its id.
+        $subUserId = null;
+        for ($try = 0; $try < 3 && $subUserId === null; $try++) {
+            if ($try > 0) {
+                usleep(700_000);
+            }
+            $found     = $this->findSubUser(username: $subUsername);
+            $subUserId = isset($found['id']) ? (string) $found['id'] : null;
+        }
+
+        if ($subUserId === null || ! is_numeric($subUserId)) {
+            Log::error('decodo.sub_user_id_not_found', ['username' => $subUsername]);
+            throw new RuntimeException('Decodo created the login but did not return its id.');
+        }
 
         [$host, $port] = $this->resolveEndpoint($proxyType, $protocol, $sessionType);
         $resolvedIp    = $this->resolveIp($host);
@@ -142,19 +160,17 @@ class DecodoService
             'proxy_type'  => $proxyType,
             'country'     => $country,
             'state'       => $state,
-            'host'        => $host,
-            'port'        => $port,
-            'resolved_ip' => $resolvedIp,
+            'traffic_gb'  => $bandwidthGb,
         ]);
 
         return [
-            'provider_subscription_id' => (string) $subUserId,
+            'provider_subscription_id' => $subUserId,
             'host'                     => $host,
             'resolved_ip'              => $resolvedIp,
             'port'                     => $port,
             'username'                 => $this->buildGatewayUsername($subUsername, $country, $state, $sessionType, $sessionId),
             'password'                 => $subPassword,
-            'bandwidth_gb_total'       => (float) ($options['bandwidth_gb'] ?? 0),
+            'bandwidth_gb_total'       => $bandwidthGb,
             'expires_at'               => now()->addDays($duration)->toISOString(),
         ];
     }
@@ -212,33 +228,68 @@ class DecodoService
         }
     }
 
-    public function updateSubUserAllowedIps(string $subUserId, array $ips): bool
+    /** Find one sub-user by id or username from GET /v2/sub-users. */
+    public function findSubUser(?string $id = null, ?string $username = null): ?array
+    {
+        foreach ($this->listSubUsers() as $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            if ($id !== null && (string) ($row['id'] ?? '') === $id) {
+                return $row;
+            }
+            if ($username !== null && strcasecmp((string) ($row['username'] ?? ''), $username) === 0) {
+                return $row;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * PUT /v2/sub-users/{id}. Decodo resets the traffic counter whenever
+     * traffic_count_from is left out, so the current value is always sent back
+     * unless the caller sets a new one.
+     */
+    private function putSubUser(string $subUserId, array $fields): bool
     {
         if (! $this->hasApiKey() || ! is_numeric($subUserId)) {
             return false;
         }
-
+        if (! array_key_exists('traffic_count_from', $fields)) {
+            $current = $this->findSubUser(id: $subUserId);
+            if (! empty($current['traffic_count_from'])) {
+                $fields['traffic_count_from'] = substr(str_replace('T', ' ', (string) $current['traffic_count_from']), 0, 19);
+            }
+        }
         try {
             $res = Http::withHeaders($this->apiHeaders())
-                ->timeout(10)
-                ->put(self::API_BASE . "/v2/sub-users/{$subUserId}", [
-                    'allowed_ips' => array_values($ips),
-                ]);
-
+                ->timeout(15)
+                ->put(self::API_BASE . "/v2/sub-users/{$subUserId}", $fields);
             if (! $res->successful()) {
-                Log::warning('decodo.update_allowed_ips_failed', [
+                Log::warning('decodo.sub_user_update_failed', [
                     'sub_user_id' => $subUserId,
+                    'fields'      => array_keys($fields),
                     'status'      => $res->status(),
-                    'body'        => $res->body(),
+                    'body'        => substr($res->body(), 0, 300),
                 ]);
                 return false;
             }
-
             return true;
         } catch (\Throwable $e) {
-            Log::warning('decodo.update_allowed_ips_exception', ['error' => $e->getMessage()]);
+            Log::warning('decodo.sub_user_update_exception', ['error' => $e->getMessage()]);
             return false;
         }
+    }
+
+    /** Switch a customer's sub-user off (expired) without deleting it, so a renewal can switch it back on. */
+    public function disableSubUser(string $subUserId): bool
+    {
+        return $this->putSubUser($subUserId, ['status' => 'disabled']);
+    }
+
+    public function updateSubUserAllowedIps(string $subUserId, array $ips): bool
+    {
+        return $this->putSubUser($subUserId, ['allowed_ips' => array_values($ips)]);
     }
 
     // ─── Get credentials (stored in DB; no-op) ────────────────────────────────
@@ -252,47 +303,48 @@ class DecodoService
 
     public function getUsage(string $subscriptionId): array
     {
-        // Only API sub-users (numeric IDs) have trackable usage
+        // Only customer sub-users (numeric IDs) have trackable usage.
+        // GET /v2/sub-users reports `traffic` (GB used since traffic_count_from) and `traffic_limit` (GB).
         if (! $this->hasApiKey() || ! is_numeric($subscriptionId)) {
             return ['bandwidth_gb_used' => 0, 'bandwidth_gb_total' => 0];
         }
-
-        try {
-            $res = Http::withHeaders($this->apiHeaders())
-                ->get(self::API_BASE . "/v2/sub-users/{$subscriptionId}/traffic", [
-                    'type'         => 'month',
-                    'service_type' => 'residential_proxies',
-                ]);
-
-            if ($res->successful()) {
-                $bytes = (float) ($res->json('traffic') ?? 0);
-                return [
-                    'bandwidth_gb_used'  => round($bytes / 1_073_741_824, 4),
-                    'bandwidth_gb_total' => 0,
-                ];
-            }
-        } catch (\Throwable $e) {
-            Log::warning('decodo.usage_fetch_failed', ['error' => $e->getMessage()]);
+        $row = $this->findSubUser(id: $subscriptionId);
+        if ($row === null) {
+            return [];   // not listed (disabled, deleted or API down): keep the last known figure
         }
-
-        return ['bandwidth_gb_used' => 0, 'bandwidth_gb_total' => 0];
+        return [
+            'bandwidth_gb_used'  => round((float) ($row['traffic'] ?? 0), 4),
+            'bandwidth_gb_total' => (float) ($row['traffic_limit'] ?? 0),
+        ];
     }
 
     // ─── Renew ────────────────────────────────────────────────────────────────
 
-    public function renewSubscription(string $subscriptionId, int $days = 30, string $country = 'us', string $sessionType = 'rotating', string $state = ''): array
+    public function renewSubscription(string $subscriptionId, int $days = 30, string $country = 'us', string $sessionType = 'rotating', string $state = '', ?float $bandwidthGb = null): array
     {
-        // For API sub-users: Decodo has no expiry concept — just extend our local expiry.
-        // For gateway subs: keep the same master credentials.
-        $password = is_numeric($subscriptionId)
-            ? null   // returned by caller from DB
-            : config('services.decodo.password');
-
         $result = [
             'expires_at'               => now()->addDays($days)->toISOString(),
             'provider_subscription_id' => $subscriptionId,
         ];
 
+        // Customer sub-user: switch it back on with a fresh data allowance for the new period.
+        // Login details stay the same.
+        if ($this->hasApiKey() && is_numeric($subscriptionId)) {
+            $gb = max(0.0, (float) ($bandwidthGb ?? 0));
+            $ok = $this->putSubUser($subscriptionId, [
+                'status'             => 'active',
+                'traffic_limit'      => $gb > 0 ? round($gb, 3) : null,
+                'auto_disable'       => $gb > 0,
+                'traffic_count_from' => now('UTC')->format('Y-m-d H:i:s'),
+            ]);
+            if (! $ok) {
+                throw new RuntimeException('Decodo could not re-activate this proxy login.');
+            }
+            return $result;
+        }
+
+        // Older orders on the shared login: keep the same master credentials.
+        $password = config('services.decodo.password');
         if ($password) {
             $username = config('services.decodo.username');
             $newSession = Str::random(16);
@@ -351,35 +403,19 @@ class DecodoService
         $newPassword = $this->generateSecurePassword();
         $newSession  = Str::random(16);
 
-        try {
-            $res = Http::withHeaders($this->apiHeaders())
-                ->put(self::API_BASE . "/v2/sub-users/{$subUserId}", [
-                    'password' => $newPassword,
-                ]);
-
-            if (! $res->successful()) {
-                Log::warning('decodo.sub_user_rotate_failed', ['id' => $subUserId, 'status' => $res->status()]);
-                return [];
-            }
-
-            // Reconstruct gateway username from the sub-user ID
-            // The sub-user's base username is stored in our DB; we rebuild from the ID
-            // by fetching the sub-user details
-            $detail = Http::withHeaders($this->apiHeaders())
-                ->get(self::API_BASE . "/v2/sub-users/{$subUserId}");
-
-            $subUsername = $detail->successful()
-                ? ($detail->json('username') ?? $subUserId)
-                : $subUserId;
-
-            return [
-                'username' => $this->buildGatewayUsername($subUsername, $country, $state, $sessionType, $newSession),
-                'password' => $newPassword,
-            ];
-        } catch (\Throwable $e) {
-            Log::warning('decodo.rotate_exception', ['error' => $e->getMessage()]);
+        $row = $this->findSubUser(id: $subUserId);
+        if (empty($row['username'])) {
+            Log::warning('decodo.sub_user_rotate_not_found', ['id' => $subUserId]);
             return [];
         }
+        if (! $this->putSubUser($subUserId, ['password' => $newPassword])) {
+            return [];
+        }
+
+        return [
+            'username' => $this->buildGatewayUsername((string) $row['username'], $country, $state, $sessionType, $newSession),
+            'password' => $newPassword,
+        ];
     }
 
     // ─── Test connectivity ────────────────────────────────────────────────────
@@ -491,14 +527,26 @@ class DecodoService
 
     private function generateSecurePassword(): string
     {
-        // Decodo requires 12+ chars with upper, lower, digit, and one of _ ~ + =
-        $upper   = substr(str_shuffle('ABCDEFGHIJKLMNOPQRSTUVWXYZ'), 0, 3);
-        $lower   = substr(str_shuffle('abcdefghijklmnopqrstuvwxyz'), 0, 3);
-        $digits  = substr(str_shuffle('0123456789'), 0, 3);
-        $special = ['_', '~', '+', '='][random_int(0, 3)];
-        $rest    = Str::random(5);
-
-        return str_shuffle($upper . $lower . $digits . $special . $rest);
+        // Decodo: 12–64 chars, at least one upper, lower, digit and one of _ ~ + = ; no @ : $
+        $sets = [
+            'ABCDEFGHJKLMNPQRSTUVWXYZ',
+            'abcdefghijkmnopqrstuvwxyz',
+            '23456789',
+            '_~+=',
+        ];
+        $all   = $sets[0] . $sets[1] . $sets[2];
+        $chars = [];
+        foreach ($sets as $set) {
+            $chars[] = $set[random_int(0, strlen($set) - 1)];
+        }
+        while (count($chars) < 20) {
+            $chars[] = $all[random_int(0, strlen($all) - 1)];
+        }
+        for ($i = count($chars) - 1; $i > 0; $i--) {
+            $j = random_int(0, $i);
+            [$chars[$i], $chars[$j]] = [$chars[$j], $chars[$i]];
+        }
+        return implode('', $chars);
     }
 
     private function staticLocations(): array

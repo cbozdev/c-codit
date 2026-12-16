@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Bell, X, CheckCheck, ShoppingBag, Wallet, Shield, Gift, Zap } from 'lucide-react';
+import { Bell, X, CheckCheck, ShoppingBag, Wallet, Shield, Gift, Zap, Megaphone } from 'lucide-react';
 import { apiCall } from '@/lib/api';
 import { clsx } from 'clsx';
 
@@ -16,6 +16,7 @@ type Notif = {
 type NotifData = { items: Notif[]; unread: number };
 
 const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
+  announcement:    Megaphone,
   order_completed: ShoppingBag,
   order_failed:    ShoppingBag,
   wallet_funded:   Wallet,
@@ -24,6 +25,7 @@ const TYPE_ICON: Record<string, React.ComponentType<{ className?: string }>> = {
 };
 
 const TYPE_COLOR: Record<string, string> = {
+  announcement:    'text-brand-600',
   order_completed: 'text-emerald-500',
   order_failed:    'text-red-500',
   wallet_funded:   'text-blue-500',

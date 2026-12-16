@@ -557,58 +557,97 @@ class AdminController extends Controller
             'subject'  => ['required', 'string', 'max:150'],
             'body'     => ['required', 'string', 'max:5000'],
             'audience' => ['nullable', 'in:all,verified,active_30d'],
+            'in_app'   => ['nullable', 'boolean'],
+            'email'    => ['nullable', 'boolean'],
         ]);
 
         $audience = $request->input('audience', 'all');
-        $query    = User::query();
+        $inApp    = $request->boolean('in_app', true);
+        $email    = $request->boolean('email', true);
 
+        if (! $inApp && ! $email) {
+            return ApiResponse::fail('Pick at least one: in-app or email.', null, 422);
+        }
+
+        $query = User::query();
         if ($audience === 'verified')   $query->whereNotNull('email_verified_at');
         if ($audience === 'active_30d') $query->where('last_login_at', '>=', now()->subDays(30));
 
-        $count = $query->count();
-
-        $failed = 0;
+        $count     = $query->count();
+        $subject   = (string) $request->input('subject');
+        $body      = (string) $request->input('body');
+        $failed    = 0;
         $lastError = null;
 
-        $query->chunk(100, function ($users) use ($request, &$failed, &$lastError) {
-            foreach ($users as $user) {
-                try {
-                    \Illuminate\Support\Facades\Mail::send([], [], function ($mail) use ($user, $request) {
-                        $mail->to($user->email, $user->name)
-                            ->subject('[C-codit] ' . $request->input('subject'))
-                            ->html(
-                                '<div style="font-family:sans-serif;max-width:600px;margin:auto;padding:32px">' .
-                                '<h2 style="color:#0a2416">C-codit</h2>' .
-                                '<p>' . nl2br(htmlspecialchars($request->input('body'))) . '</p>' .
-                                '<hr style="border:1px solid #e5e7eb;margin:24px 0">' .
-                                '<p style="color:#6b7280;font-size:12px">You received this because you have a C-codit account. <a href="mailto:support@c-codit.com">Unsubscribe</a></p>' .
-                                '</div>'
-                            );
-                    });
-                } catch (\Throwable $e) {
-                    $failed++;
-                    $lastError = $e->getMessage();
-                    \Log::warning('admin.broadcast.mail_failed', ['email' => $user->email, 'error' => $e->getMessage()]);
+        // In-app: one row per user in the notification bell, written in bulk (fast, no mail server).
+        if ($inApp) {
+            $title  = mb_substr($subject, 0, 160);
+            $short  = mb_strlen($body) > 500 ? mb_substr($body, 0, 497) . '...' : $body;
+            $stamp  = now();
+            (clone $query)->select('id')->chunkById(500, function ($users) use ($title, $short, $stamp) {
+                $rows = [];
+                foreach ($users as $user) {
+                    $rows[] = [
+                        'user_id'    => $user->id,
+                        'type'       => 'announcement',
+                        'title'      => $title,
+                        'body'       => $short,
+                        'data'       => null,
+                        'created_at' => $stamp,
+                        'updated_at' => $stamp,
+                    ];
                 }
-            }
-        });
+                \App\Models\UserNotification::insert($rows);
+            });
+        }
 
-        if ($failed === $count && $count > 0) {
-            return ApiResponse::fail('Email delivery failed: ' . $lastError, null, 422);
+        if ($email) {
+            @set_time_limit(0);
+            (clone $query)->chunkById(100, function ($users) use ($subject, $body, &$failed, &$lastError) {
+                foreach ($users as $user) {
+                    try {
+                        \Illuminate\Support\Facades\Mail::send([], [], function ($mail) use ($user, $subject, $body) {
+                            $mail->to($user->email, $user->name)
+                                ->subject('[C-codit] ' . $subject)
+                                ->html(
+                                    '<div style="font-family:sans-serif;max-width:600px;margin:auto;padding:32px">' .
+                                    '<h2 style="color:#0a2416">C-codit</h2>' .
+                                    '<p>' . nl2br(htmlspecialchars($body)) . '</p>' .
+                                    '<hr style="border:1px solid #e5e7eb;margin:24px 0">' .
+                                    '<p style="color:#6b7280;font-size:12px">You received this because you have a C-codit account. <a href="mailto:support@c-codit.com">Unsubscribe</a></p>' .
+                                    '</div>'
+                                );
+                        });
+                    } catch (\Throwable $e) {
+                        $failed++;
+                        $lastError = $e->getMessage();
+                        \Log::warning('admin.broadcast.mail_failed', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+                    }
+                }
+            });
+
+            if (! $inApp && $failed === $count && $count > 0) {
+                return ApiResponse::fail('Email delivery failed: ' . $lastError, null, 422);
+            }
         }
 
         Audit::log('admin.broadcast_sent', $request->user(), [
-            'subject'  => $request->input('subject'),
+            'subject'  => $subject,
             'audience' => $audience,
             'count'    => $count,
+            'in_app'   => $inApp,
+            'email'    => $email,
+            'failed'   => $failed,
         ], actorType: 'admin');
 
-        $sent = $count - $failed;
+        $sent  = $count - $failed;
+        $parts = [];
+        if ($inApp) $parts[] = "in-app to {$count} users";
+        if ($email) $parts[] = "email to {$sent} users" . ($failed > 0 ? " ({$failed} failed)" : '');
+
         return ApiResponse::ok(
-            ['sent_to' => $sent, 'failed' => $failed],
-            $failed > 0
-                ? "Message sent to {$sent} users. {$failed} failed."
-                : "Message queued for {$sent} users."
+            ['sent_to' => $email ? $sent : $count, 'in_app' => $inApp ? $count : 0, 'failed' => $failed],
+            'Sent ' . implode(' and ', $parts) . '.'
         );
     }
 

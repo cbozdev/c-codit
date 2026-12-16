@@ -419,7 +419,7 @@ export default function ServicesPage() {
 
       if (selected.category === 'virtual_number' && selected.provider === 'pvadeals' && pvaMode === 'ltr') {
         const pvaLtrCountry = (country === 'GB' || country === 'gb') ? 'GB' : 'US';
-        const isAllSvcLtr   = ltrDuration === 28 || (ltrDuration === 30 && pvaLtrCountry === 'GB');
+        const isAllSvcLtr   = ltrDuration === 28;
         return apiCall<ServiceOrder>({
           url: '/services/virtual-number/purchase-ltr',
           method: 'POST',
@@ -435,7 +435,7 @@ export default function ServicesPage() {
       } else if (selected.category === 'virtual_number') {
         baseData.service = providerSvc;
         baseData.country = country;
-        if (selected.provider === 'pvadeals' && pvaAreaCode) baseData.area_code = pvaAreaCode;
+        if (selected.provider === 'pvadeals' && pvaAreaCode && (country === 'US' || !country)) baseData.area_code = pvaAreaCode;
       } else if (selected.category === 'utility') {
         baseData.amount = billAmount;
         baseData.network = network;
@@ -789,15 +789,26 @@ type PvaCatalogItem = {
   uk_price_usd: number | null;
   ltr_prices?: Record<number, number>;
   uk_ltr_prices?: Record<number, number>;
+  str_countries?: { code: string; price_usd: number; stock: number }[];
   image_url?: string;
 };
+
+type PvaAllServicesPlan = { code: string; days: number; price_usd: number };
+
+const countryName = (() => {
+  let dn: Intl.DisplayNames | null = null;
+  try { dn = new Intl.DisplayNames(['en'], { type: 'region' }); } catch { dn = null; }
+  return (code: string) => (dn?.of(code) ?? code);
+})();
+const flagOf = (code: string) =>
+  /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...Array.from(code).map((c) => 127397 + c.charCodeAt(0))) : '🌍';
 
 const LTR_DURATIONS: { days: 3 | 7 | 14 | 28 | 30; label: string }[] = [
   { days: 3,  label: '3 days' },
   { days: 7,  label: '7 days' },
   { days: 14, label: '14 days' },
   { days: 30, label: '30 days' },
-  { days: 28, label: 'All services – 28 days' },
+  { days: 28, label: 'All services' },
 ];
 
 function VirtualNumberForm({
@@ -828,7 +839,7 @@ function VirtualNumberForm({
 
   const pvaQuery = useQuery({
     queryKey: ['pvadeals-catalog'],
-    queryFn: () => apiCall<{ services: PvaCatalogItem[] }>({ url: '/services/pvadeals-catalog' }),
+    queryFn: () => apiCall<{ services: PvaCatalogItem[]; all_services?: PvaAllServicesPlan[] }>({ url: '/services/pvadeals-catalog' }),
     staleTime: 5 * 60 * 1000,
     enabled: isPvaDeals,
   });
@@ -853,12 +864,16 @@ function VirtualNumberForm({
   const rows = priceQuery.data?.items ?? [];
   const selectedRow = rows.find((r) => r.country_code === country);
 
-  const pvaCountry = (country === 'GB' || country === 'gb') ? 'GB' : 'US';
-  const pvaHasUk   = !!(selectedPvaItem?.uk_price_usd != null);
-
-  // Area codes for PVADeals (STR + LTR, not All-Services)
+  const allSvcPlans: PvaAllServicesPlan[] = pvaQuery.data?.all_services ?? [];
   const isLtr        = isPvaDeals && pvaMode === 'ltr';
-  const isAllSvc     = isLtr && (ltrDuration === 28 || (ltrDuration === 30 && pvaCountry === 'GB'));
+  const isAllSvc     = isLtr && ltrDuration === 28;
+  // 20-minute numbers can be any country PVADeals sells; rentals are US or UK only.
+  const strCountries = selectedPvaItem?.str_countries ?? [];
+  const pvaCountry   = isLtr
+    ? ((country === 'GB' || country === 'gb') ? 'GB' : 'US')
+    : (country ? country.toUpperCase() : 'US');
+  const pvaHasUk     = !!(selectedPvaItem?.uk_price_usd != null);
+  const allSvcPlan   = allSvcPlans.find((p) => p.code === pvaCountry) ?? allSvcPlans[0];
 
   function handleAppChange(value: string) {
     setProviderSvc(value);
@@ -870,17 +885,14 @@ function VirtualNumberForm({
     setCountry('US');
   }
 
-  const pvaStrPrice = pvaCountry === 'GB'
-    ? selectedPvaItem?.uk_price_usd
-    : selectedPvaItem?.price_usd;
+  const pvaStrPrice = strCountries.find((c) => c.code === pvaCountry)?.price_usd
+    ?? (pvaCountry === 'GB' ? selectedPvaItem?.uk_price_usd : pvaCountry === 'US' ? selectedPvaItem?.price_usd : null);
 
   const ltrPrice = isLtr && !isAllSvc
     ? (pvaCountry === 'GB'
         ? (selectedPvaItem?.uk_ltr_prices?.[ltrDuration] ?? null)
         : (selectedPvaItem?.ltr_prices?.[ltrDuration] ?? null))
-    : (isAllSvc
-        ? (pvaCountry === 'GB' ? 9.99 * 1.15 : 12.99 * 1.15)
-        : null);
+    : (isAllSvc ? (allSvcPlan?.price_usd ?? null) : null);
 
   return (
     <>
@@ -1051,11 +1063,20 @@ function VirtualNumberForm({
       {/* All-Services banner */}
       {isAllSvc && (
         <div className="mt-2 p-4 rounded-lg border border-brand-200 dark:border-brand-800 bg-brand-50 dark:bg-brand-950/30 text-sm text-brand-700 dark:text-brand-300">
-          <div className="font-semibold mb-1">All Services, 28 days</div>
-          <p className="text-xs text-brand-600 dark:text-brand-400">One number that works across any platform for 28 days. Unlimited verifications.</p>
-          <div className="mt-2 flex items-center gap-2 text-xs text-brand-600 dark:text-brand-400">
-            <span>🇺🇸 United States</span>
-            <span className="ml-auto font-bold text-base text-brand-700 dark:text-brand-200">${(12.99 * 1.15).toFixed(2)}</span>
+          <div className="font-semibold mb-1">All services, {allSvcPlan?.days ?? 28} days</div>
+          <p className="text-xs text-brand-600 dark:text-brand-400">One number that receives codes from any app or website for the whole rental.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2">
+            {allSvcPlans.map((p) => (
+              <button key={p.code} type="button" onClick={() => setCountry(p.code)}
+                className={clsx('flex items-center gap-2 p-3 rounded-lg border-2 text-sm transition',
+                  pvaCountry === p.code
+                    ? 'border-brand-500 bg-white dark:bg-ink-900 text-brand-700 dark:text-brand-300'
+                    : 'border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-400 hover:border-brand-300')}>
+                <span>{flagOf(p.code)}</span>
+                <span className="font-medium">{countryName(p.code)} · {p.days} days</span>
+                <span className="ml-auto font-semibold">${p.price_usd.toFixed(2)}</span>
+              </button>
+            ))}
           </div>
         </div>
       )}
@@ -1079,7 +1100,7 @@ function VirtualNumberForm({
                   <span className="font-medium">United States</span>
                   <span className="ml-auto text-xs">
                     {isLtr
-                      ? (selectedPvaItem.ltr_prices?.[ltrDuration] != null ? `$${selectedPvaItem.ltr_prices[ltrDuration].toFixed(2)}` : isAllSvc ? `$${(12.99 * 1.15).toFixed(2)}` : '–')
+                      ? (selectedPvaItem.ltr_prices?.[ltrDuration] != null ? `$${selectedPvaItem.ltr_prices[ltrDuration].toFixed(2)}` : '–')
                       : (selectedPvaItem.price_usd != null ? `$${selectedPvaItem.price_usd.toFixed(2)}` : '–')}
                   </span>
                 </button>
@@ -1093,7 +1114,7 @@ function VirtualNumberForm({
                     <span className="font-medium">United Kingdom</span>
                     <span className="ml-auto text-xs">
                       {isLtr
-                        ? (selectedPvaItem.uk_ltr_prices?.[ltrDuration] != null ? `$${selectedPvaItem.uk_ltr_prices[ltrDuration].toFixed(2)}` : isAllSvc ? `$${(9.99 * 1.15).toFixed(2)}` : '–')
+                        ? (selectedPvaItem.uk_ltr_prices?.[ltrDuration] != null ? `$${selectedPvaItem.uk_ltr_prices[ltrDuration].toFixed(2)}` : '–')
                         : `$${selectedPvaItem.uk_price_usd!.toFixed(2)}`}
                     </span>
                   </button>
@@ -1102,7 +1123,7 @@ function VirtualNumberForm({
               {ltrPrice != null && (
                 <div className="mt-2 flex items-center gap-3 p-3 rounded-lg bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 text-sm">
                   <span>{pvaCountry === 'GB' ? '🇬🇧' : '🇺🇸'}</span>
-                  <span className="font-medium">{pvaCountry === 'GB' ? 'United Kingdom' : 'United States'} · {pvaCountry === 'GB' && isAllSvc ? 30 : ltrDuration} days</span>
+                  <span className="font-medium">{pvaCountry === 'GB' ? 'United Kingdom' : 'United States'} · {ltrDuration} days</span>
                   <span className="ml-auto font-semibold">${(ltrPrice as number).toFixed(2)}</span>
                 </div>
               )}
@@ -1115,27 +1136,21 @@ function VirtualNumberForm({
           ) :
           selectedPvaItem ? (
             <>
-              <div className="mt-2 grid grid-cols-2 gap-2">
-                <button type="button" onClick={() => setCountry('US')}
-                  className={clsx('flex items-center gap-2 p-3 rounded-lg border-2 text-sm transition',
-                    pvaCountry === 'US'
-                      ? 'border-brand-500 bg-brand-50 dark:bg-brand-950/30 text-brand-700 dark:text-brand-300'
-                      : 'border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-400 hover:border-brand-300')}>
-                  <span>🇺🇸</span>
-                  <span className="font-medium">United States</span>
-                  <span className="ml-auto text-xs">{selectedPvaItem.price_usd != null ? `$${selectedPvaItem.price_usd.toFixed(2)}` : '–'}</span>
-                </button>
-                {pvaHasUk && (
-                  <button type="button" onClick={() => setCountry('GB')}
+              {strCountries.length > 2 && (
+                <p className="mt-1 text-xs text-ink-500 dark:text-ink-400">{strCountries.length} countries available for {selectedPvaItem.name}.</p>
+              )}
+              <div className="mt-2 grid grid-cols-2 gap-2 max-h-72 overflow-y-auto pr-1">
+                {strCountries.map((c) => (
+                  <button key={c.code} type="button" onClick={() => { setCountry(c.code); if (c.code !== 'US') setPvaAreaCode(''); }}
                     className={clsx('flex items-center gap-2 p-3 rounded-lg border-2 text-sm transition',
-                      pvaCountry === 'GB'
+                      pvaCountry === c.code
                         ? 'border-brand-500 bg-brand-50 dark:bg-brand-950/30 text-brand-700 dark:text-brand-300'
                         : 'border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-400 hover:border-brand-300')}>
-                    <span>🇬🇧</span>
-                    <span className="font-medium">United Kingdom</span>
-                    <span className="ml-auto text-xs">{selectedPvaItem.uk_price_usd != null ? `$${selectedPvaItem.uk_price_usd.toFixed(2)}` : '–'}</span>
+                    <span>{flagOf(c.code)}</span>
+                    <span className="font-medium truncate">{countryName(c.code)}</span>
+                    <span className="ml-auto text-xs">${c.price_usd.toFixed(2)}</span>
                   </button>
-                )}
+                ))}
               </div>
             </>
           ) : (
@@ -1202,7 +1217,7 @@ function VirtualNumberForm({
       </div>
 
       {/* PVADeals — Location (optional) */}
-      {isPvaDeals && !isAllSvc && (
+      {isPvaDeals && !isAllSvc && pvaCountry === 'US' && (
         <div className="mt-4">
           <label className="label">
             Location <span className="text-ink-500 font-normal">(optional)</span>
@@ -1245,11 +1260,11 @@ function VirtualNumberForm({
             Getting your number…
           </span>
         ) : isAllSvc
-          ? `Buy All-Services number · $${(12.99 * 1.15).toFixed(2)}`
+          ? (allSvcPlan ? `Buy ${countryName(allSvcPlan.code)} all-services number · $${allSvcPlan.price_usd.toFixed(2)}` : 'Loading…')
           : isLtr
-            ? (selectedPvaItem && ltrPrice != null ? `Buy US number · ${ltrDuration} days · $${(ltrPrice as number).toFixed(2)}` : 'Select a service above')
+            ? (selectedPvaItem && ltrPrice != null ? `Buy ${pvaCountry === 'GB' ? 'UK' : 'US'} number · ${ltrDuration} days · $${(ltrPrice as number).toFixed(2)}` : 'Select a service above')
             : isPvaDeals
-              ? (selectedPvaItem && pvaStrPrice != null ? `Buy ${pvaCountry === 'GB' ? 'UK' : 'US'} number · $${pvaStrPrice.toFixed(2)}` : 'Select a service above')
+              ? (selectedPvaItem && pvaStrPrice != null ? `Buy ${pvaCountry === 'GB' ? 'UK' : pvaCountry === 'US' ? 'US' : countryName(pvaCountry)} number · $${pvaStrPrice.toFixed(2)}` : 'Select a service above')
               : country && selectedRow
                 ? `Buy number in ${selectedRow.country_label}`
                 : 'Select a country above'}
