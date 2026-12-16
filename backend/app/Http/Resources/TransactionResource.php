@@ -22,6 +22,11 @@ class TransactionResource extends JsonResource
             'completed_at'   => $this->completed_at?->toIso8601String(),
             'failed_at'      => $this->failed_at?->toIso8601String(),
             'created_at'     => $this->created_at?->toIso8601String(),
+            // The order this purchase/refund belongs to, so the app can open its details
+            // (electricity token, phone number, SMS code...).
+            'order_id'       => $this->related_type === (new \App\Models\ServiceOrder)->getMorphClass()
+                ? $this->related?->public_id
+                : null,
         ];
     }
 }

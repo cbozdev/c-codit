@@ -115,6 +115,7 @@ class WalletController extends Controller
 
         $q = Transaction::query()
             ->where('user_id', $request->user()->id)
+            ->with('related')
             ->orderByDesc('id');
 
         if ($t = $request->input('type'))   $q->where('type', $t);

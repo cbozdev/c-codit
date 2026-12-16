@@ -8,7 +8,7 @@ import { formatMoney, formatDate } from '@/lib/format';
 import type { ServiceOrder } from '@/types/api';
 import {
   Copy, CheckCircle2, XCircle, Clock, RefreshCw,
-  Phone, ArrowLeft, AlertTriangle, Shield,
+  Phone, ArrowLeft, AlertTriangle, Shield, Zap,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -183,6 +183,11 @@ export default function OrderDetailPage() {
         </div>
         <StatusBadge status={o.status} />
       </div>
+
+      {/* Bill result: electricity token, units, meter */}
+      {o.service?.category === 'utility' && (
+        <BillDetails order={o} delivery={delivery} request={request} />
+      )}
 
       {/* Virtual number card */}
       {isVirtualNumber && phoneNumber && (
@@ -393,6 +398,83 @@ function Row({ label, value, mono }: { label: string; value: React.ReactNode; mo
       <span className={clsx('text-right text-ink-900 dark:text-ink-100', mono && 'font-mono text-xs break-all')}>
         {value}
       </span>
+    </div>
+  );
+}
+
+
+function formatToken(t: string): string {
+  const digits = t.replace(/\s+/g, '');
+  return /^\d{16,24}$/.test(digits) ? digits.replace(/(\d{4})(?=\d)/g, '$1 ') : t;
+}
+
+function BillDetails({ order, delivery, request }: {
+  order: ServiceOrder;
+  delivery: Record<string, unknown> | null;
+  request: Record<string, unknown> | null;
+}) {
+  const [copied, setCopied] = useState(false);
+  const token     = (delivery?.token as string | null) ?? null;
+  const units     = delivery?.units as string | number | null;
+  const reference = delivery?.reference as string | null;
+  const isPower   = order.service?.code === 'utility_electricity';
+  const rows: [string, string | null | undefined][] = [
+    ['Meter number',  request?.meter_number as string | undefined],
+    ['Meter type',    request?.meter_type as string | undefined],
+    ['Smartcard',     request?.smartcard_number as string | undefined],
+    ['Phone number',  request?.phone_number as string | undefined],
+    ['Provider',      request?.network as string | undefined],
+    ['Units',         units != null && units !== '' ? String(units) : null],
+    ['Reference',     reference],
+  ];
+
+  function copy() {
+    if (!token) return;
+    navigator.clipboard.writeText(token.replace(/\s+/g, ''));
+    setCopied(true);
+    toast.success('Token copied');
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  return (
+    <div className="rounded-3xl p-6 border-2 bg-white border-iris-200 space-y-4">
+      {isPower && (
+        token ? (
+          <div className="rounded-2xl bg-brand-100 border-2 border-brand-400 p-4">
+            <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-ink-600 mb-2">
+              <Zap className="h-4 w-4" /> Electricity token
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="text-2xl sm:text-3xl font-mono font-semibold text-ink-950 tracking-wider break-all select-all">
+                {formatToken(token)}
+              </div>
+              <button onClick={copy} aria-label="Copy token"
+                className={clsx('ml-auto p-2.5 rounded-lg transition shrink-0',
+                  copied ? 'bg-brand-300 text-ink-950' : 'bg-white text-ink-700 hover:bg-ink-100')}>
+                {copied ? <CheckCircle2 className="h-5 w-5" /> : <Copy className="h-5 w-5" />}
+              </button>
+            </div>
+            <p className="text-xs text-ink-600 mt-2">Enter this token on your meter keypad.</p>
+          </div>
+        ) : order.status === 'completed' && request?.meter_type !== 'postpaid' ? (
+          <div className="rounded-2xl border-2 border-dashed border-ink-200 p-4 text-sm text-ink-600">
+            Your payment went through, but the token has not arrived from the electricity company yet.
+            It usually comes within a few minutes; if it doesn't, contact support with the reference below.
+          </div>
+        ) : null
+      )}
+      <dl className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-3 text-sm">
+        {rows.filter(([, v]) => v).map(([k, v]) => (
+          <div key={k}>
+            <dt className="text-xs text-ink-500 uppercase tracking-wide">{k}</dt>
+            <dd className={clsx('font-medium text-ink-900 break-all', (k === 'Meter type' || k === 'Provider') && 'capitalize')}>{v}</dd>
+          </div>
+        ))}
+        <div>
+          <dt className="text-xs text-ink-500 uppercase tracking-wide">Amount</dt>
+          <dd className="font-medium text-ink-900">{formatMoney(order.amount_minor, order.currency)}</dd>
+        </div>
+      </dl>
     </div>
   );
 }

@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { apiCall } from '@/lib/api';
@@ -85,6 +86,7 @@ const STATUS_OPTIONS = [
 ];
 
 export default function TransactionsPage() {
+  const navigate = useNavigate();
   const [page, setPage]     = useState(1);
   const [type, setType]     = useState('');
   const [status, setStatus] = useState('');
@@ -174,7 +176,13 @@ export default function TransactionsPage() {
               const meta = TX_ICON[tx.type] ?? TX_ICON.service_purchase;
               const Icon = meta.icon;
               return (
-                <li key={tx.id} className="px-5 py-3.5 flex items-center gap-3 hover:bg-ink-50/50 dark:hover:bg-ink-800/30 transition group">
+                <li key={tx.id}
+                  {...(tx.order_id ? {
+                    role: 'button', tabIndex: 0, title: 'View order details',
+                    onClick: () => navigate(`/orders/${tx.order_id}`),
+                    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') navigate(`/orders/${tx.order_id}`); },
+                  } : {})}
+                  className={`px-5 py-3.5 flex items-center gap-3 hover:bg-ink-50/50 dark:hover:bg-ink-800/30 transition group ${tx.order_id ? 'cursor-pointer' : ''}`}>
                   {/* Icon */}
                   <div className={`h-10 w-10 rounded-lg ${meta.bg} flex items-center justify-center shrink-0`}>
                     <Icon className={`h-[18px] w-[18px] ${meta.color}`} />
@@ -200,10 +208,11 @@ export default function TransactionsPage() {
                     }`}>
                       {isCredit ? '+' : '−'}{formatMoney(tx.amount_minor, tx.currency)}
                     </div>
-                    <button onClick={() => printReceipt(tx)} title="Print receipt"
+                    <button onClick={(e) => { e.stopPropagation(); printReceipt(tx); }} title="Print receipt"
                       className="p-1.5 text-ink-700 hover:text-ink-600 dark:hover:text-ink-200 transition rounded-lg hover:bg-ink-100 dark:hover:bg-ink-700 opacity-0 group-hover:opacity-100">
                       <Printer className="h-3.5 w-3.5" />
                     </button>
+                    {tx.order_id && <ChevronRight className="h-4 w-4 text-ink-400" aria-hidden />}
                   </div>
                 </li>
               );

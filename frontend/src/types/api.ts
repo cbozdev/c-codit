@@ -45,6 +45,8 @@ export type Transaction = {
   completed_at: string | null;
   failed_at: string | null;
   created_at: string;
+  /** Order behind a purchase or refund; opens its details (token, number, code). */
+  order_id?: string | null;
 };
 
 export type Service = {

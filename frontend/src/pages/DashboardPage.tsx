@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { MoneyCounter } from '@/components/motion';
 import { apiCall } from '@/lib/api';
 import { useAuth } from '@/context/auth';
@@ -24,6 +24,7 @@ const TX_ICON: Record<string, { icon: React.ComponentType<{ className?: string }
 const TILE = ['bg-iris-100 text-iris-700', 'bg-brand-200 text-brand-900', 'bg-sky2-300/50 text-ink-900', 'bg-sun-300/60 text-ink-900', 'bg-blush-300/60 text-ink-900'];
 
 export default function DashboardPage() {
+  const navigate = useNavigate();
   const { user } = useAuth();
 
   const wallet = useQuery({
@@ -176,7 +177,13 @@ export default function DashboardPage() {
               const txMeta = TX_ICON[tx.type] ?? TX_ICON.service_purchase;
               const TxIcon = txMeta.icon;
               return (
-                <li key={tx.id} className="px-5 py-3.5 flex items-center gap-3 transition hover:bg-ink-50">
+                <li key={tx.id}
+                  {...(tx.order_id ? {
+                    role: 'button', tabIndex: 0, title: 'View order details',
+                    onClick: () => navigate(`/orders/${tx.order_id}`),
+                    onKeyDown: (e: React.KeyboardEvent) => { if (e.key === 'Enter') navigate(`/orders/${tx.order_id}`); },
+                  } : {})}
+                  className={`px-5 py-3.5 flex items-center gap-3 transition hover:bg-ink-50 ${tx.order_id ? 'cursor-pointer' : ''}`}>
                   <div className={`h-10 w-10 rounded-xl ${txMeta.bg} flex items-center justify-center shrink-0`}>
                     <TxIcon className={`h-4 w-4 ${txMeta.color}`} />
                   </div>
