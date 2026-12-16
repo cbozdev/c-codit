@@ -173,10 +173,10 @@ export default function AppShell() {
       <LiveUpdates />
       <CommandPalette />
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex w-[17rem] shrink-0 flex-col border-r border-ink-100 bg-white sticky top-0 h-screen">
+      <aside className="hidden lg:flex w-[17rem] shrink-0 flex-col border-r border-ink-100 bg-white sticky top-0 h-screen z-40">
         <div className="h-16 px-5 border-b border-ink-100 flex items-center justify-between">
           <Link to="/dashboard" aria-label="Dashboard"><Logo /></Link>
-          <NotificationBell />
+          <NotificationBell align="left" />
         </div>
         <SidebarBody />
       </aside>

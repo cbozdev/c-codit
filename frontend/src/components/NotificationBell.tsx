@@ -41,7 +41,7 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(diff / 86400)}d ago`;
 }
 
-export default function NotificationBell() {
+export default function NotificationBell({ align = 'right' }: { align?: 'left' | 'right' }) {
   const [open, setOpen] = useState(false);
   const ref  = useRef<HTMLDivElement>(null);
   const qc   = useQueryClient();
@@ -91,7 +91,7 @@ export default function NotificationBell() {
       </button>
 
       {open && (
-        <div className="absolute right-0 top-full mt-2 w-80 sm:w-96 bg-white dark:bg-ink-900 rounded-lg shadow-2xl border border-ink-100 dark:border-ink-800 z-50 overflow-hidden">
+        <div className={clsx('absolute top-full mt-2', align === 'left' ? 'left-0' : 'right-0', 'w-80 sm:w-96 bg-white dark:bg-ink-900 rounded-lg shadow-2xl border border-ink-100 dark:border-ink-800 z-50 overflow-hidden')}>
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-ink-100 dark:border-ink-800">
             <span className="font-semibold text-sm dark:text-white">Notifications</span>
