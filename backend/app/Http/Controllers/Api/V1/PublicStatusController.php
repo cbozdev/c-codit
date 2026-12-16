@@ -24,6 +24,19 @@ class PublicStatusController extends Controller
                 ->all();
         });
 
-        return ApiResponse::ok(['live_categories' => $categories]);
+        // "Quick order" proxies go through Decodo / ProxyEmpire only (BigMama has its own list).
+        $quickOrder = Cache::remember('public.proxy-quick-order', 60, function () {
+            try {
+                return app(\App\Services\Proxy\DecodoService::class)->isEnabled()
+                    || app(\App\Services\Proxy\ProxyEmpireService::class)->isEnabled();
+            } catch (\Throwable) {
+                return false;
+            }
+        });
+
+        return ApiResponse::ok([
+            'live_categories'   => $categories,
+            'proxy_quick_order' => $quickOrder,
+        ]);
     }
 }

@@ -986,7 +986,7 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
 function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
   walletMinor: number;
   onLeased: () => void;
-  onQuickOrder: () => void;
+  onQuickOrder?: () => void;
 }) {
   const [cc, setCc]               = useState('US');
   const [showMore, setShowMore]   = useState(false);
@@ -1052,10 +1052,12 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
           className="flex items-center gap-0.5 px-3 py-1.5 rounded-full border border-ink-200 dark:border-ink-700 text-xs font-medium text-ink-500 hover:border-ink-400 bg-white dark:bg-ink-900 transition">
           More <ChevronRight className={clsx('h-3 w-3 transition-transform', showMore && 'rotate-90')} />
         </button>
-        <button onClick={onQuickOrder}
-          className="ml-auto text-xs text-ink-500 hover:text-ink-600 dark:hover:text-ink-300 underline underline-offset-2 transition self-center">
-          Quick order
-        </button>
+        {onQuickOrder && (
+          <button onClick={onQuickOrder}
+            className="ml-auto text-xs text-ink-500 hover:text-ink-600 dark:hover:text-ink-300 underline underline-offset-2 transition self-center">
+            Quick order
+          </button>
+        )}
       </div>
 
       {/* Main panel */}
@@ -1262,6 +1264,14 @@ export default function MyProxiesPage() {
     staleTime: 60_000,
   });
 
+  // Quick order and the free trial go through Decodo / ProxyEmpire; hide them while both are off.
+  const providerStatus = useQuery({
+    queryKey: ['public-service-status'],
+    queryFn:  () => apiCall<{ live_categories: string[]; proxy_quick_order?: boolean }>({ url: '/status/services' }),
+    staleTime: 60_000,
+  });
+  const quickOrderOn = providerStatus.data?.proxy_quick_order === true;
+
   const trialStatus = useQuery({
     queryKey: ['proxy', 'trial-status'],
     queryFn:  () => apiCall<ProxyTrialStatus>({ url: '/proxy/trial-status' }),
@@ -1302,7 +1312,7 @@ export default function MyProxiesPage() {
           qc.invalidateQueries({ queryKey: ['proxy', 'my'] });
           qc.invalidateQueries({ queryKey: ['wallet'] });
         }}
-        onQuickOrder={() => setShowQuickOrder(true)}
+        onQuickOrder={quickOrderOn ? () => setShowQuickOrder(true) : undefined}
       />
 
       {/* Active / History nav */}
@@ -1329,7 +1339,7 @@ export default function MyProxiesPage() {
       </div>
 
       {/* Trial banner */}
-      {activeTab === 'active' && trial && !trial.claimed && (
+      {activeTab === 'active' && quickOrderOn && trial && !trial.claimed && (
         <div className="mb-4 rounded-lg bg-brand-50 dark:bg-brand-900/20 border border-brand-200 dark:border-brand-700 flex items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2 text-sm">
             <Zap className="h-4 w-4 text-brand-500 shrink-0" />
