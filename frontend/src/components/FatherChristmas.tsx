@@ -20,6 +20,8 @@ type Props = {
   greeting: string;
   covering?: boolean;
   size?: 'lg' | 'sm';
+  /** Overrides where the speech bubble sits (used by the walking dashboard Santa). */
+  bubbleClass?: string;
   className?: string;
 };
 
@@ -40,7 +42,7 @@ const GIFT_COLORS = [
   ['#cdff57', '#7c3aed'], ['#ffffff', '#d62f2f'], ['#f4c542', '#1f7a4a'], ['#7c3aed', '#cdff57'], ['#d62f2f', '#f4c542'],
 ];
 
-export default function FatherChristmas({ greeting, covering = false, size = 'lg', className = '' }: Props) {
+export default function FatherChristmas({ greeting, covering = false, size = 'lg', className = '', bubbleClass }: Props) {
   const season = currentSeason();
   const uid = useId().replace(/:/g, '');
   const coatId = `fc-coat-${uid}`, faceId = `fc-face-${uid}`;
@@ -191,7 +193,7 @@ export default function FatherChristmas({ greeting, covering = false, size = 'lg
       <div
         key={bubble}
         className={`fc-bubble absolute z-10 whitespace-nowrap rounded-2xl bg-white font-semibold text-ink-950 shadow-lg ${
-          lg ? 'left-[176px] top-6 px-4 py-2.5 text-sm' : 'left-[124px] top-3 px-3 py-2 text-[13px]'
+          bubbleClass ?? (lg ? 'left-[176px] top-6 px-4 py-2.5 text-sm' : 'left-[124px] top-3 px-3 py-2 text-[13px]')
         }`}
         aria-live="polite"
       >

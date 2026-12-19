@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Snowfall, festiveGreeting, festiveSubtitle } from '@/components/Festive';
 import WinterUpdates from '@/components/WinterUpdates';
+import WalkingSanta from '@/components/WalkingSanta';
 import { startTour } from '@/lib/tour';
 
 const TX_ICON: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; bg: string }> = {
@@ -141,6 +142,7 @@ export default function DashboardPage() {
       </div>
 
       <WinterUpdates variant="dashboard" />
+      <WalkingSanta name={user?.name} />
 
       {/* Recent activity */}
       <div className="card overflow-hidden">
