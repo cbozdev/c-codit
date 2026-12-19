@@ -75,7 +75,7 @@ export default function WinterUpdates({ variant }: { variant: 'landing' | 'dashb
           )}
         </div>
 
-        <div className={`mt-6 grid gap-3 sm:grid-cols-2 ${landing ? 'lg:grid-cols-4 lg:gap-4' : 'xl:grid-cols-4'}`}>
+        <div className={`winter-row mt-6 grid gap-3 sm:grid-cols-2 ${landing ? 'lg:grid-cols-4 lg:gap-4' : 'xl:grid-cols-4'}`}>
           {UPDATES.map(({ icon: Icon, title, text, to, cta }) => (
             <div key={title} className="flex flex-col rounded-2xl bg-white/[0.07] p-4 ring-1 ring-white/10 backdrop-blur-sm transition hover:bg-white/[0.11]">
               <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-300 text-ink-950">

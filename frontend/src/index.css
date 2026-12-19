@@ -328,3 +328,14 @@ html.dark .btn-brand { color: #08090d; }
 .santa-boot-l { animation: santa-step 520ms ease-in-out infinite; }
 .santa-boot-r { animation: santa-step 520ms ease-in-out infinite reverse; }
 @keyframes santa-step { 0%,100% { transform: translate(-3px, 0); } 50% { transform: translate(4px, -4px); } }
+/* Coloured icon tiles (lime, sun...) keep their dark icon colour in dark mode. */
+html.dark :is([class*="bg-brand-2"], [class*="bg-brand-3"], [class*="bg-brand-4"]):is(.text-brand-800, .text-brand-700, .text-brand-600),
+html.dark :is([class*="bg-brand-2"], [class*="bg-brand-3"], [class*="bg-brand-4"]) :is(.text-brand-800, .text-brand-700, .text-brand-600) { color: #3f5a12; }
+html.dark :is([class*="bg-sun-"], [class*="bg-sky2-"], [class*="bg-blush-"], [class*="bg-amber-2"], [class*="bg-amber-3"]) [class*="text-"]:not([class*="text-white"]) { color: #1b1f29; }
+
+/* Winter updates: swipeable row on phones */
+@media (max-width: 639px) {
+  .winter-row { display: flex !important; overflow-x: auto; scroll-snap-type: x mandatory; gap: .75rem; margin: 0 -1.5rem; padding: 0 1.5rem .25rem; scrollbar-width: none; }
+  .winter-row::-webkit-scrollbar { display: none; }
+  .winter-row > * { flex: 0 0 78%; scroll-snap-align: start; }
+}
