@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { StatusBadge } from '@/components/StatusBadge';
+import { celebrate } from '@/lib/celebrate';
 
 const TIMEOUT_SECONDS = 600; // 10 minutes
 
@@ -316,6 +317,7 @@ export default function OrderDetailPage() {
                       url: `/orders/${id}/fetch-code`,
                     });
                     if (res.code) {
+                      celebrate('code');
                       toast.success('Code received!');
                       qc.invalidateQueries({ queryKey: ['order', id] });
                       qc.invalidateQueries({ queryKey: ['orders'] });

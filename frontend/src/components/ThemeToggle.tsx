@@ -1,4 +1,6 @@
-import { Moon, Sun, Monitor } from 'lucide-react';
+import { useState } from 'react';
+import { Moon, Sun, Monitor, Volume2, VolumeX } from 'lucide-react';
+import { soundsOn, setSoundsOn, celebrateSoundOnly } from '@/lib/celebrate';
 import { useTheme, type ThemeMode } from '@/context/theme';
 
 /** Compact icon button: switches between light and dark. */
@@ -46,5 +48,23 @@ export function ThemeSwitch({ className = '' }: { className?: string }) {
         </button>
       ))}
     </div>
+  );
+}
+
+/** Sounds on/off for the order-success chime (lib/celebrate.ts). */
+export function SoundToggle({ className = '' }: { className?: string }) {
+  const [on, setOn] = useState(soundsOn());
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={on}
+      onClick={() => { const v = !on; setSoundsOn(v); setOn(v); if (v) celebrateSoundOnly(); }}
+      title={on ? 'Sounds on' : 'Sounds off'}
+      aria-label={on ? 'Turn sounds off' : 'Turn sounds on'}
+      className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-ink-100 text-ink-600 transition hover:text-ink-950 ${className}`}
+    >
+      {on ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+    </button>
   );
 }

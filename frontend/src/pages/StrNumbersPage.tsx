@@ -8,6 +8,7 @@ import { Phone, CheckCircle2, Copy, ExternalLink, RefreshCw, XCircle } from 'luc
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate, formatMoney } from '@/lib/format';
 import { clsx } from 'clsx';
+import { celebrate } from '@/lib/celebrate';
 
 const VN_PROVIDERS = ['pvadeals', '5sim', 'smsactivate', 'smsman', 'smspool', 'textverified', 'textverified_rental'];
 
@@ -117,7 +118,7 @@ function StrRow({ order }: { order: ServiceOrder }) {
   const checkMut = useMutation({
     mutationFn: () => apiCall<{ code: string | null }>({ url: `/orders/${order.id}/fetch-code`, method: 'POST' }),
     onSuccess: (d) => {
-      if (d.code) { toast.success('Code: ' + d.code); qc.invalidateQueries({ queryKey: ['orders', 'str'] }); }
+      if (d.code) { celebrate('code'); toast.success('Code: ' + d.code); qc.invalidateQueries({ queryKey: ['orders', 'str'] }); }
       else toast('No code yet, try again in a moment.');
     },
     onError: (e) => toast.error((e as Error).message ?? 'Could not check.'),

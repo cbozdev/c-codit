@@ -8,6 +8,7 @@ import { MoneyCounter } from '@/components/motion';
 import { openLiveChat } from '@/lib/support';
 import type { Wallet } from '@/types/api';
 import { CheckCircle2, Clock } from 'lucide-react';
+import { celebrate } from '@/lib/celebrate';
 
 const SLOW_AFTER_MS = 3 * 60_000;
 
@@ -30,6 +31,10 @@ export default function WalletConfirmPage() {
   if (balance != null && start.current == null) start.current = balance;
   const credited = balance != null && start.current != null && balance > start.current;
   const currency = wallet.data?.currency ?? 'USD';
+  const cheered = useRef(false);
+  useEffect(() => {
+    if (credited && !cheered.current) { cheered.current = true; celebrate('funds'); }
+  }, [credited]);
 
   return (
     <div className="max-w-lg mx-auto mt-10">

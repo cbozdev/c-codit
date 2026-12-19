@@ -11,6 +11,7 @@ import {
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate, formatMoney } from '@/lib/format';
 import { clsx } from 'clsx';
+import { celebrate } from '@/lib/celebrate';
 
 export default function LtrNumbersPage() {
   const orders = useQuery({
@@ -103,6 +104,7 @@ function LtrRow({ order }: { order: ServiceOrder }) {
     mutationFn: (payload: { service_code: string; service: string; duration: number; country: string }) =>
       apiCall<ServiceOrder>({ url: '/services/virtual-number/purchase-ltr', method: 'POST', data: payload }),
     onSuccess: (newOrder) => {
+      celebrate('order');
       toast.success('New LTR number purchased!');
       setShowBuyModal(false);
       qc.invalidateQueries({ queryKey: ['orders', 'ltr'] });

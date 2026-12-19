@@ -9,6 +9,7 @@ import {
   ToggleLeft, ToggleRight,
 } from 'lucide-react';
 import { clsx } from 'clsx';
+import { celebrate } from '@/lib/celebrate';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -343,6 +344,7 @@ function LeaseModal({ agent, onClose }: { agent: Agent; onClose: () => void }) {
       data:   { agent_id: agent.id, price_cents: pricePerDay, exclusive, duration_days: days },
     }),
     onSuccess: () => {
+      celebrate('order');
       toast.success('Proxy leased! Check "My Leases" tab.');
       qc.invalidateQueries({ queryKey: ['bigmama', 'leases'] });
       onClose();

@@ -13,6 +13,7 @@ import {
   Zap, Smartphone, ChevronRight,
 } from 'lucide-react';
 import { clsx } from 'clsx';
+import { celebrate } from '@/lib/celebrate';
 
 // States with very few residential IPs in Decodo's pool — targeting may fall back to any US IP
 const LOW_COVERAGE_STATES = new Set(['HI', 'AK', 'WY', 'ND', 'SD', 'VT', 'MT', 'RI', 'DE', 'DC']);
@@ -438,6 +439,7 @@ function OneByOneModal({ walletMinor, ips, onClose }: {
       },
     }),
     onSuccess: () => {
+      celebrate('order');
       toast.success('Proxy activated!');
       qc.invalidateQueries({ queryKey: ['proxy', 'my'] });
       qc.invalidateQueries({ queryKey: ['wallet'] });
@@ -818,6 +820,7 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
     mutationFn: ({ priceCents, exclusive }: { priceCents: number; exclusive: boolean }) =>
       apiCall({ method: 'POST', url: '/bigmama/leases', data: { agent_id: agent.id, price_cents: priceCents, exclusive, duration_days: days } }),
     onSuccess: () => {
+      celebrate('order');
       toast.success('Proxy activated!');
       qc.invalidateQueries({ queryKey: ['proxy', 'my'] });
       qc.invalidateQueries({ queryKey: ['wallet'] });
@@ -1281,6 +1284,7 @@ export default function MyProxiesPage() {
   const claimTrial = useMutation({
     mutationFn: () => apiCall<ProxySubscription>({ method: 'POST', url: '/proxy/claim-trial' }),
     onSuccess: () => {
+      celebrate('order');
       toast.success('Trial proxy activated!');
       qc.invalidateQueries({ queryKey: ['proxy', 'my'] });
       qc.invalidateQueries({ queryKey: ['proxy', 'trial-status'] });

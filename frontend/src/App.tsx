@@ -42,31 +42,56 @@ class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | 
 }
 
 // Lazy load all pages for better performance
-const LandingPage        = lazy(() => import('@/pages/LandingPage'));
-const AboutPage          = lazy(() => import('@/pages/AboutPage'));
-const PricingPage        = lazy(() => import('@/pages/PricingPage'));
-const FaqPage            = lazy(() => import('@/pages/FaqPage'));
-const ContactPage        = lazy(() => import('@/pages/ContactPage'));
-const LoginPage          = lazy(() => import('@/pages/LoginPage'));
-const RegisterPage       = lazy(() => import('@/pages/RegisterPage'));
-const ForgotPasswordPage = lazy(() => import('@/pages/ForgotPasswordPage'));
-const ResetPasswordPage  = lazy(() => import('@/pages/ResetPasswordPage'));
-const VerifyEmailPage    = lazy(() => import('@/pages/VerifyEmailPage'));
-const DashboardPage      = lazy(() => import('@/pages/DashboardPage'));
-const WalletPage         = lazy(() => import('@/pages/WalletPage'));
-const WalletConfirmPage  = lazy(() => import('@/pages/WalletConfirmPage'));
-const TransactionsPage   = lazy(() => import('@/pages/TransactionsPage'));
-const ServicesPage       = lazy(() => import('@/pages/ServicesPage'));
-const OrderDetailPage    = lazy(() => import('@/pages/OrderDetailPage'));
-const ProfilePage        = lazy(() => import('@/pages/ProfilePage'));
-const ReferralPage       = lazy(() => import('@/pages/ReferralPage'));
-const AdminPage          = lazy(() => import('@/pages/AdminPage'));
-const LegalPage          = lazy(() => import('@/pages/LegalPage'));
-const NotFoundPage       = lazy(() => import('@/pages/NotFoundPage'));
-const MyProxiesPage      = lazy(() => import('@/pages/MyProxiesPage'));
-const LtrNumbersPage     = lazy(() => import('@/pages/LtrNumbersPage'));
-const StrNumbersPage     = lazy(() => import('@/pages/StrNumbersPage'));
-const TwoFactorPage      = lazy(() => import('@/pages/TwoFactorPage'));
+const loadLandingPage = () => import('@/pages/LandingPage');
+const LandingPage        = lazy(loadLandingPage);
+const loadAboutPage = () => import('@/pages/AboutPage');
+const AboutPage          = lazy(loadAboutPage);
+const loadPricingPage = () => import('@/pages/PricingPage');
+const PricingPage        = lazy(loadPricingPage);
+const loadFaqPage = () => import('@/pages/FaqPage');
+const FaqPage            = lazy(loadFaqPage);
+const loadContactPage = () => import('@/pages/ContactPage');
+const ContactPage        = lazy(loadContactPage);
+const loadLoginPage = () => import('@/pages/LoginPage');
+const LoginPage          = lazy(loadLoginPage);
+const loadRegisterPage = () => import('@/pages/RegisterPage');
+const RegisterPage       = lazy(loadRegisterPage);
+const loadForgotPasswordPage = () => import('@/pages/ForgotPasswordPage');
+const ForgotPasswordPage = lazy(loadForgotPasswordPage);
+const loadResetPasswordPage = () => import('@/pages/ResetPasswordPage');
+const ResetPasswordPage  = lazy(loadResetPasswordPage);
+const loadVerifyEmailPage = () => import('@/pages/VerifyEmailPage');
+const VerifyEmailPage    = lazy(loadVerifyEmailPage);
+const loadDashboardPage = () => import('@/pages/DashboardPage');
+const DashboardPage      = lazy(loadDashboardPage);
+const loadWalletPage = () => import('@/pages/WalletPage');
+const WalletPage         = lazy(loadWalletPage);
+const loadWalletConfirmPage = () => import('@/pages/WalletConfirmPage');
+const WalletConfirmPage  = lazy(loadWalletConfirmPage);
+const loadTransactionsPage = () => import('@/pages/TransactionsPage');
+const TransactionsPage   = lazy(loadTransactionsPage);
+const loadServicesPage = () => import('@/pages/ServicesPage');
+const ServicesPage       = lazy(loadServicesPage);
+const loadOrderDetailPage = () => import('@/pages/OrderDetailPage');
+const OrderDetailPage    = lazy(loadOrderDetailPage);
+const loadProfilePage = () => import('@/pages/ProfilePage');
+const ProfilePage        = lazy(loadProfilePage);
+const loadReferralPage = () => import('@/pages/ReferralPage');
+const ReferralPage       = lazy(loadReferralPage);
+const loadAdminPage = () => import('@/pages/AdminPage');
+const AdminPage          = lazy(loadAdminPage);
+const loadLegalPage = () => import('@/pages/LegalPage');
+const LegalPage          = lazy(loadLegalPage);
+const loadNotFoundPage = () => import('@/pages/NotFoundPage');
+const NotFoundPage       = lazy(loadNotFoundPage);
+const loadMyProxiesPage = () => import('@/pages/MyProxiesPage');
+const MyProxiesPage      = lazy(loadMyProxiesPage);
+const loadLtrNumbersPage = () => import('@/pages/LtrNumbersPage');
+const LtrNumbersPage     = lazy(loadLtrNumbersPage);
+const loadStrNumbersPage = () => import('@/pages/StrNumbersPage');
+const StrNumbersPage     = lazy(loadStrNumbersPage);
+const loadTwoFactorPage = () => import('@/pages/TwoFactorPage');
+const TwoFactorPage      = lazy(loadTwoFactorPage);
 
 function RequireAuth({ children }: { children: React.ReactNode }) {
   const { user, initialized } = useAuth();
@@ -80,6 +105,22 @@ function RequireRole({ role, children }: { role: string; children: React.ReactNo
   const { user } = useAuth();
   if (!user?.roles?.includes(role)) return <Navigate to="/dashboard" replace />;
   return <>{children}</>;
+}
+
+// Pages are split into separate files. After the first screen has loaded,
+// fetch the rest quietly in the background so later navigation is instant
+// (the server is far from most users, so each first download is slow).
+const PAGE_LOADERS = [loadLandingPage, loadAboutPage, loadPricingPage, loadFaqPage, loadContactPage, loadLoginPage, loadRegisterPage, loadForgotPasswordPage, loadResetPasswordPage, loadVerifyEmailPage, loadDashboardPage, loadWalletPage, loadWalletConfirmPage, loadTransactionsPage, loadServicesPage, loadOrderDetailPage, loadProfilePage, loadReferralPage, loadLegalPage, loadNotFoundPage, loadMyProxiesPage, loadLtrNumbersPage, loadStrNumbersPage, loadTwoFactorPage];
+function preloadPages() {
+  const save = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData;
+  if (save) return;
+  let i = 0;
+  const next = () => {
+    if (i >= PAGE_LOADERS.length) return;
+    PAGE_LOADERS[i++]().catch(() => {}).finally(() => setTimeout(next, 120));
+  };
+  const idle = (window as Window & { requestIdleCallback?: (cb: () => void) => void }).requestIdleCallback;
+  setTimeout(() => (idle ? idle(next) : next()), 2500);
 }
 
 function PageSpinner() {
@@ -105,6 +146,7 @@ function PageSpinner() {
 export default function App() {
   const initialize = useAuth((s) => s.initialize);
   useEffect(() => { initialize(); }, [initialize]);
+  useEffect(() => { preloadPages(); }, []);
 
   return (
     <ErrorBoundary>

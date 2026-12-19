@@ -5,7 +5,7 @@ import { Logo } from '@/components/Logo';
 import { SocialAuthButtons } from '@/components/SocialAuthButtons';
 import toast from 'react-hot-toast';
 import FatherChristmas, { santaGreeting } from '@/components/FatherChristmas';
-import { Snowfall } from '@/components/Festive';
+import { Snowfall, currentSeason } from '@/components/Festive';
 import { extractFieldErrors } from '@/lib/api';
 import { Eye, EyeOff, CheckCircle2, XCircle, ShieldCheck, Zap, RefreshCw } from 'lucide-react';
 
@@ -138,10 +138,14 @@ export default function RegisterPage() {
       {/* ── Right panel ── */}
       <div className="flex items-center justify-center p-6 sm:p-10 bg-white dark:bg-ink-900 overflow-y-auto">
         <div className="w-full max-w-sm py-4">
-          <div className="lg:hidden mb-6 flex items-end justify-between gap-3">
-            <Link to="/" aria-label="C-codit home" className="mb-2 inline-block"><Logo /></Link>
-            <FatherChristmas size="sm" greeting={santaGreeting('register', true)} covering={covering} />
-          </div>
+          <div className="lg:hidden mb-6"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo /></Link></div>
+          {currentSeason() && (
+            <div className="lg:hidden relative mb-7 overflow-hidden rounded-3xl bg-iris-600 px-4 pt-5">
+              <Snowfall count={18} fall={260} />
+              <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-iris-500" aria-hidden />
+              <FatherChristmas size="sm" greeting={santaGreeting('register', true)} covering={covering} />
+            </div>
+          )}
 
           <h2 className="font-display text-3xl font-semibold text-ink-950 dark:text-white">Create account</h2>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">It's free. You only pay for what you use.</p>

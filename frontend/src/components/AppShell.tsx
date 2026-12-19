@@ -8,7 +8,7 @@ import { openLiveChat } from '@/lib/support';
 import type { Wallet as WalletT } from '@/types/api';
 import { Logo } from './Logo';
 import NotificationBell from './NotificationBell';
-import { ThemeToggle, ThemeSwitch } from './ThemeToggle';
+import { ThemeToggle, ThemeSwitch, SoundToggle } from './ThemeToggle';
 import LiveUpdates from './LiveUpdates';
 import CommandPalette, { openCommandPalette } from './CommandPalette';
 import { MoneyCounter } from './motion';
@@ -153,7 +153,10 @@ export default function AppShell() {
           className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-600 transition hover:bg-ink-50 hover:text-ink-950">
           <LifeBuoy className="h-[18px] w-[18px] text-ink-400" /> Help & support
         </button>
-        <ThemeSwitch className="mt-2" />
+        <div className="mt-2 flex items-center gap-2">
+          <ThemeSwitch className="flex-1" />
+          <SoundToggle />
+        </div>
         <div className="mt-2 flex items-center gap-2.5 rounded-2xl bg-ink-50 px-2.5 py-2">
           <Link to="/profile" onClick={onNav} className="flex min-w-0 flex-1 items-center gap-2.5">
             <Avatar name={user?.name} />

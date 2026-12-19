@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useRef, useState } from 'react';
 import { currentSeason } from '@/components/Festive';
 
 /**
@@ -42,6 +42,8 @@ const GIFT_COLORS = [
 
 export default function FatherChristmas({ greeting, covering = false, size = 'lg', className = '' }: Props) {
   const season = currentSeason();
+  const uid = useId().replace(/:/g, '');
+  const coatId = `fc-coat-${uid}`, faceId = `fc-face-${uid}`;
   const svgRef = useRef<SVGSVGElement>(null);
   const pupilL = useRef<SVGCircleElement>(null);
   const pupilR = useRef<SVGCircleElement>(null);
@@ -66,6 +68,13 @@ export default function FatherChristmas({ greeting, covering = false, size = 'lg
   const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
   useEffect(() => { coverTarget.current = covering ? 1 : 0; }, [covering]);
+
+  // Wave hello shortly after he arrives.
+  useEffect(() => {
+    if (!season) return;
+    const t = window.setTimeout(() => { waveUntil.current = performance.now() + 1700; }, 650);
+    return () => clearTimeout(t);
+  }, [season]);
 
   // Look at a point on screen.
   const lookAt = useCallback((cx: number, cy: number) => {
@@ -177,17 +186,17 @@ export default function FatherChristmas({ greeting, covering = false, size = 'lg
   const lg = size === 'lg';
 
   return (
-    <div className={`father-christmas relative select-none ${lg ? 'w-[200px]' : 'w-[104px]'} ${className}`}>
+    <div className={`father-christmas fc-enter relative select-none ${lg ? 'w-[200px]' : 'w-[132px]'} ${className}`}>
       {/* Speech bubble */}
       <div
         key={bubble}
         className={`fc-bubble absolute z-10 whitespace-nowrap rounded-2xl bg-white font-semibold text-ink-950 shadow-lg ${
-          lg ? 'left-[176px] top-6 px-4 py-2.5 text-sm' : 'right-[80px] top-0 px-3 py-1.5 text-xs'
+          lg ? 'left-[176px] top-6 px-4 py-2.5 text-sm' : 'left-[124px] top-3 px-3 py-2 text-[13px]'
         }`}
         aria-live="polite"
       >
         {bubble}
-        <span className={`absolute top-1/2 h-3 w-3 -translate-y-1/2 rotate-45 bg-white ${lg ? '-left-1.5' : '-right-1.5'}`} />
+        <span className="absolute top-1/2 -left-1.5 h-3 w-3 -translate-y-1/2 rotate-45 bg-white" />
       </div>
 
       <button
@@ -198,10 +207,10 @@ export default function FatherChristmas({ greeting, covering = false, size = 'lg
       >
         <svg ref={svgRef} viewBox="0 0 200 222" className={`w-full overflow-visible ${laughing && !reduce ? 'fc-laugh' : ''}`} aria-hidden>
           <defs>
-            <radialGradient id="fc-coat" cx="50%" cy="20%" r="80%">
+            <radialGradient id={coatId} cx="50%" cy="20%" r="80%">
               <stop offset="0" stopColor="#ef4444" /><stop offset="1" stopColor="#b91c1c" />
             </radialGradient>
-            <radialGradient id="fc-face" cx="45%" cy="35%" r="70%">
+            <radialGradient id={faceId} cx="45%" cy="35%" r="70%">
               <stop offset="0" stopColor="#ffdcc4" /><stop offset="1" stopColor="#f2b896" />
             </radialGradient>
           </defs>
@@ -210,7 +219,7 @@ export default function FatherChristmas({ greeting, covering = false, size = 'lg
           <ellipse cx="100" cy="219" rx="70" ry="4" fill="#000" opacity=".15" />
 
           {/* coat */}
-          <path d="M28 222 C28 176 56 156 100 156 C144 156 172 176 172 222 Z" fill="url(#fc-coat)" />
+          <path d="M28 222 C28 176 56 156 100 156 C144 156 172 176 172 222 Z" fill={`url(#${coatId})`} />
           <rect x="92" y="168" width="16" height="54" fill="#fff" />
           <rect x="30" y="196" width="140" height="12" fill="#2b1d1d" />
           <rect x="87" y="192" width="26" height="20" rx="4" fill="none" stroke="#f4c542" strokeWidth="3.5" />
@@ -218,7 +227,7 @@ export default function FatherChristmas({ greeting, covering = false, size = 'lg
           {/* ears + face */}
           <circle cx="66" cy="110" r="8" fill="#f2b896" />
           <circle cx="134" cy="110" r="8" fill="#f2b896" />
-          <ellipse cx="100" cy="108" rx="34" ry="32" fill="url(#fc-face)" />
+          <ellipse cx="100" cy="108" rx="34" ry="32" fill={`url(#${faceId})`} />
           <circle cx="77" cy="118" r="7" fill="#f08a7a" opacity=".55" />
           <circle cx="123" cy="118" r="7" fill="#f08a7a" opacity=".55" />
 
@@ -253,14 +262,14 @@ export default function FatherChristmas({ greeting, covering = false, size = 'lg
 
           {/* hat */}
           <g className="fc-hat">
-            <path d="M62 80 Q64 34 108 25 Q146 19 164 50 Q156 58 146 55 Q136 64 140 80 Z" fill="url(#fc-coat)" />
+            <path d="M62 80 Q64 34 108 25 Q146 19 164 50 Q156 58 146 55 Q136 64 140 80 Z" fill={`url(#${coatId})`} />
             <g className="fc-pompom"><circle cx="166" cy="52" r="10.5" fill="#fff" /></g>
             <rect x="57" y="72" width="88" height="18" rx="9" fill="#fff" />
           </g>
 
           {/* arms (drawn last so mittens can cover the eyes) */}
-          <path ref={armL} d="" stroke="url(#fc-coat)" strokeWidth="19" strokeLinecap="round" fill="none" />
-          <path ref={armR} d="" stroke="url(#fc-coat)" strokeWidth="19" strokeLinecap="round" fill="none" />
+          <path ref={armL} d="" stroke={`url(#${coatId})`} strokeWidth="19" strokeLinecap="round" fill="none" />
+          <path ref={armR} d="" stroke={`url(#${coatId})`} strokeWidth="19" strokeLinecap="round" fill="none" />
           <g ref={mitL} transform={`translate(${REST_L.x} ${REST_L.y})`}>
             <circle r="10" cy="-6" fill="#fff" />
             <ellipse rx="11" ry="12" cy="4" fill="#1f7a4a" />

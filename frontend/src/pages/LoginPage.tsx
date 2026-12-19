@@ -120,10 +120,14 @@ export default function LoginPage() {
       {/* ── Right panel ── */}
       <div className="flex items-center justify-center p-6 sm:p-12 bg-paper">
         <div className="w-full max-w-sm">
-          <div className="lg:hidden mb-6 flex items-end justify-between gap-3">
-            <Link to="/" aria-label="C-codit home" className="mb-2 inline-block"><Logo /></Link>
-            <FatherChristmas size="sm" greeting={santaGreeting('login', true)} covering={pwFocus && !show} />
-          </div>
+          <div className="lg:hidden mb-6"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo /></Link></div>
+          {currentSeason() && (
+            <div className="lg:hidden relative mb-7 overflow-hidden rounded-3xl bg-iris-600 px-4 pt-5">
+              <Snowfall count={18} fall={260} />
+              <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-iris-500" aria-hidden />
+              <FatherChristmas size="sm" greeting={santaGreeting('login', true)} covering={pwFocus && !show} />
+            </div>
+          )}
 
           <h2 className="font-display text-3xl font-semibold text-ink-950 dark:text-white">Sign in</h2>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Enter your email and password to continue.</p>

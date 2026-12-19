@@ -302,3 +302,18 @@ html.dark :is([class*="bg-sky2-"], [class*="bg-sun-"], [class*="bg-blush-"], [cl
 html.dark :is([class*="bg-sky2-"], [class*="bg-sun-"], [class*="bg-blush-"], [class*="bg-brand-2"], [class*="bg-brand-3"], [class*="bg-brand-4"], [class*="bg-iris-5"], [class*="bg-iris-6"], [class*="bg-iris-7"]) .bg-white:not(:hover) { background-color: #fff; }
 html.dark :is([class*="bg-iris-5"], [class*="bg-iris-6"], [class*="bg-iris-7"]) .bg-white:not(:hover).text-ink-950 { color: #08090d; }
 html.dark .btn-brand { color: #08090d; }
+
+/* Order-success confetti (lib/celebrate.ts) */
+.cc-confetti { position: fixed; left: 50%; top: 58%; width: 0; height: 0; z-index: 9999; pointer-events: none; }
+.cc-confetti i {
+  position: absolute; left: 0; top: 0; width: 9px; height: 14px; border-radius: 2px; opacity: 0;
+  animation: cc-burst var(--d, 1200ms) cubic-bezier(.15,.7,.35,1) forwards;
+}
+@keyframes cc-burst {
+  0%   { opacity: 1; transform: translate(0,0) rotate(0) scale(.6); }
+  60%  { opacity: 1; transform: translate(var(--x), var(--y)) rotate(var(--r)) scale(1); }
+  100% { opacity: 0; transform: translate(calc(var(--x) * 1.08), calc(var(--y) + 260px)) rotate(calc(var(--r) * 1.6)) scale(.9); }
+}
+.fc-enter { animation: fc-enter 900ms cubic-bezier(.2,1.25,.4,1) both; }
+@keyframes fc-enter { 0% { opacity: 0; transform: translateY(40px) scale(.85); } 100% { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .fc-enter { animation: none; } }

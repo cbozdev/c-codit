@@ -14,6 +14,7 @@ import {
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate, formatMoney } from '@/lib/format';
 import { clsx } from 'clsx';
+import { celebrate } from '@/lib/celebrate';
 
 // ─── Service logo map (slug → clearbit domain) ───────────────────────────────
 
@@ -514,6 +515,7 @@ export default function ServicesPage() {
       } else {
         toast.success('Order placed successfully!');
       }
+      if (order.status !== 'provisioning' && order.status !== 'failed') celebrate('order');
       qc.invalidateQueries({ queryKey: ['orders'] });
       qc.invalidateQueries({ queryKey: ['wallet'] });
     },
