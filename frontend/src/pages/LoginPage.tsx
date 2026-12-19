@@ -122,10 +122,10 @@ export default function LoginPage() {
         <div className="w-full max-w-sm">
           <div className="lg:hidden mb-6"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo /></Link></div>
           {currentSeason() && (
-            <div className="lg:hidden relative mb-7 overflow-hidden rounded-3xl bg-iris-600 px-4 pt-5">
+            <div className="lg:hidden relative mb-7 overflow-hidden rounded-3xl bg-iris-600 px-4 pt-4 pb-3">
               <Snowfall count={18} fall={260} />
               <div className="absolute -right-8 -top-8 h-28 w-28 rounded-full bg-iris-500" aria-hidden />
-              <FatherChristmas size="sm" greeting={santaGreeting('login', true)} covering={pwFocus && !show} />
+              <FatherChristmas size="sm" className="!w-[172px]" greeting={santaGreeting('login', true)} covering={pwFocus && !show} />
             </div>
           )}
 

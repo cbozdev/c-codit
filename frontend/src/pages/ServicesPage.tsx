@@ -1783,7 +1783,8 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
         {(() => {
           const naira = Number(billAmount || 0);
           const rate  = service.ngn_per_usd;
-          const usd   = rate && naira > 0 ? naira / rate : null;
+          const noPlan = (isData && !dataPlan) || (isTV && !tvPlan);
+          const usd   = !noPlan && rate && naira > 0 ? naira / rate : null;
           return (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-ink-100 bg-ink-50 p-4">
               <div className="text-sm text-ink-500">
@@ -1815,6 +1816,8 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
               ? `Buy ${plans.find(p => p.item_code === dataPlan)?.name ?? 'data'}`
             : isTV && tvPlan
               ? `Subscribe · ₦${Number(billAmount || 0).toLocaleString()}`
+            : isData || isTV
+              ? 'Choose a plan to continue'
             : `Pay ₦${Number(billAmount || 0).toLocaleString()}`}
         </button>
       </div>
