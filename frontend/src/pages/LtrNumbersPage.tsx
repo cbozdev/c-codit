@@ -27,7 +27,7 @@ export default function LtrNumbersPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight dark:text-white">LTR Numbers</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-950 dark:text-white">LTR Numbers</h1>
         <p className="text-sm text-ink-600 dark:text-ink-400 mt-1">
           Your long-term rental phone numbers from PVADeals.
         </p>

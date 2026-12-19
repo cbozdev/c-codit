@@ -103,8 +103,8 @@ export default function ReferralPage() {
     if (navigator.share) {
       try {
         await navigator.share({
-          title: 'Join me on C-Codit',
-          text: `Sign up with my referral link and get started!`,
+          title: 'Join me on C-codit',
+          text: 'Numbers, proxies and bill payments in one wallet. Sign up with my link:',
           url: data.link,
         });
       } catch {
@@ -126,32 +126,36 @@ export default function ReferralPage() {
     : [];
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-6 space-y-6">
+    <div className="max-w-2xl space-y-6">
+      <div>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-950 dark:text-white">Refer &amp; earn</h1>
+        <p className="text-sm text-ink-500 dark:text-ink-400 mt-1">Invite friends to C-codit and get a reward when they fund their wallet.</p>
+      </div>
 
       {/* ── Header card ─────────────────────────────────────────────────────── */}
       <div className="card-pad text-center space-y-6">
-        <h1 className="text-lg font-bold dark:text-white">How to use invitation code</h1>
+        <h2 className="font-display text-lg font-semibold text-ink-950 dark:text-white">How it works</h2>
 
         {/* 3-step visual */}
         <div className="flex items-start gap-0">
           <Step
             icon={<Link2 className="h-6 w-6" />}
-            label={`Share invitation link/code with friends`}
+            label="Share your link or code with friends"
           />
           <Step
             icon={<CreditCard className="h-6 w-6" />}
-            label={`Let friends sign up and fund wallet (min $${data?.min_fund_amount ?? '1'})`}
+            label={`They sign up and fund their wallet (min $${data?.min_fund_amount ?? '1'})`}
           />
           <Step
             icon={<Gift className="h-6 w-6" />}
-            label={`Receive $${data?.reward_amount ?? '1.00'} reward instantly`}
+            label={`Receive $${data?.reward_amount ?? '1.00'} reward straight away`}
             last
           />
         </div>
 
         {/* Referral link box */}
         <div className="rounded-lg border border-ink-200 dark:border-ink-700 bg-ink-50 dark:bg-ink-800 px-4 py-3 text-left space-y-1">
-          <p className="text-xs text-ink-500 dark:text-ink-400">Your Referral link:</p>
+          <p className="text-xs text-ink-500 dark:text-ink-400">Your referral link</p>
           {isLoading ? (
             <div className="h-4 w-48 bg-ink-200 dark:bg-ink-700 rounded animate-pulse" />
           ) : (

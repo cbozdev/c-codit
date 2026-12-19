@@ -4,7 +4,7 @@ import { FestiveRibbon } from '@/components/Festive';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/auth';
 import { apiCall } from '@/lib/api';
-import { openLiveChat } from '@/lib/support';
+import { openLiveChat, hideChatBubbleOnPhones } from '@/lib/support';
 import type { Wallet as WalletT } from '@/types/api';
 import { Logo } from './Logo';
 import NotificationBell from './NotificationBell';
@@ -112,6 +112,7 @@ export default function AppShell() {
   const reduceMotion = useReducedMotion();
 
   useEffect(() => { setMobileOpen(false); }, [loc.pathname]);
+  useEffect(() => hideChatBubbleOnPhones(), []);
 
   async function onLogout() {
     await logout();

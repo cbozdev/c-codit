@@ -699,7 +699,7 @@ export default function ServicesPage() {
     return (
       <div className="space-y-8 max-w-5xl">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight dark:text-white">Services</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-950 dark:text-white">Services</h1>
           <p className="text-sm text-ink-600 dark:text-ink-400 mt-1">
             Pick a service to get started, all paid from your wallet.
           </p>
@@ -761,7 +761,7 @@ export default function ServicesPage() {
         >
           <ArrowLeft className="h-4 w-4" /> All services
         </button>
-        <h1 className="text-2xl font-semibold tracking-tight dark:text-white flex items-center gap-2">
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-950 dark:text-white flex items-center gap-2">
           <CategoryIcon className="h-6 w-6 text-brand-600" />
           {CAT_LABELS[activeCategory] ?? activeCategory}
         </h1>

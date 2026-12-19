@@ -105,12 +105,12 @@ export default function TransactionsPage() {
     <div className="space-y-6 max-w-4xl">
       {/* Header */}
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight text-ink-900 dark:text-white">Transactions</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-950 dark:text-white">Transactions</h1>
         <p className="text-sm text-ink-500 dark:text-ink-400 mt-1">Every credit and debit on your account.</p>
       </div>
 
       {/* Card */}
-      <div className="rounded-lg border border-ink-100 dark:border-ink-800 bg-white dark:bg-ink-900 overflow-hidden">
+      <div className="card overflow-hidden">
 
         {/* Filters bar */}
         <div className="flex flex-wrap items-center gap-2 px-5 py-4 border-b border-ink-100 dark:border-ink-800">
@@ -209,7 +209,7 @@ export default function TransactionsPage() {
                       {isCredit ? '+' : '−'}{formatMoney(tx.amount_minor, tx.currency)}
                     </div>
                     <button onClick={(e) => { e.stopPropagation(); printReceipt(tx); }} title="Print receipt"
-                      className="p-1.5 text-ink-700 hover:text-ink-600 dark:hover:text-ink-200 transition rounded-lg hover:bg-ink-100 dark:hover:bg-ink-700 opacity-0 group-hover:opacity-100">
+                      className="p-1.5 text-ink-700 hover:text-ink-600 dark:hover:text-ink-200 transition rounded-lg hover:bg-ink-100 dark:hover:bg-ink-700 sm:opacity-0 sm:group-hover:opacity-100 focus:opacity-100">
                       <Printer className="h-3.5 w-3.5" />
                     </button>
                     {tx.order_id && <ChevronRight className="h-4 w-4 text-ink-400" aria-hidden />}

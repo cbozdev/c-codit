@@ -46,7 +46,7 @@ export default function StrNumbersPage() {
     <div className="space-y-6 max-w-4xl">
       <div className="flex items-start justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight dark:text-white">STR Numbers</h1>
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-950 dark:text-white">STR Numbers</h1>
           <p className="text-sm text-ink-600 dark:text-ink-400 mt-1">
             Your short-term rental numbers, one-time SMS verifications.
           </p>

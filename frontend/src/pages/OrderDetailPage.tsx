@@ -164,13 +164,13 @@ export default function OrderDetailPage() {
 
   return (
     <div className="space-y-5 max-w-2xl" onClick={unlockAudio}>
-      <button onClick={() => navigate('/services')} className="btn-ghost -ml-2 text-sm">
-        <ArrowLeft className="h-4 w-4" /> Back to services
+      <button onClick={() => (window.history.state?.idx > 0 ? navigate(-1) : navigate('/services'))} className="btn-ghost -ml-2 text-sm">
+        <ArrowLeft className="h-4 w-4" /> Back
       </button>
 
       <div className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight dark:text-white">
+          <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-950 dark:text-white">
             {o.service?.name ?? 'Order'}
           </h1>
           {/* Show which service was purchased */}

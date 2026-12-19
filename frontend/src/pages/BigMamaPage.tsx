@@ -101,7 +101,7 @@ export default function BigMamaPage() {
   return (
     <div className="space-y-6 max-w-5xl">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight dark:text-white">BigMama Proxies</h1>
+        <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-ink-950 dark:text-white">BigMama Proxies</h1>
         <p className="text-sm text-ink-600 dark:text-ink-400 mt-1">
           Lease real-device residential &amp; mobile proxies from the BigMama Network marketplace.
         </p>
