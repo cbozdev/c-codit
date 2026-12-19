@@ -4,6 +4,8 @@ import { useAuth } from '@/context/auth';
 import { Logo } from '@/components/Logo';
 import { SocialAuthButtons } from '@/components/SocialAuthButtons';
 import toast from 'react-hot-toast';
+import FatherChristmas, { santaGreeting } from '@/components/FatherChristmas';
+import { Snowfall } from '@/components/Festive';
 import { extractFieldErrors } from '@/lib/api';
 import { Eye, EyeOff, CheckCircle2, XCircle, ShieldCheck, Zap, RefreshCw } from 'lucide-react';
 
@@ -54,6 +56,8 @@ export default function RegisterPage() {
   const [errors, setErrors]           = useState<Record<string, string[]>>({});
   const [showPass, setShowPass]       = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  const [pwField, setPwField]         = useState<'password' | 'confirm' | null>(null);
+  const covering = (pwField === 'password' && !showPass) || (pwField === 'confirm' && !showConfirm);
 
   function set<K extends keyof typeof form>(k: K, v: (typeof form)[K]) {
     setForm((s) => ({ ...s, [k]: v }));
@@ -97,10 +101,12 @@ export default function RegisterPage() {
 
       {/* ── Left panel ── */}
       <div className="hidden lg:flex flex-col justify-between p-12 relative overflow-hidden bg-iris-600">
+        <Snowfall count={34} fall={1200} />
 
         <div className="relative"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo dark /></Link></div>
 
         <div className="relative space-y-8">
+          <FatherChristmas greeting={santaGreeting('register')} covering={covering} />
           <div>
             <h1 className="font-display text-5xl font-bold text-white leading-[1.02]">
               Open your wallet<br />in 30 seconds.
@@ -132,7 +138,10 @@ export default function RegisterPage() {
       {/* ── Right panel ── */}
       <div className="flex items-center justify-center p-6 sm:p-10 bg-white dark:bg-ink-900 overflow-y-auto">
         <div className="w-full max-w-sm py-4">
-          <div className="lg:hidden mb-8"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo /></Link></div>
+          <div className="lg:hidden mb-6 flex items-end justify-between gap-3">
+            <Link to="/" aria-label="C-codit home" className="mb-2 inline-block"><Logo /></Link>
+            <FatherChristmas size="sm" greeting={santaGreeting('register', true)} covering={covering} />
+          </div>
 
           <h2 className="font-display text-3xl font-semibold text-ink-950 dark:text-white">Create account</h2>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">It's free. You only pay for what you use.</p>
@@ -163,6 +172,7 @@ export default function RegisterPage() {
               <div className="relative">
                 <input type={showPass ? 'text' : 'password'} value={form.password}
                   onChange={(e) => set('password', e.target.value)}
+                  onFocus={() => setPwField('password')} onBlur={() => setPwField(null)}
                   className={`input pr-10 ${fieldErr('password') ? 'border-rose-400' : ''}`}
                   placeholder="Create a strong password" autoComplete="new-password" />
                 <button type="button" onClick={() => setShowPass((s) => !s)}
@@ -181,6 +191,7 @@ export default function RegisterPage() {
               <div className="relative">
                 <input type={showConfirm ? 'text' : 'password'} value={form.password_confirmation}
                   onChange={(e) => set('password_confirmation', e.target.value)}
+                  onFocus={() => setPwField('confirm')} onBlur={() => setPwField(null)}
                   className={`input pr-10 ${fieldErr('password_confirmation') ? 'border-rose-400' : ''}`}
                   autoComplete="new-password" placeholder="Repeat your password" />
                 <button type="button" onClick={() => setShowConfirm((s) => !s)}

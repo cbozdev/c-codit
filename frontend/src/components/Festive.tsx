@@ -99,14 +99,14 @@ function Ornament({ season }: { season: Exclude<Season, null> }) {
  * Light snowfall that sits over a positioned parent. Pure CSS; static
  * for users who prefer reduced motion. Renders nothing out of season.
  */
-export function Snowfall({ count = 26, className = '' }: { count?: number; className?: string }) {
+export function Snowfall({ count = 26, className = '', fall }: { count?: number; className?: string; fall?: number }) {
   const season = currentSeason();
   const flakes = useMemo(() => Array.from({ length: count }, (_, i) => {
     // Deterministic spread so it looks the same on every render.
     const r = (n: number) => ((Math.sin(i * 9301 + n * 49297) + 1) / 2);
     return {
       left: `${(r(1) * 100).toFixed(2)}%`,
-      size: 3 + Math.round(r(2) * 4),
+      size: 4 + Math.round(r(2) * 5),
       delay: `${(-r(3) * 14).toFixed(2)}s`,
       duration: `${(9 + r(4) * 9).toFixed(2)}s`,
       drift: `${Math.round((r(5) - 0.5) * 60)}px`,
@@ -116,7 +116,7 @@ export function Snowfall({ count = 26, className = '' }: { count?: number; class
   if (season !== 'christmas') return null;
 
   return (
-    <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`} aria-hidden>
+    <div className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`} style={fall ? { ['--fall' as string]: `${fall}px` } : undefined} aria-hidden>
       {flakes.map((f, i) => (
         <span
           key={i}

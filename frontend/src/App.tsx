@@ -3,6 +3,7 @@ import type { ReactNode, ErrorInfo } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/auth';
 import AppShell from '@/components/AppShell';
+import { currentSeason } from '@/components/Festive';
 import CookieConsent from '@/components/CookieConsent';
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
@@ -85,8 +86,17 @@ function PageSpinner() {
   return (
     <div className="grid h-screen place-items-center bg-paper">
       <div className="flex flex-col items-center gap-4">
-        <div className="h-9 w-9 animate-spin rounded-full border-2 border-iris-100 border-t-iris-600" />
-        <p className="text-sm text-ink-500">Loading…</p>
+        <div className="relative">
+          <div className="h-9 w-9 animate-spin rounded-full border-2 border-iris-100 border-t-iris-600" />
+          {currentSeason() && (
+            <svg viewBox="0 0 40 30" className="absolute -top-5 left-1/2 h-7 w-9 -translate-x-[40%] -rotate-12" aria-hidden>
+              <path d="M5 24 Q7 6 22 4 Q33 3 36 14 L30 16 Q27 11 25 13 Q29 18 30 24 Z" fill="#d62f2f" />
+              <circle cx="36" cy="15" r="3.6" fill="#fff" stroke="#e6e9f2" />
+              <rect x="2" y="21" width="31" height="7" rx="3.5" fill="#fff" stroke="#e6e9f2" />
+            </svg>
+          )}
+        </div>
+        <p className="text-sm text-ink-500">{currentSeason() === 'christmas' ? 'Loading… Merry Christmas!' : 'Loading…'}</p>
       </div>
     </div>
   );

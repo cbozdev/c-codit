@@ -4,6 +4,9 @@ import { useAuth } from '@/context/auth';
 import { Logo } from '@/components/Logo';
 import { SocialAuthButtons } from '@/components/SocialAuthButtons';
 import toast from 'react-hot-toast';
+import FatherChristmas, { santaGreeting } from '@/components/FatherChristmas';
+import { Snowfall, currentSeason } from '@/components/Festive';
+
 import { Eye, EyeOff, XCircle, ShieldCheck, Zap, Globe } from 'lucide-react';
 
 const FEATURES = [
@@ -24,6 +27,7 @@ export default function LoginPage() {
   const [email, setEmail]           = useState(savedEmail);
   const [password, setPassword]     = useState('');
   const [show, setShow]             = useState(false);
+  const [pwFocus, setPwFocus]       = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [errors, setErrors]         = useState<{ email?: string; password?: string; general?: string }>({});
 
@@ -77,13 +81,15 @@ export default function LoginPage() {
       {/* ── Left panel ── */}
       <div className="hidden lg:flex flex-col justify-between p-12 relative overflow-hidden bg-iris-600">
         <div className="absolute -right-24 -bottom-24 h-80 w-80 rounded-full bg-iris-500" aria-hidden />
-        <div className="absolute right-16 top-24 h-24 w-24 rounded-full bg-brand-300" aria-hidden />
+        {!currentSeason() && <div className="absolute right-16 top-24 h-24 w-24 rounded-full bg-brand-300" aria-hidden />}
+        <Snowfall count={34} fall={1200} />
 
         <div className="relative">
           <Link to="/" aria-label="C-codit home" className="inline-block"><Logo dark /></Link>
         </div>
 
         <div className="relative space-y-8">
+          <FatherChristmas greeting={santaGreeting('login')} covering={pwFocus && !show} />
           <div>
             <h1 className="font-display text-5xl font-bold text-white leading-[1.02]">
               Welcome back to<br />your wallet.
@@ -114,7 +120,10 @@ export default function LoginPage() {
       {/* ── Right panel ── */}
       <div className="flex items-center justify-center p-6 sm:p-12 bg-paper">
         <div className="w-full max-w-sm">
-          <div className="lg:hidden mb-8"><Link to="/" aria-label="C-codit home" className="inline-block"><Logo /></Link></div>
+          <div className="lg:hidden mb-6 flex items-end justify-between gap-3">
+            <Link to="/" aria-label="C-codit home" className="mb-2 inline-block"><Logo /></Link>
+            <FatherChristmas size="sm" greeting={santaGreeting('login', true)} covering={pwFocus && !show} />
+          </div>
 
           <h2 className="font-display text-3xl font-semibold text-ink-950 dark:text-white">Sign in</h2>
           <p className="mt-1 text-sm text-ink-500 dark:text-ink-400">Enter your email and password to continue.</p>
@@ -155,6 +164,7 @@ export default function LoginPage() {
                   id="password" type={show ? 'text' : 'password'}
                   autoComplete="current-password" value={password}
                   onChange={(e) => { setPassword(e.target.value); clearErr('password'); clearErr('general'); }}
+                  onFocus={() => setPwFocus(true)} onBlur={() => setPwFocus(false)}
                   className={`input pr-10 ${errors.password ? 'border-rose-400 focus:border-rose-400 focus:ring-rose-400/20' : ''}`}
                   placeholder="Your password"
                 />

@@ -16,6 +16,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 
 // The 3D scene lives in its own chunk so only the homepage downloads three.js.
 import { Snowfall } from '@/components/Festive';
+import WinterUpdates from '@/components/WinterUpdates';
 const Hero3D = lazy(() => import('@/components/site/Hero3D'));
 
 const SERVICES = [
@@ -105,6 +106,8 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+
+      <WinterUpdates variant="landing" />
 
       {/* Apps strip */}
       <section className="border-y border-ink-100 bg-white py-6">

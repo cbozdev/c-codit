@@ -130,22 +130,55 @@
 /* Seasonal snowfall (components/Festive.tsx) */
 .snowflake {
   position: absolute;
-  top: -12px;
+  top: -14px;
   border-radius: 9999px;
-  background: #fff;
-  box-shadow: 0 0 4px rgba(255,255,255,.6);
+  background: radial-gradient(circle at 35% 35%, #fff 0 55%, rgba(255,255,255,.85) 70%, rgba(255,255,255,0) 100%);
+  box-shadow: 0 0 6px 1px rgba(255,255,255,.9), 0 0 14px rgba(205,220,255,.55);
   animation-name: snow-fall;
   animation-timing-function: linear;
   animation-iteration-count: infinite;
   will-change: transform;
 }
-.snow-soft .snowflake { background: #c9d3ff; box-shadow: none; }
+/* On light backgrounds keep the flakes white but give them a cool outline so they read clearly. */
+.snow-soft .snowflake {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(124,58,237,.22), 0 2px 6px rgba(76,29,149,.28), 0 0 10px rgba(167,139,250,.35);
+}
 @keyframes snow-fall {
-  0%   { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(var(--drift, 0px), 620px, 0); }
+  0%   { transform: translate3d(0, 0, 0) rotate(0deg); }
+  50%  { transform: translate3d(calc(var(--drift, 0px) * -0.5), calc(var(--fall, 700px) / 2), 0) rotate(180deg); }
+  100% { transform: translate3d(var(--drift, 0px), var(--fall, 700px), 0) rotate(360deg); }
 }
 @media (prefers-reduced-motion: reduce) {
   .snowflake { animation: none; top: auto; }
   .snowflake:nth-child(odd)  { top: 18%; }
   .snowflake:nth-child(even) { top: 62%; }
+}
+
+/* Winter updates panel (components/WinterUpdates.tsx) */
+.winter-panel {
+  background:
+    radial-gradient(120% 90% at 100% 0%, rgba(124,58,237,.55) 0%, rgba(124,58,237,0) 55%),
+    radial-gradient(90% 80% at 0% 100%, rgba(205,255,87,.16) 0%, rgba(205,255,87,0) 50%),
+    linear-gradient(160deg, #1c1554 0%, #0e0b2e 100%);
+}
+
+/* Father Christmas (components/FatherChristmas.tsx) */
+.father-christmas .fc-hat .fc-pompom { transform-box: fill-box; transform-origin: 0% 0%; }
+.father-christmas:hover .fc-pompom { animation: fc-swing 900ms ease-in-out; }
+@keyframes fc-swing { 0%,100% { transform: rotate(0) } 30% { transform: rotate(16deg) } 65% { transform: rotate(-10deg) } }
+.fc-laugh { animation: fc-laugh 420ms ease-in-out 3; transform-origin: 50% 100%; }
+@keyframes fc-laugh { 0%,100% { transform: scale(1,1) } 40% { transform: scale(1.03,.97) translateY(2px) } 70% { transform: scale(.98,1.03) translateY(-3px) } }
+.fc-bubble { animation: fc-pop 320ms cubic-bezier(.2,1.4,.4,1); transform-origin: left center; }
+@keyframes fc-pop { from { opacity: 0; transform: scale(.7) } to { opacity: 1; transform: scale(1) } }
+.fc-gift { left: -10px; top: -10px; animation: fc-gift 1500ms cubic-bezier(.25,.6,.4,1) both; }
+@keyframes fc-gift {
+  0%   { opacity: 0; transform: translate(0, 0) rotate(0) scale(.4); }
+  12%  { opacity: 1; }
+  40%  { transform: translate(calc(var(--dx) * .7), -90px) rotate(calc(var(--rot) * .6)) scale(1); }
+  100% { opacity: 0; transform: translate(var(--dx), 70px) rotate(var(--rot)) scale(.9); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fc-laugh, .fc-bubble, .father-christmas:hover .fc-pompom { animation: none; }
+  .fc-gift { animation-duration: 1ms; }
 }
