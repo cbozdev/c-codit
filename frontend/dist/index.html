@@ -5,6 +5,17 @@
     <link rel="icon" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#faf9f6" />
+    <script>
+      // Apply the saved light/dark theme before first paint (see src/context/theme.ts).
+      (function () {
+        try {
+          var m = localStorage.getItem('ccodit_theme') || 'system';
+          var d = m === 'dark' || (m === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (d) { document.documentElement.classList.add('dark'); document.documentElement.style.colorScheme = 'dark';
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0b0c12'); }
+        } catch (e) {}
+      })();
+    </script>
     <meta name="description" content="Fund one wallet by card or crypto and buy virtual phone numbers, proxies and airtime. Free account, automatic refunds on failed orders." />
     <link rel="canonical" href="https://c-codit.com/" />
     <link rel="apple-touch-icon" href="/pwa-192x192.png" />
@@ -31,8 +42,8 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <title>C-codit: virtual numbers, proxies and airtime from one wallet</title>
-    <script type="module" crossorigin src="/assets/index-DedWMUxj.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-C9cEsGc9.css">
+    <script type="module" crossorigin src="/assets/index-BToEZt0k.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-NuxShTjt.css">
   <link rel="manifest" href="/manifest.webmanifest"><script id="vite-plugin-pwa:register-sw" src="/registerSW.js"></script></head>
   <body class="bg-ink-50 text-ink-900 antialiased">
     <div id="root"></div>

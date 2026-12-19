@@ -6,6 +6,7 @@ import { GoogleOAuthProvider } from '@react-oauth/google';
 import { Toaster } from 'react-hot-toast';
 import App from './App';
 import './index.css';
+import '@/context/theme';
 
 // Older versions cached API responses (including wallet data) on the device. Remove that cache.
 if ('caches' in window) { caches.delete('api-cache').catch(() => {}); }

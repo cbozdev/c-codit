@@ -8,6 +8,7 @@ import { openLiveChat } from '@/lib/support';
 import type { Wallet as WalletT } from '@/types/api';
 import { Logo } from './Logo';
 import NotificationBell from './NotificationBell';
+import { ThemeToggle, ThemeSwitch } from './ThemeToggle';
 import LiveUpdates from './LiveUpdates';
 import CommandPalette, { openCommandPalette } from './CommandPalette';
 import { MoneyCounter } from './motion';
@@ -152,6 +153,7 @@ export default function AppShell() {
           className="w-full flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-ink-600 transition hover:bg-ink-50 hover:text-ink-950">
           <LifeBuoy className="h-[18px] w-[18px] text-ink-400" /> Help & support
         </button>
+        <ThemeSwitch className="mt-2" />
         <div className="mt-2 flex items-center gap-2.5 rounded-2xl bg-ink-50 px-2.5 py-2">
           <Link to="/profile" onClick={onNav} className="flex min-w-0 flex-1 items-center gap-2.5">
             <Avatar name={user?.name} />
@@ -177,7 +179,10 @@ export default function AppShell() {
       <aside className="hidden lg:flex w-[17rem] shrink-0 flex-col border-r border-ink-100 bg-white sticky top-0 h-screen z-40">
         <div className="h-16 px-5 border-b border-ink-100 flex items-center justify-between">
           <Link to="/dashboard" aria-label="Dashboard"><Logo /></Link>
-          <NotificationBell align="left" />
+          <div className="flex items-center gap-0.5">
+            <ThemeToggle />
+            <NotificationBell align="left" />
+          </div>
         </div>
         <SidebarBody />
       </aside>
@@ -202,6 +207,7 @@ export default function AppShell() {
           <Link to="/dashboard" aria-label="Dashboard"><Logo /></Link>
           <div className="flex items-center gap-1">
             <button onClick={openCommandPalette} className="btn-ghost p-2" aria-label="Search"><Search className="h-4 w-4" /></button>
+            <ThemeToggle />
             <NotificationBell />
           </div>
         </header>

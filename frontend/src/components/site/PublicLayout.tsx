@@ -6,6 +6,7 @@ import { clsx } from 'clsx';
 import { Logo } from '@/components/Logo';
 import { Reveal } from '@/components/motion';
 import { useAuth } from '@/context/auth';
+import { ThemeToggle, ThemeSwitch } from '@/components/ThemeToggle';
 import { FestiveRibbon } from '@/components/Festive';
 import { openLiveChat } from '@/lib/support';
 
@@ -57,6 +58,7 @@ function SiteHeader() {
           </nav>
 
           <div className="hidden md:flex items-center gap-2">
+            <ThemeToggle />
             {user ? (
               <Link to="/dashboard" className="btn-primary">
                 Dashboard <ArrowRight className="h-4 w-4" />
@@ -69,6 +71,7 @@ function SiteHeader() {
             )}
           </div>
 
+          <ThemeToggle className="md:hidden ml-auto -mr-4" />
           <button
             className="md:hidden p-2 -mr-1 rounded-lg text-ink-950 hover:bg-ink-50"
             onClick={() => setOpen((v) => !v)}
@@ -86,6 +89,10 @@ function SiteHeader() {
                 {label}
               </Link>
             ))}
+            <div className="flex items-center justify-between pt-5">
+              <span className="text-sm font-semibold text-ink-600">Appearance</span>
+              <ThemeSwitch />
+            </div>
             <div className="grid grid-cols-2 gap-3 pt-5">
               {user ? (
                 <Link to="/dashboard" className="col-span-2 btn-primary py-3">Go to dashboard</Link>
