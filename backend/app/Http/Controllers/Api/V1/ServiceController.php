@@ -59,6 +59,7 @@ class ServiceController extends Controller
             'denomination'         => ['nullable', 'numeric', 'min:1', 'max:500'],
             'reloadly_product_id'  => ['nullable', 'integer', 'min:1'],
             'recipient_email'      => ['nullable', 'email', 'max:150'],
+            'receipt_email'        => ['nullable', 'email:rfc', 'max:150'],
             // eSIM fields
             'package_id'      => ['nullable', 'string', 'max:120'],
             // SMM fields
@@ -864,6 +865,35 @@ class ServiceController extends Controller
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
         return ApiResponse::ok(new ServiceOrderResource($order));
+    }
+
+    /**
+     * Email a bill receipt (with the electricity token) again: to the account
+     * email, or to another address the customer types.
+     */
+    public function emailReceipt(Request $request, string $publicId)
+    {
+        $request->validate(['email' => ['nullable', 'email:rfc', 'max:150']]);
+
+        $order = ServiceOrder::with(['service', 'user'])
+            ->where('public_id', $publicId)
+            ->where('user_id', $request->user()->id)
+            ->firstOrFail();
+
+        if ($order->service?->category !== 'utility' || $order->status !== 'completed') {
+            return ApiResponse::fail('A receipt can only be emailed for a completed bill payment.', null, 422);
+        }
+
+        $other = $request->input('email');
+        $sent  = app(\App\Services\ServicePurchaseService::class)
+            ->sendBillReceipt($order, $other, includeAccountEmail: ! $other);
+
+        if (! $sent) {
+            return ApiResponse::fail('We could not send the email right now. Please try again shortly.', null, 503);
+        }
+        \App\Support\Audit::log('service.bill_receipt_emailed', $order);
+
+        return ApiResponse::ok(['sent_to' => $sent], 'Receipt sent to ' . implode(', ', $sent) . '.');
     }
 
     public function dataPlans(Request $request)

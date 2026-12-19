@@ -3,6 +3,7 @@ import { useNavigate, useParams, Navigate } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiCall, newIdempotencyKey } from '@/lib/api';
+import { useAuth } from '@/context/auth';
 import type { GiftCardProduct, Paginated, Service, ServiceOrder } from '@/types/api';
 import {
   Smartphone, Globe, CreditCard, Receipt, Phone,
@@ -364,6 +365,7 @@ export default function ServicesPage() {
   const [tvPlan, setTvPlan]               = useState('');
   const [tvBillerCode, setTvBillerCode]   = useState('');
   const [meterType, setMeterType]         = useState<'prepaid'|'postpaid'>('prepaid');
+  const [receiptEmail, setReceiptEmail]   = useState('');
   const [esimPackageId, setEsimPackageId]   = useState('');
   const [smmServiceId, setSmmServiceId]     = useState<number | null>(null);
   const [smmLink, setSmmLink]               = useState('');
@@ -465,6 +467,7 @@ export default function ServicesPage() {
         if (dataBillerCode) baseData.biller_code = dataBillerCode;
         if (tvPlan) { baseData.plan_code = tvPlan; baseData.biller_code = tvBillerCode; }
         if (selected.code === 'utility_electricity') baseData.meter_type = meterType;
+        if (receiptEmail.trim()) baseData.receipt_email = receiptEmail.trim();
       } else if (selected.category === 'giftcard') {
         baseData.denomination = denomination;
         if (gcProductId) baseData.reloadly_product_id = gcProductId;
@@ -630,6 +633,8 @@ export default function ServicesPage() {
           setTvBillerCode={setTvBillerCode}
           meterType={meterType}
           setMeterType={setMeterType}
+          receiptEmail={receiptEmail}
+          setReceiptEmail={setReceiptEmail}
           onPurchase={() => purchase.mutate()}
           isPending={purchase.isPending}
         />
@@ -1476,7 +1481,7 @@ function GiftCardForm({ country, setCountry, setProductId, product, setProduct, 
 
 // ─── Utility Bill Form ────────────────────────────────────────────────────────
 
-function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, phoneNumber, setPhoneNumber, meterNumber, setMeterNumber, smartcardNumber, setSmartcardNumber, dataPlan, setDataPlan, setDataBillerCode, tvPlan, setTvPlan, setTvBillerCode, meterType, setMeterType, onPurchase, isPending }: {
+function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, phoneNumber, setPhoneNumber, meterNumber, setMeterNumber, smartcardNumber, setSmartcardNumber, dataPlan, setDataPlan, setDataBillerCode, tvPlan, setTvPlan, setTvBillerCode, meterType, setMeterType, receiptEmail, setReceiptEmail, onPurchase, isPending }: {
   service: Service;
   billAmount: string; setBillAmount: (v: string) => void;
   network: string; setNetwork: (v: string) => void;
@@ -1488,8 +1493,10 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
   tvPlan: string; setTvPlan: (v: string) => void;
   setTvBillerCode: (v: string) => void;
   meterType: 'prepaid'|'postpaid'; setMeterType: (v: 'prepaid'|'postpaid') => void;
+  receiptEmail: string; setReceiptEmail: (v: string) => void;
   onPurchase: () => void; isPending: boolean;
 }) {
+  const accountEmail = useAuth((st) => st.user?.email ?? null);
   const [meterCustomer, setMeterCustomer]     = useState<string | null>(null);
   const [validatingMeter, setValidatingMeter] = useState(false);
   const [smartcardCustomer, setSmartcardCustomer] = useState<string | null>(null);
@@ -1788,7 +1795,19 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
           );
         })()}
 
-        <button onClick={onPurchase} disabled={!canSubmit} className="btn-brand">
+        <div>
+          <label className="label" htmlFor="receipt-email">
+            Also email the receipt{isElectricity ? ' and token' : ''} to <span className="text-ink-500 font-normal">(optional)</span>
+          </label>
+          <input id="receipt-email" type="email" inputMode="email" autoComplete="email"
+            className="input" placeholder={accountEmail ? `We always send it to ${accountEmail}` : 'name@example.com'}
+            value={receiptEmail} onChange={(e) => setReceiptEmail(e.target.value)} />
+          {receiptEmail.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail.trim()) && (
+            <p className="text-xs text-rose-600 mt-1">Enter a valid email address, or leave this empty.</p>
+          )}
+        </div>
+
+        <button onClick={onPurchase} disabled={!canSubmit || (receiptEmail.trim() !== '' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(receiptEmail.trim()))} className="btn-brand">
           {isPending ? 'Processing…'
             : isData && dataPlan
               ? `Buy ${plans.find(p => p.item_code === dataPlan)?.name ?? 'data'}`

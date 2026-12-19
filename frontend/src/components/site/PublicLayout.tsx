@@ -6,6 +6,7 @@ import { clsx } from 'clsx';
 import { Logo } from '@/components/Logo';
 import { Reveal } from '@/components/motion';
 import { useAuth } from '@/context/auth';
+import { FestiveRibbon } from '@/components/Festive';
 import { openLiveChat } from '@/lib/support';
 
 const NAV = [
@@ -228,7 +229,10 @@ export default function PublicLayout({ children }: { children: ReactNode }) {
     <div className="min-h-screen flex flex-col bg-paper text-ink-700 public-site">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[60] btn-primary">Skip to content</a>
       <SiteHeader />
-      <main id="main" className="flex-1 -mt-[4.25rem] pt-[4.25rem]">{children}</main>
+      <main id="main" className="flex-1 -mt-[4.25rem] pt-[4.25rem]">
+        <div className="site-container pt-3 empty:hidden"><FestiveRibbon variant="site" /></div>
+        {children}
+      </main>
       <SiteFooter />
     </div>
   );

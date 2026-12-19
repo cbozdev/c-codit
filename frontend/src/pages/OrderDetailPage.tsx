@@ -8,7 +8,7 @@ import { formatMoney, formatDate } from '@/lib/format';
 import type { ServiceOrder } from '@/types/api';
 import {
   Copy, CheckCircle2, XCircle, Clock, RefreshCw,
-  Phone, ArrowLeft, AlertTriangle, Shield, Zap,
+  Phone, ArrowLeft, AlertTriangle, Shield, Zap, Mail,
 } from 'lucide-react';
 import { clsx } from 'clsx';
 import { StatusBadge } from '@/components/StatusBadge';
@@ -414,6 +414,16 @@ function BillDetails({ order, delivery, request }: {
   request: Record<string, unknown> | null;
 }) {
   const [copied, setCopied] = useState(false);
+  const [otherEmail, setOtherEmail] = useState('');
+  const [showOther, setShowOther]   = useState(false);
+  const emailReceipt = useMutation({
+    mutationFn: (email?: string) => apiCall<{ sent_to: string[] }>({
+      method: 'POST', url: `/orders/${order.id}/email-receipt`, data: email ? { email } : {},
+    }),
+    onSuccess: (d) => { toast.success(`Receipt sent to ${d.sent_to.join(', ')}`); setOtherEmail(''); setShowOther(false); },
+    onError: (e) => toast.error((e as Error).message),
+  });
+  const validOther = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(otherEmail.trim());
   const token     = (delivery?.token as string | null) ?? null;
   const units     = delivery?.units as string | number | null;
   const reference = delivery?.reference as string | null;
@@ -475,6 +485,26 @@ function BillDetails({ order, delivery, request }: {
           <dd className="font-medium text-ink-900">{formatMoney(order.amount_minor, order.currency)}</dd>
         </div>
       </dl>
+      {order.status === 'completed' && (
+        <div className="border-t border-ink-100 pt-4 space-y-3">
+          <div className="flex flex-wrap gap-2">
+            <button onClick={() => emailReceipt.mutate(undefined)} disabled={emailReceipt.isPending} className="btn-outline text-sm">
+              <Mail className="h-4 w-4" /> {emailReceipt.isPending ? 'Sending…' : 'Email me this receipt'}
+            </button>
+            <button onClick={() => setShowOther((v) => !v)} className="btn-ghost text-sm">
+              Send to another email
+            </button>
+          </div>
+          {showOther && (
+            <form className="flex flex-col sm:flex-row gap-2"
+              onSubmit={(e) => { e.preventDefault(); if (validOther) emailReceipt.mutate(otherEmail.trim()); }}>
+              <input type="email" inputMode="email" className="input flex-1" placeholder="name@example.com"
+                value={otherEmail} onChange={(e) => setOtherEmail(e.target.value)} aria-label="Email address" />
+              <button type="submit" disabled={!validOther || emailReceipt.isPending} className="btn-brand text-sm">Send</button>
+            </form>
+          )}
+        </div>
+      )}
     </div>
   );
 }

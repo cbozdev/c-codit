@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { FestiveRibbon } from '@/components/Festive';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/context/auth';
 import { apiCall } from '@/lib/api';
@@ -210,6 +211,7 @@ export default function AppShell() {
             initial={reduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}>
+            <FestiveRibbon />
             <Outlet />
           </motion.div>
         </main>

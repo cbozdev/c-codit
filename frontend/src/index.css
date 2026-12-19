@@ -126,3 +126,26 @@
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
 }
+
+/* Seasonal snowfall (components/Festive.tsx) */
+.snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(255,255,255,.6);
+  animation-name: snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+.snow-soft .snowflake { background: #c9d3ff; box-shadow: none; }
+@keyframes snow-fall {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(var(--drift, 0px), 620px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowflake { animation: none; top: auto; }
+  .snowflake:nth-child(odd)  { top: 18%; }
+  .snowflake:nth-child(even) { top: 62%; }
+}

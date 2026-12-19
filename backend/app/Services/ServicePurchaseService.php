@@ -471,6 +471,37 @@ class ServicePurchaseService
             ]);
         });
         Audit::log('service.utility_bill_paid', $order);
+
+        // Email the receipt (with the electricity token) to the account email,
+        // plus the extra address the customer typed, if any. Never fails the purchase.
+        $this->sendBillReceipt($order->fresh(['user', 'service']), $order->request['receipt_email'] ?? null);
+    }
+
+    /**
+     * Send a bill receipt. Returns the addresses it went to.
+     * $extraEmail is an optional second address given by the customer.
+     */
+    public function sendBillReceipt(ServiceOrder $order, ?string $extraEmail = null, bool $includeAccountEmail = true): array
+    {
+        $to = [];
+        if ($includeAccountEmail && $order->user?->email) {
+            $to[] = strtolower(trim($order->user->email));
+        }
+        if ($extraEmail && filter_var($extraEmail, FILTER_VALIDATE_EMAIL)) {
+            $to[] = strtolower(trim($extraEmail));
+        }
+        $to = array_values(array_unique($to));
+
+        $sent = [];
+        foreach ($to as $address) {
+            try {
+                \Illuminate\Support\Facades\Mail::to($address)->send(new \App\Mail\BillReceiptMail($order));
+                $sent[] = $address;
+            } catch (\Throwable $e) {
+                Log::warning('bill_receipt.mail_failed', ['order' => $order->public_id, 'error' => $e->getMessage()]);
+            }
+        }
+        return $sent;
     }
 
     // ─── Gift Cards ───────────────────────────────────────────────────────────

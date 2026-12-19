@@ -11,6 +11,7 @@ import {
   Smartphone, Gift, Zap, TrendingUp, ShoppingBag,
   RefreshCw, Globe, MapPin, CalendarClock, Wifi, LayoutGrid, ListOrdered,
 } from 'lucide-react';
+import { Snowfall, festiveGreeting, festiveSubtitle } from '@/components/Festive';
 import { startTour } from '@/lib/tour';
 
 const TX_ICON: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; bg: string }> = {
@@ -61,7 +62,8 @@ export default function DashboardPage() {
     : ['virtual_number', 'utility'].includes(a.needs)));  // until the list loads, show only the usual live ones
 
   const hour = new Date().getHours();
-  const greeting = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+  const greeting = festiveGreeting() ?? (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
+  const subtitle = festiveSubtitle();
 
   return (
     <div className="space-y-8">
@@ -71,7 +73,7 @@ export default function DashboardPage() {
           <h1 className="font-display text-2xl sm:text-3xl font-bold text-ink-950">
             {greeting}, {user?.name?.split(' ')[0] ?? 'there'}
           </h1>
-          <p className="mt-1 text-sm text-ink-500">Here is your balance and recent activity.</p>
+          <p className="mt-1 text-sm text-ink-500">{subtitle ? <>{subtitle} Here is your balance and recent activity.</> : 'Here is your balance and recent activity.'}</p>
         </div>
         <button onClick={startTour} className="btn-outline shrink-0 text-sm">
           <MapPin className="h-4 w-4" /> Take a tour
@@ -82,6 +84,7 @@ export default function DashboardPage() {
       <div data-tour="wallet-card" className="relative overflow-hidden rounded-[2rem] bg-iris-600 text-white">
         <div className="absolute -right-10 -top-14 h-48 w-48 rounded-full bg-brand-300" aria-hidden />
         <div className="absolute right-28 -bottom-16 h-32 w-32 rounded-full bg-iris-400" aria-hidden />
+        <Snowfall count={18} />
         <div className="relative p-6 sm:p-8">
 
           <div className="relative flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between">

@@ -15,6 +15,7 @@ import { useLiveServices } from '@/hooks/useLiveServices';
 import { motion, useReducedMotion } from 'framer-motion';
 
 // The 3D scene lives in its own chunk so only the homepage downloads three.js.
+import { Snowfall } from '@/components/Festive';
 const Hero3D = lazy(() => import('@/components/site/Hero3D'));
 
 const SERVICES = [
@@ -71,6 +72,7 @@ export default function LandingPage() {
     <PublicLayout>
       {/* Hero */}
       <section className="relative overflow-hidden">
+        <Snowfall count={30} className="snow-soft" />
         <div className="site-container grid items-center gap-4 pt-8 pb-6 lg:grid-cols-[1fr_1.05fr] lg:pt-14 lg:pb-12">
           <div>
             <motion.span {...rise(0)} className="eyebrow">Virtual numbers · Proxies · Airtime</motion.span>
