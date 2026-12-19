@@ -339,3 +339,8 @@ html.dark :is([class*="bg-sun-"], [class*="bg-sky2-"], [class*="bg-blush-"], [cl
   .winter-row::-webkit-scrollbar { display: none; }
   .winter-row > * { flex: 0 0 78%; scroll-snap-align: start; }
 }
+
+/* Dark mode: selected chips (provider, amount, plan) become a light pill */
+html.dark .bg-ink-900.border-ink-900.text-white,
+html.dark .bg-ink-900.border-ink-900.text-white * { background-color: #f1f0ea; color: #11131a; border-color: #f1f0ea; }
+html.dark .bg-ink-900.border-ink-900.text-white * { background-color: transparent; }
