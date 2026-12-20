@@ -838,6 +838,10 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
 
   const sharedTotal  = Math.round(shrPrice  * MARKUP * days);
   const privateTotal = excPrice != null ? Math.round(excPrice * MARKUP * days) : Infinity;
+  const [wantPrivate, setWantPrivate] = useState(false);
+  const chosenPrivate = wantPrivate && excPrice != null;
+  const chosenPrice   = chosenPrivate ? (excPrice as number) : shrPrice;
+  const chosenTotal   = chosenPrivate ? privateTotal : sharedTotal;
 
   return (
     <div className="flex flex-col h-full min-h-0">
@@ -952,34 +956,34 @@ function AgentDetailPanel({ agent, walletMinor, onClose, onLeased }: {
 
       {/* Buy buttons */}
       <div className="p-4 border-t border-ink-100 dark:border-ink-800 space-y-2">
-        {walletMinor < sharedTotal && (
+        {walletMinor < chosenTotal && (
           <p className="text-xs text-rose-500 text-center">Insufficient wallet balance, top up first</p>
         )}
-        <div className="flex gap-2">
-          {excPrice != null ? (
-            <button
-              onClick={() => leaseMut.mutate({ priceCents: excPrice, exclusive: true })}
-              disabled={leaseMut.isPending || walletMinor < privateTotal}
-              className="flex-1 py-2.5 rounded-lg border-2 border-brand-400 text-brand-600 dark:text-brand-400 text-xs font-bold hover:bg-brand-50 dark:hover:bg-brand-900/20 transition disabled:opacity-40">
-              Private<br />{userPrice(excPrice, days)}
-            </button>
-          ) : (
-            <div className="flex-1 py-2.5 rounded-lg border-2 border-ink-200 dark:border-ink-700 text-ink-500 text-xs font-bold text-center opacity-50 flex items-center justify-center">
-              Private, N/A
-            </div>
-          )}
-          <button
-            onClick={() => leaseMut.mutate({ priceCents: shrPrice, exclusive: false })}
-            disabled={leaseMut.isPending || walletMinor < sharedTotal}
-            className="flex-1 py-2.5 rounded-lg bg-brand-500 hover:bg-brand-600 text-black text-xs font-bold transition disabled:opacity-40">
-            Shared<br />{userPrice(shrPrice, days)}
-          </button>
+        <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Proxy type">
+          {([
+            { key: true,  label: 'Private', note: 'Only you use it', price: excPrice },
+            { key: false, label: 'Shared',  note: 'Up to 3 users',   price: shrPrice },
+          ] as const).map((o) => {
+            const off = o.price == null;
+            const on = !off && wantPrivate === o.key;
+            return (
+              <button key={o.label} type="button" role="radio" aria-checked={on} disabled={off}
+                onClick={() => setWantPrivate(o.key)}
+                className={clsx('rounded-xl border-2 px-3 py-2.5 text-left transition disabled:opacity-40 disabled:cursor-not-allowed',
+                  on ? 'border-brand-500 bg-brand-50 dark:bg-brand-900/20' : 'border-ink-200 dark:border-ink-700 hover:border-ink-400')}>
+                <div className="flex items-center justify-between text-xs font-bold text-ink-950 dark:text-white">
+                  {o.label}<span>{off ? 'N/A' : userPrice(o.price as number, days)}</span>
+                </div>
+                <div className="text-[11px] text-ink-500 mt-0.5">{o.note}</div>
+              </button>
+            );
+          })}
         </div>
         <button
-          onClick={() => leaseMut.mutate({ priceCents: shrPrice, exclusive: false })}
-          disabled={leaseMut.isPending || walletMinor < sharedTotal}
+          onClick={() => leaseMut.mutate({ priceCents: chosenPrice, exclusive: chosenPrivate })}
+          disabled={leaseMut.isPending || walletMinor < chosenTotal}
           className="w-full py-3 rounded-lg bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold transition disabled:opacity-40">
-          {leaseMut.isPending ? 'Processing…' : `Buy Shared Proxy · ${userPrice(shrPrice, days)}`}
+          {leaseMut.isPending ? 'Processing…' : `Buy ${chosenPrivate ? 'private' : 'shared'} proxy · ${userPrice(chosenPrice, days)}`}
         </button>
       </div>
     </div>
