@@ -250,7 +250,14 @@ class FlutterwaveBillsService
             return $this->resolveUnknown($reference, 'HTTP '.$res->status());
         }
         if ($res->failed() || ($json['status'] ?? '') !== 'success') {
-            throw new RuntimeException($json['message'] ?? 'The biller declined this payment.');
+            $why = (string) ($json['message'] ?? 'The biller declined this payment.');
+            // Our Flutterwave balance is too low: tell the owner, not the customer.
+            if (preg_match('/insufficient|balance|fund/i', $why)) {
+                Log::channel('payments')->critical('flutterwave_bills.low_balance', ['reference' => $reference, 'amount' => $body['amount'], 'message' => $why]);
+                throw new RuntimeException('Flutterwave Bills failed: This amount cannot be paid right now. Your wallet has been refunded. Try a smaller amount or try again later.');
+            }
+            // Prefix lets the controller show the biller's own reason to the customer.
+            throw new RuntimeException('Flutterwave Bills failed: '.$why);
         }
 
         $data = $json['data'] ?? [];

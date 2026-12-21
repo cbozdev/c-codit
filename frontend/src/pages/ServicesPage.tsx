@@ -523,7 +523,7 @@ export default function ServicesPage() {
       const msg = (err as Error).message ?? 'Purchase failed.';
       if (msg.includes('Insufficient')) {
         toast.error('Insufficient wallet balance. Please top up first.');
-      } else if (msg.includes('available') || msg.includes('stock')) {
+      } else if (selected?.category !== 'utility' && (msg.includes('available') || msg.includes('stock'))) {
         toast.error('Not available for this selection. Try a different country or service.');
       } else {
         toast.error(msg);
