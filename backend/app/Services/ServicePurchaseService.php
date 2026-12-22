@@ -39,6 +39,9 @@ use RuntimeException;
  */
 class ServicePurchaseService
 {
+    /** Flat fee added to every electricity payment, in naira (shown to the customer before paying). */
+    public const ELECTRICITY_FEE_NGN = 100;
+
     public function __construct(
         private readonly WalletService $wallets,
         private readonly FiveSimService $fiveSim,
@@ -364,7 +367,14 @@ class ServicePurchaseService
             throw new \InvalidArgumentException('Minimum bill amount is ₦50.');
         }
 
-        $amountMinor = (int) round($amountNgn * 100);
+        // Electricity carries a flat service fee (Flutterwave charges us ₦100 per payment).
+        // The meter receives $amountNgn; the customer pays $amountNgn + fee.
+        $feeNgn = $service->code === 'utility_electricity' ? self::ELECTRICITY_FEE_NGN : 0;
+        if ($feeNgn > 0) {
+            $request['service_fee_ngn'] = $feeNgn;
+        }
+
+        $amountMinor = (int) round(($amountNgn + $feeNgn) * 100);
 
         $wallet = $this->wallets->getOrCreate($user);
 

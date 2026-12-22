@@ -1784,12 +1784,17 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
           const naira = Number(billAmount || 0);
           const rate  = service.ngn_per_usd;
           const noPlan = (isData && !dataPlan) || (isTV && !tvPlan);
-          const usd   = !noPlan && rate && naira > 0 ? naira / rate : null;
+          const fee   = naira > 0 ? (service.fee_ngn ?? 0) : 0;
+          const usd   = !noPlan && rate && naira > 0 ? (naira + fee) / rate : null;
           return (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-ink-100 bg-ink-50 p-4">
               <div className="text-sm text-ink-500">
                 You pay from your wallet
-                <div className="text-xs text-ink-500 mt-0.5">Delivered instantly via Flutterwave</div>
+                <div className="text-xs text-ink-500 mt-0.5">
+                  {fee > 0
+                    ? `₦${naira.toLocaleString()} + ₦${fee.toLocaleString()} service fee`
+                    : 'Delivered instantly via Flutterwave'}
+                </div>
               </div>
               <div className="text-right font-display text-2xl font-semibold text-ink-950">
                 {usd !== null ? '$' + usd.toFixed(2) : '-'}
@@ -1818,7 +1823,7 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
               ? `Subscribe · ₦${Number(billAmount || 0).toLocaleString()}`
             : isData || isTV
               ? 'Choose a plan to continue'
-            : `Pay ₦${Number(billAmount || 0).toLocaleString()}`}
+            : `Pay ₦${(Number(billAmount || 0) + (Number(billAmount || 0) > 0 ? (service.fee_ngn ?? 0) : 0)).toLocaleString()}`}
         </button>
       </div>
     </>

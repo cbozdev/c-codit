@@ -59,6 +59,8 @@ export type Service = {
   currency: string;
   /** Naira bills only: naira bought by one wallet dollar, after markup. */
   ngn_per_usd?: number;
+  /** Flat naira fee added on top of a bill (electricity). */
+  fee_ngn?: number;
 };
 
 export type ServiceOrder = {

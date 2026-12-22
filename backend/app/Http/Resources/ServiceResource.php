@@ -23,6 +23,9 @@ class ServiceResource extends JsonResource
                 // Bills are charged at face value (see ServicePurchaseService::purchaseUtilityBill).
                 return round(max(1.0, (float) config('services.platform.ngn_usd_rate', 1600)), 4);
             }),
+            // Flat naira fee added on top of the bill (electricity only).
+            'fee_ngn' => $this->when($this->category === 'utility', fn () =>
+                $this->code === 'utility_electricity' ? \App\Services\ServicePurchaseService::ELECTRICITY_FEE_NGN : 0),
         ];
     }
 }
