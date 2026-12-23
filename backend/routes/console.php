@@ -245,10 +245,17 @@ Schedule::call(fn () => \App\Support\Fx::refresh())
 
 // One-off: create the beneficiaries table (no shell access on the host to run migrations).
 Schedule::call(function () {
-    if (\Illuminate\Support\Facades\Schema::hasTable('beneficiaries')) return;
+    // The default log only keeps errors, so report through the payments log (keeps info).
+    $log = \Illuminate\Support\Facades\Log::channel('payments');
+    if (\Illuminate\Support\Facades\Schema::hasTable('beneficiaries')) {
+        if (\Illuminate\Support\Facades\Cache::add('beneficiaries:table_ready_logged', 1, 60 * 60 * 24 * 30)) {
+            $log->info('beneficiaries.table_ready');
+        }
+        return;
+    }
     \Illuminate\Support\Facades\Artisan::call('migrate', [
         '--path'  => 'database/migrations/2026_12_23_000001_create_beneficiaries_table.php',
         '--force' => true,
     ]);
-    \Illuminate\Support\Facades\Log::warning('beneficiaries.table_created', ['output' => trim(\Illuminate\Support\Facades\Artisan::output())]);
+    $log->info('beneficiaries.migrate', ['output' => trim(\Illuminate\Support\Facades\Artisan::output())]);
 })->everyMinute()->name('ensure-beneficiaries-table')->onOneServer()->withoutOverlapping();
