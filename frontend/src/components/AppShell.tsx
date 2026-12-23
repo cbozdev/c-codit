@@ -157,6 +157,7 @@ export default function AppShell() {
         </button>
         <div className="mt-2 flex items-center gap-2">
           <ThemeSwitch className="flex-1" />
+          <CurrencyToggle className="shrink-0" />
           <SoundToggle />
         </div>
         <div className="mt-2 flex items-center gap-2.5 rounded-2xl bg-ink-50 px-2.5 py-2">
@@ -185,7 +186,6 @@ export default function AppShell() {
         <div className="h-16 px-5 border-b border-ink-100 flex items-center justify-between">
           <Link to="/dashboard" aria-label="Dashboard"><Logo /></Link>
           <div className="flex items-center gap-0.5">
-            <CurrencyToggle className="mr-1" />
             <ThemeToggle />
             <NotificationBell align="left" />
           </div>
