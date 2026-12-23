@@ -96,7 +96,7 @@ class SmsActivateService implements SmsNumberProvider
         }
         if ($min === null) return null;
 
-        $rate = \App\Support\Fx::usdPerRub();
+        $rate = (float) config('services.platform.rub_usd_rate', 0.011);
         return Money::fromDecimal(sprintf('%.2F', $min * $rate), 'USD');
     }
 
@@ -117,7 +117,7 @@ class SmsActivateService implements SmsNumberProvider
             return [];
         }
 
-        $rate    = \App\Support\Fx::usdPerRub();
+        $rate    = (float) config('services.platform.rub_usd_rate', 0.011);
         $results = [];
 
         foreach ($data as $countryId => $services) {

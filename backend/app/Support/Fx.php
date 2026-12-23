@@ -17,7 +17,6 @@ use Illuminate\Support\Facades\Log;
  *
  *  - Top-ups (local money in, dollars credited): the highest rate seen, plus the margin.
  *  - Naira bills (dollars out, naira paid to the biller): the lowest rate seen, minus the margin.
- *  - Provider costs priced in rubles: the dearest dollar cost, plus the margin.
  *
  * If no live rate has ever been fetched, the configured fallback rates are used.
  */
