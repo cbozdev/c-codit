@@ -42,6 +42,23 @@ class ServicePurchaseService
     /** Flat fee added to every electricity payment, in naira (shown to the customer before paying). */
     public const ELECTRICITY_FEE_NGN = 100;
 
+    /**
+     * Flat naira fee added on top of each bill. Flutterwave charges us about ₦100 per
+     * bill payment (₦15 comes back as commission), so every bill type carries a fee.
+     */
+    public const BILL_FEES_NGN = [
+        'utility_electricity' => self::ELECTRICITY_FEE_NGN,
+        'utility_airtime_ng'  => 50,
+        'utility_data_ng'     => 50,
+        'utility_dstv'        => 100,
+        'utility_startimes'   => 100,
+    ];
+
+    public static function billFeeNgn(string $code): int
+    {
+        return self::BILL_FEES_NGN[$code] ?? 0;
+    }
+
     public function __construct(
         private readonly WalletService $wallets,
         private readonly FiveSimService $fiveSim,
@@ -367,9 +384,9 @@ class ServicePurchaseService
             throw new \InvalidArgumentException('Minimum bill amount is ₦50.');
         }
 
-        // Electricity carries a flat service fee (Flutterwave charges us ₦100 per payment).
+        // Every bill carries a flat service fee (Flutterwave charges us ₦100 per payment).
         // The meter receives $amountNgn; the customer pays $amountNgn + fee.
-        $feeNgn = $service->code === 'utility_electricity' ? self::ELECTRICITY_FEE_NGN : 0;
+        $feeNgn = self::billFeeNgn((string) $service->code);
         if ($feeNgn > 0) {
             $request['service_fee_ngn'] = $feeNgn;
         }
