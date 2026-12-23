@@ -9,7 +9,7 @@ import {
   Smartphone, Globe, CreditCard, Receipt, Phone,
   RefreshCw, Copy, Search, ChevronDown, ChevronUp,
   CheckCircle2, Clock, XCircle, Gift, Wifi, QrCode, ExternalLink,
-  TrendingUp, Users, Server, ArrowRight, ArrowLeft,
+  TrendingUp, Users, Server, ArrowRight, ArrowLeft, Bookmark, X,
 } from 'lucide-react';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDate, formatMoney } from '@/lib/format';
@@ -259,6 +259,7 @@ const UTILITY_NETWORKS: Record<string, string[]> = {
 };
 
 type DataPlan = { item_code: string; biller_code: string; name: string; amount: number };
+type Beneficiary = { id: number; kind: string; value: string; label: string | null; network: string | null; meter_type: string | null; service_code: string | null; last_used_at: string | null };
 
 // Icons per category
 const CAT_ICONS: Record<string, React.ComponentType<{ className?: string }>> = {
@@ -367,6 +368,8 @@ export default function ServicesPage() {
   const [tvBillerCode, setTvBillerCode]   = useState('');
   const [meterType, setMeterType]         = useState<'prepaid'|'postpaid'>('prepaid');
   const [receiptEmail, setReceiptEmail]   = useState('');
+  const [saveBeneficiary, setSaveBeneficiary] = useState(true);
+  const [beneficiaryLabel, setBeneficiaryLabel] = useState('');
   const [esimPackageId, setEsimPackageId]   = useState('');
   const [smmServiceId, setSmmServiceId]     = useState<number | null>(null);
   const [smmLink, setSmmLink]               = useState('');
@@ -468,6 +471,10 @@ export default function ServicesPage() {
         if (dataBillerCode) baseData.biller_code = dataBillerCode;
         if (tvPlan) { baseData.plan_code = tvPlan; baseData.biller_code = tvBillerCode; }
         if (selected.code === 'utility_electricity') baseData.meter_type = meterType;
+        if (saveBeneficiary) {
+          baseData.save_beneficiary = true;
+          if (beneficiaryLabel) baseData.beneficiary_label = beneficiaryLabel.slice(0, 80);
+        }
         if (receiptEmail.trim()) baseData.receipt_email = receiptEmail.trim();
       } else if (selected.category === 'giftcard') {
         baseData.denomination = denomination;
@@ -518,6 +525,7 @@ export default function ServicesPage() {
       if (order.status !== 'provisioning' && order.status !== 'failed') celebrate('order');
       qc.invalidateQueries({ queryKey: ['orders'] });
       qc.invalidateQueries({ queryKey: ['wallet'] });
+      if (selected?.category === 'utility') qc.invalidateQueries({ queryKey: ['beneficiaries'] });
     },
     onError(err) {
       const msg = (err as Error).message ?? 'Purchase failed.';
@@ -637,6 +645,9 @@ export default function ServicesPage() {
           setMeterType={setMeterType}
           receiptEmail={receiptEmail}
           setReceiptEmail={setReceiptEmail}
+          saveBeneficiary={saveBeneficiary}
+          setSaveBeneficiary={setSaveBeneficiary}
+          setBeneficiaryLabel={setBeneficiaryLabel}
           onPurchase={() => purchase.mutate()}
           isPending={purchase.isPending}
         />
@@ -1483,7 +1494,7 @@ function GiftCardForm({ country, setCountry, setProductId, product, setProduct, 
 
 // ─── Utility Bill Form ────────────────────────────────────────────────────────
 
-function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, phoneNumber, setPhoneNumber, meterNumber, setMeterNumber, smartcardNumber, setSmartcardNumber, dataPlan, setDataPlan, setDataBillerCode, tvPlan, setTvPlan, setTvBillerCode, meterType, setMeterType, receiptEmail, setReceiptEmail, onPurchase, isPending }: {
+function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, phoneNumber, setPhoneNumber, meterNumber, setMeterNumber, smartcardNumber, setSmartcardNumber, dataPlan, setDataPlan, setDataBillerCode, tvPlan, setTvPlan, setTvBillerCode, meterType, setMeterType, receiptEmail, setReceiptEmail, saveBeneficiary, setSaveBeneficiary, setBeneficiaryLabel, onPurchase, isPending }: {
   service: Service;
   billAmount: string; setBillAmount: (v: string) => void;
   network: string; setNetwork: (v: string) => void;
@@ -1496,6 +1507,8 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
   setTvBillerCode: (v: string) => void;
   meterType: 'prepaid'|'postpaid'; setMeterType: (v: 'prepaid'|'postpaid') => void;
   receiptEmail: string; setReceiptEmail: (v: string) => void;
+  saveBeneficiary: boolean; setSaveBeneficiary: (v: boolean) => void;
+  setBeneficiaryLabel: (v: string) => void;
   onPurchase: () => void; isPending: boolean;
 }) {
   const accountEmail = useAuth((st) => st.user?.email ?? null);
@@ -1526,6 +1539,42 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
     staleTime: 10 * 60 * 1000,
   });
   const tvPlans = tvPlansQuery.data ?? [];
+
+  // Saved beneficiaries for this kind of bill.
+  const qc = useQueryClient();
+  const beneficiaryKind = isAirtime ? 'airtime' : isData ? 'data' : isElectricity ? 'electricity' : isTV ? 'tv' : null;
+  const beneficiariesQuery = useQuery({
+    queryKey: ['beneficiaries', beneficiaryKind],
+    queryFn:  () => apiCall<Beneficiary[]>({ url: '/beneficiaries', params: { kind: beneficiaryKind } }),
+    enabled:  !!beneficiaryKind,
+    staleTime: 60 * 1000,
+  });
+  // TV beneficiaries are shared by DSTV/GOtv/Showmax and StarTimes; show only this service's ones.
+  const beneficiaries = (beneficiariesQuery.data ?? []).filter((b) => !isTV || !b.service_code || b.service_code === service.code);
+  const removeBeneficiary = useMutation({
+    mutationFn: (id: number) => apiCall({ method: 'DELETE', url: `/beneficiaries/${id}` }),
+    onSuccess: () => { toast.success('Removed from saved'); qc.invalidateQueries({ queryKey: ['beneficiaries'] }); },
+    onError: () => toast.error('Could not remove it. Please try again.'),
+  });
+
+  // The verified account name is saved with the number, so the chip shows who it belongs to.
+  useEffect(() => { setBeneficiaryLabel(meterCustomer ?? smartcardCustomer ?? ''); }, [meterCustomer, smartcardCustomer, setBeneficiaryLabel]);
+
+  function pickBeneficiary(b: Beneficiary) {
+    if (b.network && networks.includes(b.network) && b.network !== network) setNetwork(b.network);
+    if (isElectricity) {
+      if (b.meter_type === 'prepaid' || b.meter_type === 'postpaid') setMeterType(b.meter_type);
+      setMeterNumber(b.value);
+      setMeterCustomer(null);
+    } else if (isTV) {
+      setSmartcardNumber(b.value);
+      setSmartcardCustomer(null);
+    } else {
+      setPhoneNumber(b.value);
+    }
+  }
+
+  const currentNumber = isElectricity ? meterNumber : isTV ? smartcardNumber : phoneNumber;
 
   async function validateMeter() {
     if (!meterNumber || !network) return;
@@ -1600,6 +1649,42 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
         <Receipt className="h-4 w-4 text-brand-600" /> {service.name}
       </h3>
       <div className="space-y-4">
+
+        {/* Saved beneficiaries */}
+        {beneficiaries.length > 0 && (
+          <div>
+            <label className="label flex items-center gap-1.5"><Bookmark className="h-3.5 w-3.5" /> Saved</label>
+            <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
+              {beneficiaries.map((b) => {
+                const active = b.value === currentNumber;
+                return (
+                  <div key={b.id}
+                    className={clsx(
+                      'shrink-0 flex items-center rounded-xl border text-left transition',
+                      active
+                        ? 'border-brand-500 bg-brand-50 dark:bg-brand-950/30'
+                        : 'border-ink-200 hover:border-ink-400 dark:border-ink-700',
+                    )}>
+                    <button type="button" onClick={() => pickBeneficiary(b)} className="pl-3 pr-1 py-2 text-left">
+                      <div className="text-sm font-medium text-ink-900 dark:text-white max-w-[11rem] truncate">
+                        {b.label || b.value}
+                      </div>
+                      <div className="text-xs text-ink-500 dark:text-ink-400">
+                        {[b.label ? b.value : null, b.network, isElectricity && b.meter_type ? b.meter_type : null].filter(Boolean).join(' · ')}
+                      </div>
+                    </button>
+                    <button type="button" aria-label={`Remove ${b.label || b.value}`}
+                      onClick={() => removeBeneficiary.mutate(b.id)}
+                      disabled={removeBeneficiary.isPending}
+                      className="p-2 text-ink-400 hover:text-rose-600">
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* Network selector */}
         {networks.length > 0 && (
@@ -1803,6 +1888,14 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
             </div>
           );
         })()}
+
+        {beneficiaryKind && (
+          <label className="flex items-center gap-2 text-sm text-ink-600 dark:text-ink-300 cursor-pointer select-none">
+            <input type="checkbox" className="h-4 w-4 rounded accent-brand-600"
+              checked={saveBeneficiary} onChange={(e) => setSaveBeneficiary(e.target.checked)} />
+            Save this {isElectricity ? 'meter' : isTV ? 'smartcard' : 'number'} for next time
+          </label>
+        )}
 
         <div>
           <label className="label" htmlFor="receipt-email">

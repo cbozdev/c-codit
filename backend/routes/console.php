@@ -242,3 +242,13 @@ Schedule::call(function () {
 // Exchange rates: refresh hourly so top-ups, bills and ruble-priced costs follow the market.
 Schedule::call(fn () => \App\Support\Fx::refresh())
     ->hourly()->name('fx-refresh')->onOneServer()->withoutOverlapping();
+
+// One-off: create the beneficiaries table (no shell access on the host to run migrations).
+Schedule::call(function () {
+    if (\Illuminate\Support\Facades\Schema::hasTable('beneficiaries')) return;
+    \Illuminate\Support\Facades\Artisan::call('migrate', [
+        '--path'  => 'database/migrations/2026_12_23_000001_create_beneficiaries_table.php',
+        '--force' => true,
+    ]);
+    \Illuminate\Support\Facades\Log::warning('beneficiaries.table_created', ['output' => trim(\Illuminate\Support\Facades\Artisan::output())]);
+})->everyMinute()->name('ensure-beneficiaries-table')->onOneServer()->withoutOverlapping();

@@ -60,6 +60,8 @@ class ServiceController extends Controller
             'reloadly_product_id'  => ['nullable', 'integer', 'min:1'],
             'recipient_email'      => ['nullable', 'email', 'max:150'],
             'receipt_email'        => ['nullable', 'email:rfc', 'max:150'],
+            'save_beneficiary'     => ['nullable', 'boolean'],
+            'beneficiary_label'    => ['nullable', 'string', 'max:80'],
             // eSIM fields
             'package_id'      => ['nullable', 'string', 'max:120'],
             // SMM fields
@@ -78,7 +80,7 @@ class ServiceController extends Controller
             $order = $this->purchases->purchase(
                 user: $request->user(),
                 service: $service,
-                request: $request->except(['service_code']),
+                request: $request->except(['service_code', 'save_beneficiary', 'beneficiary_label']),
                 idempotencyKey: $idempotencyKey,
             );
         } catch (ServiceUnavailableException $e) {
@@ -113,6 +115,10 @@ class ServiceController extends Controller
                 'user'    => $request->user()->id,
             ]);
             return ApiResponse::fail('Service is temporarily unavailable. Please try again.', null, 503);
+        }
+
+        if ($request->boolean('save_beneficiary')) {
+            \App\Models\Beneficiary::rememberFromOrder($request->user(), $order, (string) $service->code, $request->input('beneficiary_label'));
         }
 
         $order->loadMissing('service');

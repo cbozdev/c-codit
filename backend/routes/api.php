@@ -106,6 +106,10 @@ Route::prefix('v1')->group(function () {
             Route::post('/fivesim/operators',             [FiveSimController::class, 'getOperators']);
         });
 
+        // Saved bill beneficiaries (phone, meter and smartcard numbers)
+        Route::get('/beneficiaries',          [\App\Http\Controllers\Api\V1\BeneficiaryController::class, 'index']);
+        Route::delete('/beneficiaries/{id}',  [\App\Http\Controllers\Api\V1\BeneficiaryController::class, 'destroy'])->whereNumber('id');
+
         // Order actions — cancel & fetch SMS code
         Route::post('/orders/{id}/cancel',      [ServiceController::class, 'cancel']);
         Route::post('/orders/{id}/email-receipt', [ServiceController::class, 'emailReceipt'])->middleware('throttle:5,10');
