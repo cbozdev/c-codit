@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiCall } from '@/lib/api';
 import { useAppSettings } from '@/components/Logo';
-import { formatMoney, formatDate } from '@/lib/format';
+import { formatMoneyExact, formatDate } from '@/lib/format';
 import type { Paginated, Transaction } from '@/types/api';
 import {
   Activity, Users, AlertTriangle, TrendingUp, Search,
@@ -126,8 +126,8 @@ function MetricsTab() {
       <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <MetricCard label="Success / 24 h"  value={d?.transactions_success_24h ?? '…'} color="green" />
         <MetricCard label="Failed / 24 h"   value={d?.transactions_failed_24h  ?? '…'} color="red" />
-        <MetricCard label="GMV today"        value={d ? formatMoney(d.gmv_today_minor) : '…'} />
-        <MetricCard label="Funding today"    value={d ? formatMoney(d.wallet_funding_today_minor) : '…'} />
+        <MetricCard label="GMV today"        value={d ? formatMoneyExact(d.gmv_today_minor) : '…'} />
+        <MetricCard label="Funding today"    value={d ? formatMoneyExact(d.wallet_funding_today_minor) : '…'} />
       </div>
       {metrics.dataUpdatedAt > 0 && (
         <p className="text-xs text-ink-500">
@@ -219,7 +219,7 @@ function UsersTab() {
                     <td className="px-4 py-3 text-ink-600 text-xs">{u.email}</td>
                     <td className="px-4 py-3 font-mono text-sm">
                       <span className={u.wallet_frozen ? 'text-rose-600' : 'text-ink-900'}>
-                        {formatMoney(u.balance_minor)}
+                        {formatMoneyExact(u.balance_minor)}
                       </span>
                       {u.wallet_frozen && <span className="ml-1 text-xs text-rose-500"></span>}
                     </td>
@@ -384,7 +384,7 @@ function WalletAdjustModal({ user, onClose, onDone }: { user: AdminUser; onClose
     <Modal onClose={onClose}>
       <h3 className="font-semibold text-lg">Adjust wallet · {user.name}</h3>
       <p className="text-sm text-ink-600 mt-1">
-        Current balance: <span className="font-semibold">{formatMoney(user.balance_minor)}</span>
+        Current balance: <span className="font-semibold">{formatMoneyExact(user.balance_minor)}</span>
       </p>
 
       <div className="mt-5 space-y-4">
@@ -434,7 +434,7 @@ function WalletAdjustModal({ user, onClose, onDone }: { user: AdminUser; onClose
         {num > 0 && (
           <div className={`rounded-lg px-4 py-3 text-sm ${direction === 'credit' ? 'bg-brand-50 text-brand-800' : 'bg-rose-50 text-rose-800'}`}>
             New balance will be: <strong>
-              {formatMoney(direction === 'credit'
+              {formatMoneyExact(direction === 'credit'
                 ? user.balance_minor + Math.round(num * 100)
                 : user.balance_minor - Math.round(num * 100)
               )}
@@ -469,7 +469,7 @@ function UserTxModal({ user, onClose }: { user: AdminUser; onClose: () => void }
       <div className="flex items-center justify-between mb-4">
         <div>
           <h3 className="font-semibold text-lg">{user.name}</h3>
-          <p className="text-sm text-ink-500">{user.email} · {formatMoney(user.balance_minor)} balance</p>
+          <p className="text-sm text-ink-500">{user.email} · {formatMoneyExact(user.balance_minor)} balance</p>
         </div>
       </div>
 
@@ -496,7 +496,7 @@ function UserTxModal({ user, onClose }: { user: AdminUser; onClose: () => void }
                     <td className="px-3 py-2 text-ink-600 capitalize">{tx.type.replace('_', ' ')}</td>
                     <td className="px-3 py-2 font-mono">
                       <span className={isCredit ? 'text-brand-700' : 'text-ink-900'}>
-                        {isCredit ? '+' : '−'}{formatMoney(tx.amount_minor, tx.currency)}
+                        {isCredit ? '+' : '−'}{formatMoneyExact(tx.amount_minor, tx.currency)}
                       </span>
                     </td>
                     <td className="px-3 py-2"><StatusBadge status={tx.status} /></td>
@@ -601,7 +601,7 @@ function TransactionsTab() {
                     <td className="px-4 py-3 text-ink-600 capitalize">{tx.type.replace('_', ' ')}</td>
                     <td className="px-4 py-3 font-mono">
                       <span className={isCredit ? 'text-brand-700' : 'text-ink-900'}>
-                        {isCredit ? '+' : '−'}{formatMoney(tx.amount_minor, tx.currency)}
+                        {isCredit ? '+' : '−'}{formatMoneyExact(tx.amount_minor, tx.currency)}
                       </span>
                     </td>
                     <td className="px-4 py-3"><StatusBadge status={tx.status} /></td>
@@ -649,7 +649,7 @@ function TransactionsTab() {
             <div className="rounded-lg bg-ink-50 border border-ink-100 p-3 text-sm space-y-1">
               <div className="font-mono text-xs text-ink-500">{refundTarget.reference}</div>
               <div className="font-medium">{refundTarget.user_name} · {refundTarget.user_email}</div>
-              <div className="text-rose-600 font-semibold">{formatMoney(refundTarget.amount_minor, refundTarget.currency)}</div>
+              <div className="text-rose-600 font-semibold">{formatMoneyExact(refundTarget.amount_minor, refundTarget.currency)}</div>
             </div>
             <div>
               <label className="block text-sm font-medium text-ink-700 mb-1">Reason (optional)</label>
@@ -1273,7 +1273,7 @@ function ProfitTab() {
 
   const s = data?.summary;
 
-  function money(minor: number) { return formatMoney(minor); }
+  function money(minor: number) { return formatMoneyExact(minor); }
   function pct(n: number) { return n.toFixed(1) + '%'; }
 
   const categoryLabel: Record<string, string> = {
@@ -1627,7 +1627,7 @@ function ReferralsTab() {
 
       <div className="grid sm:grid-cols-2 gap-4">
         <MetricCard icon={Users} label="Total referrals" value={data?.total ?? '…'} />
-        <MetricCard icon={Gift} label="Commission paid" value={data ? formatMoney((data.total ?? 0) * 100) : '…'} color="green" />
+        <MetricCard icon={Gift} label="Commission paid" value={data ? formatMoneyExact((data.total ?? 0) * 100) : '…'} color="green" />
       </div>
 
       <div>
@@ -1656,7 +1656,7 @@ function ReferralsTab() {
                   <td className="px-4 py-3 font-mono text-sm font-semibold tracking-widest">{r.code}</td>
                   <td className="px-4 py-3 font-semibold">{r.total_referrals}</td>
                   <td className="px-4 py-3 text-brand-700 dark:text-brand-400 font-mono font-medium">
-                    {formatMoney(r.total_referrals * 100)}
+                    {formatMoneyExact(r.total_referrals * 100)}
                   </td>
                 </tr>
               ))}
@@ -1701,16 +1701,16 @@ function AnalyticsTab() {
           <div className="space-y-2">
             <div>
               <div className="text-xs text-ink-500 mb-0.5">Revenue (GMV)</div>
-              <div className="text-xl font-semibold text-ink-900 dark:text-white">{formatMoney(stats.revenue_minor)}</div>
+              <div className="text-xl font-semibold text-ink-900 dark:text-white">{formatMoneyExact(stats.revenue_minor)}</div>
             </div>
             <div className="grid grid-cols-2 gap-2 pt-2 border-t border-ink-100 dark:border-ink-800">
               <div>
                 <div className="text-xs text-ink-500">Profit</div>
-                <div className="text-sm font-semibold text-brand-700 dark:text-brand-400">{formatMoney(stats.profit_minor)}</div>
+                <div className="text-sm font-semibold text-brand-700 dark:text-brand-400">{formatMoneyExact(stats.profit_minor)}</div>
               </div>
               <div>
                 <div className="text-xs text-ink-500">Deposits</div>
-                <div className="text-sm font-semibold text-ink-700 dark:text-ink-300">{formatMoney(stats.funding_minor)}</div>
+                <div className="text-sm font-semibold text-ink-700 dark:text-ink-300">{formatMoneyExact(stats.funding_minor)}</div>
               </div>
             </div>
             <div className="text-xs text-ink-500">{stats.orders} completed orders</div>
@@ -1785,7 +1785,7 @@ function AnalyticsTab() {
                   <td className="px-4 py-3 text-ink-500 text-xs">{s.email}</td>
                   <td className="px-4 py-3 text-ink-700 dark:text-ink-300">{s.orders}</td>
                   <td className="px-4 py-3 font-mono font-semibold text-brand-700 dark:text-brand-400">
-                    {formatMoney(s.total_spent_minor)}
+                    {formatMoneyExact(s.total_spent_minor)}
                   </td>
                 </tr>
               ))}

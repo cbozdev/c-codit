@@ -1,4 +1,27 @@
+import { useCurrency } from '@/context/currency';
+
+function naira(amountNgn: number): string {
+  // Whole naira for normal amounts; kobo only for tiny per-unit prices.
+  const digits = Math.abs(amountNgn) < 100 ? 2 : 0;
+  return '₦' + amountNgn.toLocaleString('en-NG', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+}
+
+/** Wallet amount in minor units. Dollars are shown in naira when the ₦ switch is on. */
 export function formatMoney(minor: number, currency = 'USD'): string {
+  const { display, ngnPerUsd } = useCurrency.getState();
+  if (currency === 'USD' && display === 'NGN' && ngnPerUsd) return naira((minor / 100) * ngnPerUsd);
+  return formatMoneyExact(minor, currency);
+}
+
+/** A dollar price (decimal, e.g. 0.35). Follows the ₦/$ switch like formatMoney. */
+export function formatUsd(usd: number, digits = 2): string {
+  const { display, ngnPerUsd } = useCurrency.getState();
+  if (display === 'NGN' && ngnPerUsd) return naira(usd * ngnPerUsd);
+  return '$' + usd.toFixed(digits);
+}
+
+/** Always in the stored currency, ignoring the switch (admin screens, ledgers). */
+export function formatMoneyExact(minor: number, currency = 'USD'): string {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency,

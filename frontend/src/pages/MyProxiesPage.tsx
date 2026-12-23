@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiCall } from '@/lib/api';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, formatUsd } from '@/lib/format';
 import { formatDate } from '@/lib/format';
 import type {
   ProxySubscription, ProxyTrialStatus, Wallet,
@@ -101,7 +101,7 @@ function calcPrice(connection: string, protocol: string, days: number, speedUpgr
 }
 
 function fmt(minor: number): string {
-  return '$' + (minor / 100).toFixed(2);
+  return formatMoney(minor);
 }
 
 function ConfigGroup({ label, children }: { label: string; children: React.ReactNode }) {
@@ -735,7 +735,7 @@ const BM_COUNTRIES = [
 const MAIN_CCS = ['US', 'GB', 'AE', 'CA', 'IT', 'CN'];
 
 function userPrice(cents: number, days: number): string {
-  return '$' + ((cents * MARKUP * days) / 100).toFixed(2);
+  return formatUsd((cents * MARKUP * days) / 100);
 }
 
 function getActivity(a: BmAgent): number | undefined {
@@ -1194,7 +1194,7 @@ function AgentBrowser({ walletMinor, onLeased, onQuickOrder }: {
                       </td>
                       {/* Shared price with markup */}
                       <td className="px-3 py-2.5 text-right font-semibold text-emerald-600 dark:text-emerald-400">
-                        ${((a.priceShrC * MARKUP) / 100).toFixed(2)}
+                        {formatUsd((a.priceShrC * MARKUP) / 100)}
                       </td>
                     </tr>
                   ))}

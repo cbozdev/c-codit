@@ -12,7 +12,7 @@ import {
   TrendingUp, Users, Server, ArrowRight, ArrowLeft, Bookmark, X,
 } from 'lucide-react';
 import { StatusBadge } from '@/components/StatusBadge';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate, formatMoney, formatUsd } from '@/lib/format';
 import { clsx } from 'clsx';
 import { celebrate } from '@/lib/celebrate';
 
@@ -1034,8 +1034,8 @@ function VirtualNumberForm({
                   </span>
                   <span className="text-xs text-ink-500 dark:text-ink-500">
                     {isLtr
-                      ? (s.ltr_prices?.[ltrDuration] != null ? `$${s.ltr_prices[ltrDuration].toFixed(2)}` : '–')
-                      : s.price_usd != null ? `$${s.price_usd.toFixed(2)}` : '–'}
+                      ? (s.ltr_prices?.[ltrDuration] != null ? formatUsd(s.ltr_prices[ltrDuration]) : '–')
+                      : s.price_usd != null ? formatUsd(s.price_usd) : '–'}
                   </span>
                 </button>
               ))
@@ -1114,7 +1114,7 @@ function VirtualNumberForm({
                     : 'border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-400 hover:border-brand-300')}>
                 <span>{flagOf(p.code)}</span>
                 <span className="font-medium">{countryName(p.code)} · {p.days} days</span>
-                <span className="ml-auto font-semibold">${p.price_usd.toFixed(2)}</span>
+                <span className="ml-auto font-semibold">{formatUsd(p.price_usd)}</span>
               </button>
             ))}
           </div>
@@ -1140,8 +1140,8 @@ function VirtualNumberForm({
                   <span className="font-medium">United States</span>
                   <span className="ml-auto text-xs">
                     {isLtr
-                      ? (selectedPvaItem.ltr_prices?.[ltrDuration] != null ? `$${selectedPvaItem.ltr_prices[ltrDuration].toFixed(2)}` : '–')
-                      : (selectedPvaItem.price_usd != null ? `$${selectedPvaItem.price_usd.toFixed(2)}` : '–')}
+                      ? (selectedPvaItem.ltr_prices?.[ltrDuration] != null ? formatUsd(selectedPvaItem.ltr_prices[ltrDuration]) : '–')
+                      : (selectedPvaItem.price_usd != null ? formatUsd(selectedPvaItem.price_usd) : '–')}
                   </span>
                 </button>
                 {pvaHasUk && (
@@ -1154,8 +1154,8 @@ function VirtualNumberForm({
                     <span className="font-medium">United Kingdom</span>
                     <span className="ml-auto text-xs">
                       {isLtr
-                        ? (selectedPvaItem.uk_ltr_prices?.[ltrDuration] != null ? `$${selectedPvaItem.uk_ltr_prices[ltrDuration].toFixed(2)}` : '–')
-                        : `$${selectedPvaItem.uk_price_usd!.toFixed(2)}`}
+                        ? (selectedPvaItem.uk_ltr_prices?.[ltrDuration] != null ? formatUsd(selectedPvaItem.uk_ltr_prices[ltrDuration]) : '–')
+                        : formatUsd(selectedPvaItem.uk_price_usd!)}
                     </span>
                   </button>
                 )}
@@ -1164,7 +1164,7 @@ function VirtualNumberForm({
                 <div className="mt-2 flex items-center gap-3 p-3 rounded-lg bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300 text-sm">
                   <span>{pvaCountry === 'GB' ? '🇬🇧' : '🇺🇸'}</span>
                   <span className="font-medium">{pvaCountry === 'GB' ? 'United Kingdom' : 'United States'} · {ltrDuration} days</span>
-                  <span className="ml-auto font-semibold">${(ltrPrice as number).toFixed(2)}</span>
+                  <span className="ml-auto font-semibold">{formatUsd(ltrPrice as number)}</span>
                 </div>
               )}
             </>
@@ -1188,7 +1188,7 @@ function VirtualNumberForm({
                         : 'border-ink-200 dark:border-ink-700 text-ink-600 dark:text-ink-400 hover:border-brand-300')}>
                     <span>{flagOf(c.code)}</span>
                     <span className="font-medium truncate">{countryName(c.code)}</span>
-                    <span className="ml-auto text-xs">${c.price_usd.toFixed(2)}</span>
+                    <span className="ml-auto text-xs">{formatUsd(c.price_usd)}</span>
                   </button>
                 ))}
               </div>
@@ -1245,7 +1245,7 @@ function VirtualNumberForm({
                         'px-3 py-2 text-right font-medium',
                         country === row.country_code ? 'text-brand-600 dark:text-brand-400' : 'dark:text-ink-200',
                       )}>
-                        ${row.price_usd.toFixed(4)}
+                        {formatUsd(row.price_usd, 4)}
                       </td>
                     </tr>
                   ))}
@@ -1280,7 +1280,7 @@ function VirtualNumberForm({
         <div className="mt-3 flex items-center gap-2 text-sm p-3 rounded-lg bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-800 text-brand-700 dark:text-brand-300">
           <CheckCircle2 className="h-4 w-4 shrink-0" />
           <span>
-            Selected: <strong>{selectedRow.flag} {selectedRow.country_label}</strong> · ${selectedRow.price_usd.toFixed(4)} per number
+            Selected: <strong>{selectedRow.flag} {selectedRow.country_label}</strong> · {formatUsd(selectedRow.price_usd, 4)} per number
           </span>
         </div>
       ) : !isPvaDeals && rows.length > 0 ? (
@@ -1300,11 +1300,11 @@ function VirtualNumberForm({
             Getting your number…
           </span>
         ) : isAllSvc
-          ? (allSvcPlan ? `Buy ${countryName(allSvcPlan.code)} all-services number · $${allSvcPlan.price_usd.toFixed(2)}` : 'Loading…')
+          ? (allSvcPlan ? `Buy ${countryName(allSvcPlan.code)} all-services number · ${formatUsd(allSvcPlan.price_usd)}` : 'Loading…')
           : isLtr
-            ? (selectedPvaItem && ltrPrice != null ? `Buy ${pvaCountry === 'GB' ? 'UK' : 'US'} number · ${ltrDuration} days · $${(ltrPrice as number).toFixed(2)}` : 'Select a service above')
+            ? (selectedPvaItem && ltrPrice != null ? `Buy ${pvaCountry === 'GB' ? 'UK' : 'US'} number · ${ltrDuration} days · ${formatUsd(ltrPrice as number)}` : 'Select a service above')
             : isPvaDeals
-              ? (selectedPvaItem && pvaStrPrice != null ? `Buy ${pvaCountry === 'GB' ? 'UK' : pvaCountry === 'US' ? 'US' : countryName(pvaCountry)} number · $${pvaStrPrice.toFixed(2)}` : 'Select a service above')
+              ? (selectedPvaItem && pvaStrPrice != null ? `Buy ${pvaCountry === 'GB' ? 'UK' : pvaCountry === 'US' ? 'US' : countryName(pvaCountry)} number · ${formatUsd(pvaStrPrice)}` : 'Select a service above')
               : country && selectedRow
                 ? `Buy number in ${selectedRow.country_label}`
                 : 'Select a country above'}
@@ -1359,7 +1359,7 @@ function GiftCardForm({ country, setCountry, setProductId, product, setProduct, 
       : GIFT_DENOMINATIONS.filter((d) => d >= product.min_amount && d <= product.max_amount)
     : [];
 
-  const total = denomination > 0 ? `$${denomination.toFixed(2)}` : '–';
+  const total = denomination > 0 ? formatUsd(denomination) : '–';
 
   function selectProduct(p: GiftCardProduct) {
     setProductId(p.product_id);
@@ -1883,7 +1883,7 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
                 </div>
               </div>
               <div className="text-right font-display text-2xl font-semibold text-ink-950">
-                {usd !== null ? '$' + usd.toFixed(2) : '-'}
+                {usd !== null ? formatUsd(usd) : '-'}
               </div>
             </div>
           );
@@ -2041,7 +2041,7 @@ function EsimForm({ service, packageId, setPackageId, onPurchase, isPending }: {
                 'text-base font-bold tabular-nums',
                 packageId === pkg.package_id ? 'text-brand-600 dark:text-brand-400' : 'text-ink-900 dark:text-white',
               )}>
-                ${pkg.price.toFixed(2)}
+                {formatUsd(pkg.price)}
               </div>
             </button>
           ))}
@@ -2053,7 +2053,7 @@ function EsimForm({ service, packageId, setPackageId, onPurchase, isPending }: {
           <CheckCircle2 className="h-4 w-4 text-brand-500 shrink-0" />
           <span>
             <strong className="dark:text-white">{selected.data ?? selected.title}</strong>
-            {' '}for {selected.days} days · <strong className="dark:text-white">${selected.price.toFixed(2)}</strong> from your wallet
+            {' '}for {selected.days} days · <strong className="dark:text-white">{formatUsd(selected.price)}</strong> from your wallet
           </span>
         </div>
       )}
@@ -2072,7 +2072,7 @@ function EsimForm({ service, packageId, setPackageId, onPurchase, isPending }: {
             Activating eSIM…
           </span>
         ) : selected
-          ? `Buy ${selected.data ?? selected.title} · $${selected.price.toFixed(2)}`
+          ? `Buy ${selected.data ?? selected.title} · ${formatUsd(selected.price)}`
           : 'Select a plan to continue'}
       </button>
     </>
@@ -2192,7 +2192,7 @@ function SmmBoostForm({ service, smmServiceId, setSmmServiceId, link, setLink, q
                 </div>
                 <div className="shrink-0 text-right">
                   <div className={clsx('font-medium tabular-nums', smmServiceId === svc.service_id ? 'text-brand-600 dark:text-brand-400' : 'dark:text-ink-200')}>
-                    ${svc.price_per_1k.toFixed(3)}<span className="text-xs font-normal text-ink-500">/1K</span>
+                    {formatUsd(svc.price_per_1k, 3)}<span className="text-xs font-normal text-ink-500">/1K</span>
                   </div>
                 </div>
               </button>
@@ -2255,7 +2255,7 @@ function SmmBoostForm({ service, smmServiceId, setSmmServiceId, link, setLink, q
             <span className="text-brand-700 dark:text-brand-300">
               {quantity.toLocaleString()} × {selected.name.split(' ').slice(0,3).join(' ')}
             </span>
-            <span className="font-bold text-brand-700 dark:text-brand-300">${totalPrice.toFixed(4)}</span>
+            <span className="font-bold text-brand-700 dark:text-brand-300">{formatUsd(totalPrice, 4)}</span>
           </div>
         </>
       )}
@@ -2271,7 +2271,7 @@ function SmmBoostForm({ service, smmServiceId, setSmmServiceId, link, setLink, q
             Placing order…
           </span>
         ) : selected && canBuy
-          ? `Buy ${quantity.toLocaleString()} · $${totalPrice.toFixed(4)}`
+          ? `Buy ${quantity.toLocaleString()} · ${formatUsd(totalPrice, 4)}`
           : 'Select a service above'}
       </button>
     </>
@@ -2364,7 +2364,7 @@ function SmmAccountsForm({ service, smmServiceId, setSmmServiceId, quantity, set
                 </div>
                 <div className="shrink-0 text-right">
                   <div className={clsx('font-medium tabular-nums', smmServiceId === svc.service_id ? 'text-brand-600 dark:text-brand-400' : 'dark:text-ink-200')}>
-                    ${svc.price_per_1k.toFixed(3)}<span className="text-xs font-normal text-ink-500">/1K</span>
+                    {formatUsd(svc.price_per_1k, 3)}<span className="text-xs font-normal text-ink-500">/1K</span>
                   </div>
                 </div>
               </button>
@@ -2394,7 +2394,7 @@ function SmmAccountsForm({ service, smmServiceId, setSmmServiceId, quantity, set
             <span className="text-brand-700 dark:text-brand-300">
               {quantity.toLocaleString()} × {selected.name.split(' ').slice(0,4).join(' ')}
             </span>
-            <span className="font-bold text-brand-700 dark:text-brand-300">${totalPrice.toFixed(4)}</span>
+            <span className="font-bold text-brand-700 dark:text-brand-300">{formatUsd(totalPrice, 4)}</span>
           </div>
         </>
       )}
@@ -2410,7 +2410,7 @@ function SmmAccountsForm({ service, smmServiceId, setSmmServiceId, quantity, set
             Placing order…
           </span>
         ) : selected && canBuy
-          ? `Buy ${quantity.toLocaleString()} account${quantity !== 1 ? 's' : ''} · $${totalPrice.toFixed(4)}`
+          ? `Buy ${quantity.toLocaleString()} account${quantity !== 1 ? 's' : ''} · ${formatUsd(totalPrice, 4)}`
           : 'Select an account type above'}
       </button>
     </>

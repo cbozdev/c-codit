@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiCall } from '@/lib/api';
-import { formatDate } from '@/lib/format';
+import { formatDate, formatUsd } from '@/lib/format';
 import {
   Globe, Wifi, Smartphone, Star, Copy, Eye, EyeOff,
   CheckCircle2, XCircle, Clock, ShoppingCart, Filter, ChevronDown,
@@ -76,8 +76,9 @@ const FLAG: Record<string, string> = {
   AR: '🇦🇷', CO: '🇨🇴', CL: '🇨🇱', PE: '🇵🇪', EG: '🇪🇬', IL: '🇮🇱',
 };
 
+/** Cents → display price, following the ₦/$ switch (includes the currency sign). */
 function centsToUsd(cents: number) {
-  return (cents / 100).toFixed(2);
+  return formatUsd(cents / 100);
 }
 
 function Stars({ count }: { count: number }) {
@@ -308,9 +309,9 @@ function AgentCard({ agent, onLease }: { agent: Agent; onLease: () => void }) {
         <div>
           <div className="text-xs text-ink-500">Shared / Exclusive</div>
           <div className="text-sm font-semibold dark:text-white">
-            ${centsToUsd(agent.priceShrC)}<span className="text-ink-500 font-normal">/day</span>
+            {centsToUsd(agent.priceShrC)}<span className="text-ink-500 font-normal">/day</span>
             {' '}&middot;{' '}
-            ${centsToUsd(agent.priceExcC)}/day
+            {centsToUsd(agent.priceExcC)}/day
           </div>
         </div>
         <button
@@ -425,8 +426,8 @@ function LeaseModal({ agent, onClose }: { agent: Agent; onClose: () => void }) {
           {/* Price summary */}
           <div className="rounded-lg bg-brand-50 dark:bg-brand-950/30 border border-brand-200 dark:border-brand-900 p-3 text-sm">
             <div className="flex justify-between text-ink-500">
-              <span>${centsToUsd(userChargePerDay)}/day × {days} day{days > 1 ? 's' : ''}</span>
-              <span className="font-semibold text-brand-700 dark:text-brand-300">${centsToUsd(totalCents)}</span>
+              <span>{centsToUsd(userChargePerDay)}/day × {days} day{days > 1 ? 's' : ''}</span>
+              <span className="font-semibold text-brand-700 dark:text-brand-300">{centsToUsd(totalCents)}</span>
             </div>
             <p className="text-xs text-ink-500 mt-1">Charged from your wallet balance.</p>
           </div>
@@ -442,7 +443,7 @@ function LeaseModal({ agent, onClose }: { agent: Agent; onClose: () => void }) {
             className="btn-primary flex items-center gap-2"
           >
             <ShoppingCart className="h-4 w-4" />
-            {mut.isPending ? 'Leasing…' : `Lease for $${centsToUsd(totalCents)}`}
+            {mut.isPending ? 'Leasing…' : `Lease for ${centsToUsd(totalCents)}`}
           </button>
         </div>
       </div>

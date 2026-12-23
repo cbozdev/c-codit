@@ -2,6 +2,7 @@ import { useEffect, lazy, Suspense, Component } from 'react';
 import type { ReactNode, ErrorInfo } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useAuth } from '@/context/auth';
+import { useCurrency } from '@/context/currency';
 import AppShell from '@/components/AppShell';
 import { currentSeason } from '@/components/Festive';
 import CookieConsent from '@/components/CookieConsent';
@@ -148,11 +149,24 @@ export default function App() {
   useEffect(() => { initialize(); }, [initialize]);
   useEffect(() => { preloadPages(); }, []);
 
+  // ₦/$ display switch: load the live rate, refresh it every 30 minutes, and redraw
+  // every amount on screen when the choice or the rate's availability changes.
+  const display  = useCurrency((s) => s.display);
+  const hasRate  = useCurrency((s) => !!s.ngnPerUsd);
+  const loadRate = useCurrency((s) => s.loadRate);
+  useEffect(() => {
+    if (display !== 'NGN') return;
+    void loadRate();
+    const t = window.setInterval(() => void loadRate(), 30 * 60 * 1000);
+    return () => window.clearInterval(t);
+  }, [display, loadRate]);
+  const moneyKey = display === 'NGN' && hasRate ? 'ngn' : 'usd';
+
   return (
     <ErrorBoundary>
     <Suspense fallback={<PageSpinner />}>
       <CookieConsent />
-      <Routes>
+      <Routes key={moneyKey}>
         {/* Public */}
         <Route path="/"                   element={<LandingPage />} />
         <Route path="/about"              element={<AboutPage />} />

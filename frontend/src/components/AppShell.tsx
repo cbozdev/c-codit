@@ -9,6 +9,7 @@ import type { Wallet as WalletT } from '@/types/api';
 import { Logo } from './Logo';
 import NotificationBell from './NotificationBell';
 import { ThemeToggle, ThemeSwitch, SoundToggle } from './ThemeToggle';
+import { CurrencyToggle } from './CurrencyToggle';
 import LiveUpdates from './LiveUpdates';
 import CommandPalette, { openCommandPalette } from './CommandPalette';
 import { MoneyCounter } from './motion';
@@ -184,6 +185,7 @@ export default function AppShell() {
         <div className="h-16 px-5 border-b border-ink-100 flex items-center justify-between">
           <Link to="/dashboard" aria-label="Dashboard"><Logo /></Link>
           <div className="flex items-center gap-0.5">
+            <CurrencyToggle className="mr-1" />
             <ThemeToggle />
             <NotificationBell align="left" />
           </div>
@@ -211,6 +213,7 @@ export default function AppShell() {
           <Link to="/dashboard" aria-label="Dashboard"><Logo /></Link>
           <div className="flex items-center gap-1">
             <button onClick={openCommandPalette} className="btn-ghost p-2" aria-label="Search"><Search className="h-4 w-4" /></button>
+            <CurrencyToggle />
             <ThemeToggle />
             <NotificationBell />
           </div>

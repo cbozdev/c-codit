@@ -19,6 +19,10 @@ use Illuminate\Support\Facades\Route;
 Route::get('/health', HealthController::class);
 Route::get('/v1/settings', [AdminController::class, 'getSettings']); // public app settings
 Route::get('/v1/status/services', PublicStatusController::class)->middleware('throttle:api'); // public: live service categories
+// public: the naira rate the app uses for bills, for the ₦/$ display switch
+Route::get('/v1/fx', fn () => \App\Support\ApiResponse::ok([
+    'ngn_per_usd' => \App\Support\Fx::billNgnPerUsd(),
+]))->middleware('throttle:api');
 
 Route::prefix('v1')->group(function () {
 
