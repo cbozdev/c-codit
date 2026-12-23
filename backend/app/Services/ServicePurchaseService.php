@@ -383,6 +383,9 @@ class ServicePurchaseService
         if ($amountNgn < 50) {
             throw new \InvalidArgumentException('Minimum bill amount is ₦50.');
         }
+        if ($service->code === 'utility_airtime_ng' && $amountNgn < 100) {
+            throw new \InvalidArgumentException('Minimum airtime amount is ₦100.');
+        }
 
         // Every bill carries a flat service fee (Flutterwave charges us ₦100 per payment).
         // The meter receives $amountNgn; the customer pays $amountNgn + fee.

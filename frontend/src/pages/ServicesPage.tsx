@@ -1588,7 +1588,7 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
   }
 
   const canSubmit = !isPending &&
-    (isData ? !!dataPlan : isTV ? !!tvPlan : Number(billAmount) >= 50) &&
+    (isData ? !!dataPlan : isTV ? !!tvPlan : Number(billAmount) >= (isAirtime ? 100 : 50)) &&
     (isAirtime ? !!phoneNumber : true) &&
     (isData    ? !!phoneNumber : true) &&
     (isElectricity ? !!meterNumber : true) &&
@@ -1700,7 +1700,7 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
             <label className="label">Amount (₦ NGN)</label>
             <div className="relative">
               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-ink-500 font-medium">₦</span>
-              <input type="number" min="50" step="50"
+              <input type="number" min={isAirtime ? 100 : 50} step="50"
                 className="input pl-7"
                 value={billAmount}
                 onChange={(e) => setBillAmount(e.target.value)}
