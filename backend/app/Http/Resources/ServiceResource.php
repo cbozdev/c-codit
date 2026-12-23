@@ -21,7 +21,7 @@ class ServiceResource extends JsonResource
             // so the app can show the exact dollar charge before purchase.
             'ngn_per_usd' => $this->when($this->category === 'utility', function () {
                 // Bills are charged at face value (see ServicePurchaseService::purchaseUtilityBill).
-                return round(max(1.0, (float) config('services.platform.ngn_usd_rate', 1600)), 4);
+                return round(\App\Support\Fx::billNgnPerUsd(), 4);
             }),
             // Flat naira fee added on top of the bill (electricity only).
             'fee_ngn' => $this->when($this->category === 'utility', fn () =>

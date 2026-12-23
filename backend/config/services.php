@@ -146,6 +146,7 @@ return [
         'rub_usd_rate'       => (float) env('PLATFORM_RUB_USD_RATE', 0.011),
         // "NGN per 1 USD"  e.g. 1600 means 1 USD = ₦1,600.
         // Formula: NGN_kobo ÷ rate = USD_cents  |  USD_cents × rate = NGN_kobo
-        'ngn_usd_rate'       => (float) env('PLATFORM_NGN_USD_RATE', 1600),
+        'ngn_usd_rate'       => (float) env('PLATFORM_NGN_USD_RATE', 1600), // fallback only: live rates come from App\Support\Fx
+        'fx_margin_percent'  => (float) env('PLATFORM_FX_MARGIN_PERCENT', 2),
     ],
 ];

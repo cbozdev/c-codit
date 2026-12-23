@@ -1785,7 +1785,8 @@ function UtilityForm({ service, billAmount, setBillAmount, network, setNetwork, 
           const rate  = service.ngn_per_usd;
           const noPlan = (isData && !dataPlan) || (isTV && !tvPlan);
           const fee   = naira > 0 ? (service.fee_ngn ?? 0) : 0;
-          const usd   = !noPlan && rate && naira > 0 ? (naira + fee) / rate : null;
+          // Rounded up to the cent, exactly as the server charges it.
+          const usd   = !noPlan && rate && naira > 0 ? Math.ceil(((naira + fee) * 100) / rate) / 100 : null;
           return (
             <div className="flex items-center justify-between gap-3 rounded-xl border border-ink-100 bg-ink-50 p-4">
               <div className="text-sm text-ink-500">

@@ -159,7 +159,7 @@ class PaymentOrchestrator
                     $creditCurrency = $wallet->currency;
                     // Rate = "NGN per 1 USD" (e.g., 1600 means 1 USD = ₦1,600).
                     // NGN kobo ÷ rate = USD cents  |  USD cents × rate = NGN kobo
-                    $usdNgnRate = max(1.0, (float) config('services.platform.ngn_usd_rate', 1600));
+                    $usdNgnRate = \App\Support\Fx::topUpRate('NGN');
 
                     if ($payment->currency === $creditCurrency) {
                         $creditAmount = $payment->amount_minor;

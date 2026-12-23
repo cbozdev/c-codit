@@ -26,7 +26,7 @@ class FiveSimService implements SmsNumberProvider
 
     private function rubToUsd(float $rub): float
     {
-        return $rub * (float) config('services.platform.rub_usd_rate', 0.011);
+        return $rub * \App\Support\Fx::usdPerRub();
     }
 
     /**

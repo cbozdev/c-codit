@@ -93,15 +93,12 @@ class WalletController extends Controller
     private function convertToUsd(float $amount, string $currency): float
     {
         if ($currency === 'USD') return round($amount, 2);
-        $rates = [
-            'NGN' => 0.00065, 'GHS' => 0.065, 'KES' => 0.0077,
-            'ZAR' => 0.055,   'GBP' => 1.27,  'EUR' => 1.08,
-        ];
-        if (! isset($rates[$currency])) {
+        if (! in_array($currency, \App\Support\Fx::TOPUP_CURRENCIES, true)) {
             // Never treat an unknown currency as dollars: that would let 1,000 of a weak currency buy $1,000.
             throw \Illuminate\Validation\ValidationException::withMessages(['currency' => 'This currency is not supported.']);
         }
-        return max(0.01, round($amount * $rates[$currency], 2));
+        // Live rate plus the safety margin, rounded down so we never credit more than was paid.
+        return max(0.01, floor($amount / \App\Support\Fx::topUpRate($currency) * 100) / 100);
     }
 
 

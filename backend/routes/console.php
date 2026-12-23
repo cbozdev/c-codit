@@ -238,3 +238,7 @@ Schedule::call(function () {
         }
     }
 })->everyTenMinutes()->name('bigmama-lease-guard')->onOneServer()->withoutOverlapping();
+
+// Exchange rates: refresh hourly so top-ups, bills and ruble-priced costs follow the market.
+Schedule::call(fn () => \App\Support\Fx::refresh())
+    ->hourly()->name('fx-refresh')->onOneServer()->withoutOverlapping();

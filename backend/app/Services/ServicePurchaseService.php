@@ -381,8 +381,10 @@ class ServicePurchaseService
         // Convert NGN amount to USD for wallet deduction.
         // Rate = "NGN per 1 USD" (e.g., 1600 means 1 USD = ₦1,600).
         // NGN kobo ÷ rate = USD cents  (e.g., 10,000 kobo ÷ 1600 = 6.25 cents ≈ $0.06 for ₦100)
-        $usdNgnRate  = max(1.0, (float) config('services.platform.ngn_usd_rate', 1600));
-        $usdMinor    = max(1, (int) round($amountMinor / $usdNgnRate));
+        // Live rate, leaning against us by the safety margin (see App\Support\Fx).
+        $usdNgnRate  = \App\Support\Fx::billNgnPerUsd();
+        $usdMinor    = max(1, (int) ceil($amountMinor / $usdNgnRate));
+        $request['ngn_per_usd'] = round($usdNgnRate, 4);
         $costAmount  = Money::minor($usdMinor, 'USD');
         // Bills are sold at face value (no markup), as before. To add a margin later,
         // use $this->applyMarkup($costAmount, $service) here and in ServiceResource::ngn_per_usd.
@@ -786,7 +788,7 @@ class ServicePurchaseService
 
         // Rate = "NGN per 1 USD" (e.g., 1600).
         // USD cents × rate = NGN kobo   |   NGN kobo ÷ rate = USD cents
-        $usdNgnRate = max(1.0, (float) config('services.platform.ngn_usd_rate', 1600));
+        $usdNgnRate = \App\Support\Fx::billNgnPerUsd();
 
         if ($amount->currency === 'USD' && $targetCurrency === 'NGN') {
             $ngnMinor = (int) round($amount->amountMinor * $usdNgnRate);
