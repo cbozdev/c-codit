@@ -128,7 +128,7 @@ export default function AppShell() {
       <button onClick={() => { onNav?.(); openCommandPalette(); }}
         className="mx-3 mt-3 flex items-center gap-2 rounded-xl border-2 border-ink-100 bg-white px-3 py-2 text-sm text-ink-500 transition hover:border-ink-200 hover:text-ink-800">
         <Search className="h-4 w-4" /> Search or jump to
-        <kbd className="kbd ml-auto">{navigator.platform.toLowerCase().includes('mac') ? '⌘K' : 'Ctrl K'}</kbd>
+        {!onNav && <kbd className="kbd ml-auto">{navigator.platform.toLowerCase().includes('mac') ? '⌘K' : 'Ctrl K'}</kbd>}
       </button>
       <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6" aria-label="App">
         {GROUPS.map((g) => (
@@ -157,7 +157,7 @@ export default function AppShell() {
         </button>
         <div className="mt-2 flex items-center gap-2">
           <ThemeSwitch className="flex-1" />
-          <CurrencyToggle className="shrink-0" />
+          {!onNav && <CurrencyToggle className="shrink-0" />}
           <SoundToggle />
         </div>
         <div className="mt-2 flex items-center gap-2.5 rounded-2xl bg-ink-50 px-2.5 py-2">
