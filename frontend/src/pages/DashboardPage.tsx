@@ -15,6 +15,7 @@ import { Snowfall, festiveGreeting, festiveSubtitle } from '@/components/Festive
 import WinterUpdates from '@/components/WinterUpdates';
 import WalkingSanta from '@/components/WalkingSanta';
 import { startTour } from '@/lib/tour';
+import { CurrencyToggle } from '@/components/CurrencyToggle';
 
 const TX_ICON: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; bg: string }> = {
   wallet_funding:   { icon: ArrowDownToLine, color: 'text-brand-800',   bg: 'bg-brand-200' },
@@ -94,10 +95,13 @@ export default function DashboardPage() {
               <div className="flex items-center gap-2 text-sm font-medium text-iris-100">
                 <WalletIcon className="h-4 w-4" /> Available balance
               </div>
-              <div className="mt-3 font-display text-4xl sm:text-5xl font-bold tracking-tight text-white">
-                {wallet.isLoading
-                  ? <span className="inline-block h-12 w-52 animate-pulse rounded-xl bg-white/20" />
-                  : <MoneyCounter minor={wallet.data?.balance_minor ?? 0} currency={wallet.data?.currency ?? 'USD'} />}
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <div className="font-display text-4xl sm:text-5xl font-bold tracking-tight text-white">
+                  {wallet.isLoading
+                    ? <span className="inline-block h-12 w-52 animate-pulse rounded-xl bg-white/20" />
+                    : <MoneyCounter minor={wallet.data?.balance_minor ?? 0} currency={wallet.data?.currency ?? 'USD'} />}
+                </div>
+                <CurrencyToggle tone="onBrand" />
               </div>
               <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-xs font-medium text-white">
                 <span className="h-1.5 w-1.5 rounded-full bg-brand-300" />

@@ -220,7 +220,6 @@ export default function AppShell() {
           <Link to="/dashboard" aria-label="Dashboard"><Logo /></Link>
           <div className="flex items-center gap-1">
             <button onClick={openCommandPalette} className="btn-ghost p-2" aria-label="Search"><Search className="h-4 w-4" /></button>
-            <CurrencyToggle />
             <ThemeToggle />
             <NotificationBell />
           </div>
