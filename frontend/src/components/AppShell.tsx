@@ -113,6 +113,13 @@ export default function AppShell() {
   const reduceMotion = useReducedMotion();
 
   useEffect(() => { setMobileOpen(false); }, [loc.pathname]);
+  // Lock the page behind the phone menu so a swipe scrolls the menu, not the dashboard.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, [mobileOpen]);
   useEffect(() => hideChatBubbleOnPhones(), []);
 
   async function onLogout() {
@@ -130,7 +137,7 @@ export default function AppShell() {
         <Search className="h-4 w-4" /> Search or jump to
         {!onNav && <kbd className="kbd ml-auto">{navigator.platform.toLowerCase().includes('mac') ? '⌘K' : 'Ctrl K'}</kbd>}
       </button>
-      <nav className="flex-1 overflow-y-auto px-3 py-4 space-y-6" aria-label="App">
+      <nav className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-3 py-4 space-y-6 [-webkit-overflow-scrolling:touch]" aria-label="App">
         {GROUPS.map((g) => (
           <div key={g.title}>
             <div className="px-3 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.16em] text-ink-400">{g.title}</div>
@@ -190,7 +197,7 @@ export default function AppShell() {
             <NotificationBell align="left" />
           </div>
         </div>
-        <SidebarBody />
+        {SidebarBody({})}
       </aside>
 
       {/* Mobile drawer */}
@@ -202,7 +209,7 @@ export default function AppShell() {
               <Logo />
               <button onClick={closeMobile} className="btn-ghost p-2" aria-label="Close menu"><X className="h-5 w-5" /></button>
             </div>
-            <SidebarBody onNav={closeMobile} />
+            {SidebarBody({ onNav: closeMobile })}
           </aside>
         </div>
       )}
